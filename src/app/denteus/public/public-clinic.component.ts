@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, effect, inject, input } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { ClinicLocation } from '../models/dental.models';
+import { COUNTRIES } from '../regional/regional-rules';
 import { jsonLd, seoDescription, seoTitle } from '../rules/clinic-profile-rules';
 import { PublicLookup } from '../rules/public-record';
 import { ClinicPageComponent } from './clinic-page.component';
@@ -32,21 +32,17 @@ export class PublicClinicComponent {
       const set = (name: string, content: string, attr: 'name' | 'property' = 'name') => this.meta.updateTag({ [attr]: name, content }, `${attr}="${name}"`);
       this.doc.querySelector('link[rel=canonical]')?.remove(); this.doc.getElementById('ld-clinic')?.remove();
       if (!c) { this.title.setTitle('Not found · Dontalist'); set('robots', 'noindex, nofollow'); return; }
-      // Rebuild the location shape the SEO helpers expect from the public record: no private field is involved.
-      const loc: ClinicLocation = { id: c.id, name: c.name, code: '', timezone: '', active: true, address: c.address, phone: c.phone, email: c.email, hours: c.hours,
-        profile: { state: c.state, intro: c.intro, description: c.description, city: c.city, country: c.country, countryCode: c.countryCode, region: c.region, lat: c.lat, lng: c.lng, website: c.website, instagram: c.instagram, facebook: c.facebook, languages: c.languages, services: c.services } };
-      const url = this.origin + c.path;
-      const title = seoTitle(loc, c.lang), description = seoDescription(loc, c.lang), image = c.cover ? `${url}/img/cover` : undefined;
+      const url = this.origin + c.path, title = seoTitle(c), description = seoDescription(c);
       this.title.setTitle(title);
       this.doc.documentElement.lang = c.lang;
       set('description', description); set('robots', 'index, follow');
       set('og:type', 'website', 'property'); set('og:title', title, 'property'); set('og:description', description, 'property'); set('og:url', url, 'property'); set('og:site_name', 'Dontalist', 'property');
       set('og:locale', c.lang === 'fr' ? 'fr_FR' : 'en_US', 'property');
-      set('twitter:card', image ? 'summary_large_image' : 'summary');
-      if (image) { set('og:image', image, 'property'); }
+      set('twitter:card', c.cover ? 'summary_large_image' : 'summary'); set('twitter:title', title); set('twitter:description', description);
+      if (c.cover) { set('og:image', c.cover, 'property'); set('twitter:image', c.cover); }
       const link = this.doc.createElement('link'); link.rel = 'canonical'; link.href = url; this.doc.head.appendChild(link);
       const ld = this.doc.createElement('script'); ld.type = 'application/ld+json'; ld.id = 'ld-clinic';
-      ld.textContent = JSON.stringify(jsonLd(loc, url, image)).replace(/</g, '\\u003c'); this.doc.head.appendChild(ld);
+      ld.textContent = JSON.stringify(jsonLd(c, url, COUNTRIES.find((x) => x.code === c.countryCode)?.currency)).replace(/</g, '\\u003c'); this.doc.head.appendChild(ld);
     });
   }
 }

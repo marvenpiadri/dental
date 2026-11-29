@@ -1,7 +1,7 @@
 <main class="admin">
   <header class="top">
     <h1>{{ t('admin.title') }}</h1>
-    @if (unlocked()) { <button class="btn" type="button" (click)="lock()">{{ t('admin.lock') }}</button> }
+    @if (unlocked()) { <div class="actions"><button class="btn" type="button" (click)="view() === 'catalog' ? back() : openCatalog()" [disabled]="busy()">{{ view() === 'catalog' ? t('admin.clinics') : t('admin.catalog') }}</button><button class="btn" type="button" (click)="lock()">{{ t('admin.lock') }}</button></div> }
   </header>
 
   @if (!enabled) {
@@ -59,110 +59,75 @@
         <p>{{ t('admin.tempHint', { email: c.email }) }}</p>
         <p class="secret"><span class="label">{{ t('admin.tempPw') }}</span><code>{{ c.password }}</code>
           <button class="btn" type="button" (click)="copy(c.password)">{{ copied() ? t('admin.copied') : t('admin.copy') }}</button></p>
-        <button class="btn btn--primary" type="button" (click)="back()">{{ t('admin.done') }}</button>
+        <div class="actions"><button class="btn btn--primary" type="button" (click)="openEdit(c.id)" [disabled]="busy()">{{ t('admin.completeProfile') }}</button><button class="btn" type="button" (click)="back()">{{ t('admin.done') }}</button></div>
       </section>
     }
-  } @else {
-    <ng-template #txt let-name="name" let-label="label" let-type="type" let-auto="auto" let-mode="mode">
-      <label class="field" [formGroup]="form">
-        <span class="label">{{ t(label) }}</span>
-        <input class="input" [id]="name" [type]="type ?? 'text'" [formControlName]="name" [attr.autocomplete]="auto ?? 'off'" [attr.inputmode]="mode ?? null" [attr.aria-invalid]="err(name) ? 'true' : null" [attr.aria-describedby]="err(name) ? name + '-e' : null" />
-        @if (err(name); as e) { <small class="error-text" [id]="name + '-e'">{{ t(e) }}</small> }
-      </label>
-    </ng-template>
-
-    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <div class="bar">
-        <h2>{{ editing() ? editing()!.name : t('admin.new') }}</h2>
-        <button class="btn" type="button" (click)="back()">{{ t('admin.cancel') }}</button>
-      </div>
+  } @else if (view() === 'catalog') {
+    <den-catalog-admin [items]="catalog()" [busy]="busy()" [problem]="problem()" [note]="note()" (saved)="saveCatalog($event)" (toggled)="toggleCatalog($event)" />
+  } @else if (!editing()) {
+    <form class="form" [formGroup]="form" (ngSubmit)="create()" novalidate>
+      <div class="bar"><h2>{{ t('admin.new') }}</h2><button class="btn" type="button" (click)="back()">{{ t('admin.cancel') }}</button></div>
+      <p class="muted">{{ t('admin.createNote') }}</p>
       @if (problem()) { <p class="error-text" role="alert">{{ problem() }}</p> }
-      @if (note()) { <p class="ok" role="status">{{ note() }}</p> }
-
       <fieldset>
         <legend>{{ t('admin.s.account') }}</legend>
-        <ng-container *ngTemplateOutlet="txt; context: { name: 'clinicName', label: 'admin.f.clinicName' }" />
-        @if (!editing()) {
-          <div formGroupName="owner" class="grid2">
-            <label class="field"><span class="label">{{ t('admin.f.ownerName') }}</span>
-              <input class="input" id="owner-name" formControlName="name" autocomplete="off" [attr.aria-invalid]="err('owner.name') ? 'true' : null" />
-              @if (err('owner.name'); as e) { <small class="error-text">{{ t(e) }}</small> }</label>
-            <label class="field"><span class="label">{{ t('admin.f.ownerEmail') }}</span>
-              <input class="input" id="owner-email" type="email" formControlName="email" autocomplete="off" [attr.aria-invalid]="err('owner.email') ? 'true' : null" />
-              @if (err('owner.email'); as e) { <small class="error-text">{{ t(e) }}</small> }</label>
-          </div>
-          <label class="field narrow"><span class="label">{{ t('admin.f.timezone') }}</span>
-            <select class="input" id="timezone" formControlName="timezone">@for (z of zones; track z) { <option [value]="z">{{ z }}</option> }</select></label>
-        } @else {
-          <p class="muted">{{ editing()!.ownerEmail }}</p>
-        }
-      </fieldset>
-
-      <fieldset>
-        <legend>{{ t('admin.s.profile') }}</legend>
-        <p class="muted">{{ t('admin.profileNote') }}</p>
-        <label class="field narrow"><span class="label">{{ t('admin.f.state') }}</span>
-          <select class="input" id="state" formControlName="state">@for (s of states; track s) { <option [value]="s">{{ stateText(s) }}</option> }</select></label>
-        <ng-container *ngTemplateOutlet="txt; context: { name: 'displayName', label: 'admin.f.displayName' }" />
-        <label class="field"><span class="label">{{ t('admin.f.intro') }}</span>
-          <input class="input" id="intro" formControlName="intro" maxlength="300" autocomplete="off" />
-          @if (err('intro'); as e) { <small class="error-text">{{ t(e) }}</small> }</label>
-        <label class="field"><span class="label">{{ t('admin.f.description') }}</span>
-          <textarea class="input" id="description" formControlName="description" rows="5" maxlength="4000"></textarea></label>
-        <div class="grid2">
-          <div [class.pick-err]="err('countryCode')">
-            <den-place-picker kind="country" [label]="t('admin.f.country')" [value]="form.controls.countryCode.value" (changed)="place('countryCode', $event)" />
-            @if (err('countryCode'); as e) { <small class="error-text">{{ t(e) }}</small> }
-          </div>
-          <div [class.pick-err]="err('city')">
-            <den-place-picker kind="city" [label]="t('admin.f.city')" [country]="form.controls.countryCode.value" [value]="form.controls.city.value" (changed)="place('city', $event)" />
-            @if (err('city'); as e) { <small class="error-text">{{ t(e) }}</small> }
-          </div>
-          <ng-container *ngTemplateOutlet="txt; context: { name: 'region', label: 'admin.f.region' }" />
+        <label class="field"><span class="label">{{ t('admin.f.clinicName') }}</span>
+          <input class="input" id="clinicName" formControlName="clinicName" autocomplete="off" [attr.aria-invalid]="err('clinicName') ? 'true' : null" />
+          @if (err('clinicName'); as e) { <small class="error-text">{{ t(e) }}</small> }</label>
+        <div formGroupName="owner" class="grid2">
+          <label class="field"><span class="label">{{ t('admin.f.ownerName') }}</span>
+            <input class="input" id="owner-name" formControlName="name" autocomplete="off" [attr.aria-invalid]="err('owner.name') ? 'true' : null" />
+            @if (err('owner.name'); as e) { <small class="error-text">{{ t(e) }}</small> }</label>
+          <label class="field"><span class="label">{{ t('admin.f.ownerEmail') }}</span>
+            <input class="input" id="owner-email" type="email" formControlName="email" autocomplete="off" [attr.aria-invalid]="err('owner.email') ? 'true' : null" />
+            @if (err('owner.email'); as e) { <small class="error-text">{{ t(e) }}</small> }</label>
         </div>
-        <ng-container *ngTemplateOutlet="txt; context: { name: 'slug', label: 'admin.f.slug' }" />
-        <p class="muted">{{ t('admin.slugHint', { path: pathHint() }) }}</p>
-        <fieldset class="langs"><legend class="label">{{ t('admin.f.languages') }}</legend>
-          @for (l of langs; track l[0]) { <label class="check"><input type="checkbox" [checked]="form.controls.languages.value.includes(l[0])" (change)="toggleLang(l[0], $any($event.target).checked)" /> {{ l[1] }}</label> }
-        </fieldset>
-        <ng-container *ngTemplateOutlet="txt; context: { name: 'specialties', label: 'admin.f.specialties' }" />
-        <ng-container *ngTemplateOutlet="txt; context: { name: 'services', label: 'admin.f.services' }" />
+        <label class="field narrow"><span class="label">{{ t('admin.f.timezone') }}</span>
+          <select class="input" id="timezone" formControlName="timezone">@for (z of zones; track z) { <option [value]="z">{{ z }}</option> }</select></label>
       </fieldset>
-
-      <fieldset>
-        <legend>{{ t('admin.s.contact') }}</legend>
-        <ng-container *ngTemplateOutlet="txt; context: { name: 'address', label: 'admin.f.address', auto: 'street-address' }" />
+      <fieldset formGroupName="subscription">
+        <legend>{{ t('admin.s.subscription') }}</legend>
+        <p class="muted">{{ t('admin.subNote') }}</p>
         <div class="grid2">
-          <ng-container *ngTemplateOutlet="txt; context: { name: 'phone', label: 'admin.f.phone', type: 'tel', mode: 'tel' }" />
-          <ng-container *ngTemplateOutlet="txt; context: { name: 'whatsapp', label: 'admin.f.whatsapp', type: 'tel', mode: 'tel' }" />
-          <ng-container *ngTemplateOutlet="txt; context: { name: 'website', label: 'admin.f.website', type: 'url' }" />
-          <ng-container *ngTemplateOutlet="txt; context: { name: 'instagram', label: 'admin.f.instagram' }" />
-          <ng-container *ngTemplateOutlet="txt; context: { name: 'facebook', label: 'admin.f.facebook' }" />
+          <label class="field"><span class="label">{{ t('admin.f.startsOn') }}</span>
+            <input class="input" id="sub-start" type="date" formControlName="startsOn" [attr.aria-invalid]="err('subscription.startsOn') ? 'true' : null" />
+            @if (err('subscription.startsOn'); as e) { <small class="error-text">{{ t(e) }}</small> }</label>
+          <label class="field"><span class="label">{{ t('admin.f.endsOn') }}</span>
+            <input class="input" id="sub-end" type="date" formControlName="endsOn" [attr.aria-invalid]="err('subscription.endsOn') || rangeErr(form.controls.subscription) ? 'true' : null" />
+            @if (err('subscription.endsOn'); as e) { <small class="error-text">{{ t(e) }}</small> }
+            @if (rangeErr(form.controls.subscription)) { <small class="error-text">{{ t('admin.err.range') }}</small> }</label>
         </div>
+        <label class="field"><span class="label">{{ t('admin.payNote') }}</span><input class="input" id="sub-note" formControlName="note" maxlength="500" autocomplete="off" /></label>
       </fieldset>
-
-      @if (!editing()) {
-        <fieldset formGroupName="subscription">
-          <legend>{{ t('admin.s.subscription') }}</legend>
-          <div class="grid2">
-            <label class="field"><span class="label">{{ t('admin.f.startsOn') }}</span>
-              <input class="input" id="sub-start" type="date" formControlName="startsOn" [attr.aria-invalid]="err('subscription.startsOn') ? 'true' : null" />
-              @if (err('subscription.startsOn'); as e) { <small class="error-text">{{ t(e) }}</small> }</label>
-            <label class="field"><span class="label">{{ t('admin.f.endsOn') }}</span>
-              <input class="input" id="sub-end" type="date" formControlName="endsOn" [attr.aria-invalid]="err('subscription.endsOn') || rangeErr(form.controls.subscription) ? 'true' : null" />
-              @if (err('subscription.endsOn'); as e) { <small class="error-text">{{ t(e) }}</small> }
-              @if (rangeErr(form.controls.subscription)) { <small class="error-text">{{ t('admin.err.range') }}</small> }</label>
-          </div>
-          <label class="field"><span class="label">{{ t('admin.f.note') }}</span><input class="input" id="sub-note" formControlName="note" maxlength="500" autocomplete="off" /></label>
-        </fieldset>
-      }
-
-      <div class="actions"><button class="btn btn--primary" type="submit" [disabled]="busy()">{{ editing() ? t('admin.save') : t('admin.create') }}</button></div>
+      <div class="actions"><button class="btn btn--primary" type="submit" [disabled]="busy()">{{ t('admin.create') }}</button></div>
     </form>
-
-    @if (editing(); as d) {
+  } @else {
+    @let d = editing()!;
+    <div class="bar"><h2>{{ d.name }}</h2><button class="btn" type="button" (click)="back()">{{ t('admin.clinics') }}</button></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab" [class.on]="tab() === 'profile'" [attr.aria-selected]="tab() === 'profile'" (click)="tab.set('profile')">{{ t('admin.tab.profile') }}</button>
+      <button type="button" role="tab" class="tab" [class.on]="tab() === 'account'" [attr.aria-selected]="tab() === 'account'" (click)="tab.set('account')">{{ t('admin.tab.account') }}</button>
+    </div>
+    @if (tab() === 'profile') {
+      @if (builderInput(); as bi) {
+        <den-profile-builder [initial]="bi" [catalog]="catalog()" [busy]="busy()" [problem]="problem()" [note]="note()" [slugTaken]="slugTaken()" [listed]="listed()" [subscribed]="subscribed()" (saved)="saveProfile($event)" />
+      }
+    } @else {
+      <section class="form">
+        @if (problem()) { <p class="error-text" role="alert">{{ problem() }}</p> }
+        @if (note()) { <p class="ok" role="status">{{ note() }}</p> }
+        <fieldset>
+          <legend>{{ t('admin.s.account') }}</legend>
+          <form class="inline" (submit)="$event.preventDefault(); saveName()">
+            <label class="field grow"><span class="label">{{ t('admin.f.clinicName') }}</span><input class="input" id="clinicName" [formControl]="nameCtl" maxlength="200" autocomplete="off" [attr.aria-invalid]="nameCtl.invalid && nameCtl.touched ? 'true' : null" /></label>
+            <button class="btn" type="submit" [disabled]="busy() || nameCtl.value.trim() === d.name">{{ t('admin.save') }}</button>
+          </form>
+          <p class="muted">{{ t('admin.f.ownerEmail') }}: {{ d.ownerEmail }}</p>
+        </fieldset>
+      </section>
       <section class="periods" aria-labelledby="periods-h">
         <h3 id="periods-h">{{ t('admin.periods') }}</h3>
+        <p class="muted">{{ t('admin.subNote') }}</p>
         @if (!d.subscriptions.length) { <p class="muted">{{ t('admin.noPeriods') }}</p> } @else {
           <ul>@for (p of d.subscriptions; track p.id) {
             <li><span>{{ p.startsOn }} → {{ p.endsOn }}@if (p.note) { <em> · {{ p.note }}</em> }</span>
@@ -173,7 +138,7 @@
           <label class="field"><span class="label">{{ t('admin.f.startsOn') }}</span><input class="input" type="date" formControlName="startsOn" /></label>
           <label class="field"><span class="label">{{ t('admin.f.endsOn') }}</span><input class="input" type="date" formControlName="endsOn" [attr.aria-invalid]="period.hasError('range') ? 'true' : null" />
             @if (period.hasError('range')) { <small class="error-text">{{ t('admin.err.range') }}</small> }</label>
-          <label class="field"><span class="label">{{ t('admin.f.note') }}</span><input class="input" formControlName="note" maxlength="500" autocomplete="off" /></label>
+          <label class="field"><span class="label">{{ t('admin.payNote') }}</span><input class="input" formControlName="note" maxlength="500" autocomplete="off" /></label>
           <div class="actions"><button class="btn" type="submit" [disabled]="busy()">{{ t('admin.addPeriod') }}</button></div>
         </form>
       </section>

@@ -1,14 +1,28 @@
-import type { Db } from './worker/db';
 import type { Env } from './worker/env';
-import { PublicClinic, parseRecords } from './app/denteus/rules/public-record';
+import { PublicLookup, parseClinic } from './app/denteus/rules/public-record';
 
-/** Live public clinic pages come from the database (table clinic_public_profile); the shape is the one parseRecords() validates. Cached for a minute per isolate. */
-let cache: { at: number; rows: PublicClinic[] } | null = null;
-export async function loadPublicClinics(db: Db, now = Date.now()): Promise<PublicClinic[]> {
-  if (cache && now - cache.at < 60_000) return cache.rows;
-  const rows = await db.rows("SELECT p.payload FROM clinic_public_profile p JOIN clinic c ON c.id = p.clinic_id WHERE c.status = 'active' LIMIT 5000");
-  const parsed = parseRecords(rows.map((r) => (typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload)));
-  cache = { at: now, rows: parsed };
-  return parsed;
+/** Public clinic pages come from the backend's public API (no sign-in, no private fields). A backend that does not answer throws: the caller returns 503 so a page is never cached or de-indexed as a 404 by mistake. */
+const base = (env: Pick<Env, 'PUBLIC_API_URL'>): string => {
+  const u = (env.PUBLIC_API_URL ?? '').replace(/\/+$/, '');
+  if (!/^https?:\/\//.test(u)) throw new Error('PUBLIC_API_URL is not set');
+  return `${u}/v1/public`;
+};
+
+export async function loadPublicClinic(env: Pick<Env, 'PUBLIC_API_URL'>, country: string, city: string, slug: string, lang: 'en' | 'fr'): Promise<PublicLookup> {
+  const r = await fetch(`${base(env)}/clinics/${encodeURIComponent(country)}/${encodeURIComponent(city)}/${encodeURIComponent(slug)}?lang=${lang}`, { headers: { Accept: 'application/json' } });
+  if (r.status === 404) return { kind: 'none' };
+  if (!r.ok) throw new Error(`public API answered ${r.status}`);
+  const j = (await r.json()) as { redirectTo?: unknown };
+  if (typeof j.redirectTo === 'string') return /^\/clinics\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/.test(j.redirectTo) ? { kind: 'redirect', to: j.redirectTo } : { kind: 'none' };
+  const clinic = parseClinic(j, lang);
+  return clinic ? { kind: 'found', clinic } : { kind: 'none' };
 }
+
+export async function loadSitemap(env: Pick<Env, 'PUBLIC_API_URL'>): Promise<{ path: string; updatedAt?: string }[]> {
+  const r = await fetch(`${base(env)}/sitemap`, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error(`public API answered ${r.status}`);
+  const items = ((await r.json()) as { items?: { path?: unknown; updatedAt?: unknown }[] }).items ?? [];
+  return items.flatMap((i) => (typeof i.path === 'string' && /^\/clinics\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/.test(i.path) ? [{ path: i.path, updatedAt: typeof i.updatedAt === 'string' ? i.updatedAt : undefined }] : []));
+}
+
 export const siteOrigin = (env: Pick<Env, 'APP_ORIGIN'>): string => (env.APP_ORIGIN ?? 'https://dontalist.com').replace(/\/$/, '');

@@ -337,6 +337,6 @@ describe('structure', () => {
     expect((sql.match(/CREATE TABLE/g) ?? []).length).toBe(translate(readFileSync('db/migrations/0001_core.sql', 'utf8')).length);
   });
   it('SSR context type carries no secret binding', () => {
-    expect(readFileSync('src/worker/env.ts', 'utf8')).toMatch(/interface SsrContext \{ session: SessionView \| null; origin: string; loadClinics/);
+    expect(readFileSync('src/worker/env.ts', 'utf8')).toMatch(/interface SsrContext \{ session: SessionView \| null; origin: string; loadClinic/);
   });
 });

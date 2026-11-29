@@ -24,3 +24,6 @@ tbody th { font-weight: 600; }
 .periods ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .periods li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--app-line); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--app-line); } .tab { border: 0; background: transparent; color: inherit; font: inherit; padding: 10px 14px; min-height: 44px; border-bottom: 2px solid transparent; cursor: pointer; } .tab.on { border-bottom-color: var(--app-text); font-weight: 600; }
+.inline { display: flex; gap: 12px; align-items: end; } .inline .grow { flex: 1; }

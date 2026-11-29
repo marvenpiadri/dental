@@ -1,0 +1,15 @@
+den-clinic-map { display: block; }
+den-clinic-map .cm-canvas { height: 320px; border: 1.5px solid var(--app-text); background: var(--app-subtle); --cm-pin-edge: var(--app-bg); z-index: 0; position: relative; }
+den-clinic-map .cm-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0 0; font-size: 15px; }
+den-clinic-map .cm-links a { color: inherit; text-underline-offset: 3px; min-height: 24px; }
+/* Black and white tiles. Dark theme inverts them so the map does not glare. */
+den-clinic-map .leaflet-tile-pane { filter: grayscale(1) contrast(1.05); }
+:root[data-theme='dark'] den-clinic-map .leaflet-tile-pane { filter: invert(1) grayscale(1) contrast(.85) brightness(.95); }
+den-clinic-map .cm-pin { color: var(--app-text); background: none; border: 0; }
+den-clinic-map .leaflet-container { font: inherit; height: 100%; background: var(--app-subtle); }
+den-clinic-map .leaflet-popup-content-wrapper, den-clinic-map .leaflet-popup-tip { background: var(--app-panel, #fff); color: var(--app-text); border-radius: 4px; }
+den-clinic-map .leaflet-popup-content { margin: 10px 14px; line-height: 1.4; }
+den-clinic-map .leaflet-bar a { background: var(--app-panel, #fff); color: var(--app-text); border-color: var(--app-line); }
+den-clinic-map .leaflet-control-attribution { background: var(--app-panel, #fff) !important; color: var(--app-muted); }
+den-clinic-map .leaflet-control-attribution a { color: inherit; }
+den-clinic-map .leaflet-container a.leaflet-popup-close-button { color: var(--app-muted); }

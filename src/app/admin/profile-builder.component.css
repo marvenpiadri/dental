@@ -1,0 +1,36 @@
+:host { display: block; }
+.builder { display: grid; gap: 16px; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.meter { flex: 1 1 260px; } .meter p { margin: 4px 0 0; font-size: 13px; color: var(--app-muted); }
+.track { height: 8px; border-radius: 999px; background: var(--app-subtle); border: 1px solid var(--app-line); overflow: hidden; } .fill { display: block; height: 100%; background: var(--app-text); }
+.status { margin: 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; } .status a { color: inherit; word-break: break-all; } .status[data-status='live'] strong { color: #0a6b3d; }
+.layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
+.steps { display: grid; gap: 4px; position: sticky; top: 8px; }
+.step { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--radius-control, 8px); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.step:hover { background: var(--app-subtle); } .step.on { background: var(--app-subtle); border-color: var(--app-line); font-weight: 600; }
+.tick { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--app-line); display: inline-grid; place-items: center; font-size: 12px; } .tick.ok { background: var(--app-text); color: var(--app-panel); border-color: var(--app-text); }
+.panel { display: grid; gap: 14px; min-width: 0; align-content: start; }
+h3 { margin: 0; font-size: 17px; } h4 { margin: 8px 0 0; font-size: 14px; }
+.muted, .hint { color: var(--app-muted); margin: 0; font-size: 13px; } .ok { color: #0a6b3d; font-size: 13px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+textarea.input { resize: vertical; font: inherit; }
+.inline { display: flex; gap: 8px; align-items: center; } .inline .input { flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; } .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--app-subtle); border: 1px solid var(--app-line); font-size: 13px; }
+.x { border: 0; background: transparent; color: inherit; font-size: 16px; min-width: 24px; min-height: 24px; border-radius: 50%; cursor: pointer; }
+.svc { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .svc li { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--app-line); border-radius: var(--radius-control, 8px); }
+.svc-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.check { display: inline-flex; gap: 6px; align-items: center; }
+.link-row { display: grid; grid-template-columns: 1fr 2fr auto; gap: 10px; align-items: end; }
+.hours { list-style: none; margin: 0; padding: 0; display: grid; } .hours li { display: grid; grid-template-columns: 180px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--app-line); }
+.times { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .time { width: 120px; }
+.url code { word-break: break-all; padding: 4px 8px; background: var(--app-subtle); border: 1px solid var(--app-line); border-radius: 6px; }
+.states { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
+.radio { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--app-line); border-radius: var(--radius-control, 8px); cursor: pointer; } .radio span { display: grid; gap: 2px; } .radio small { color: var(--app-muted); }
+.blockers { padding: 12px 14px; border: 1px solid #f4c3c3; background: #fdecec; color: #8a1f1f; border-radius: var(--radius-control, 8px); } .blockers p { margin: 0 0 6px; font-weight: 600; } .blockers ul { margin: 0; padding-inline-start: 1.2em; }
+.frame { border: 1px solid var(--app-line); border-radius: var(--radius-card, 12px); overflow: auto; max-height: 720px; }
+.frame :host, .frame den-clinic-page { zoom: .85; }
+.pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.savebar { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: var(--app-panel); border: 1px solid var(--app-line); border-radius: var(--radius-card, 12px); box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
+.state { margin: 0; font-size: 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .steps { position: static; grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; } .grid2, .link-row { grid-template-columns: 1fr; } .hours li { grid-template-columns: 1fr; } }

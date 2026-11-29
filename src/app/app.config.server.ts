@@ -2,7 +2,7 @@ import { mergeApplicationConfig, ApplicationConfig, REQUEST_CONTEXT, inject } fr
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
-import { PUBLIC_CLINICS, SITE_ORIGIN } from './denteus/public/public-source';
+import { PUBLIC_CLINIC, SITE_ORIGIN } from './denteus/public/public-source';
 import { SERVER_SESSION } from './core/auth/server-session';
 import type { SsrContext } from '../worker/env';
 
@@ -11,7 +11,7 @@ const ctx = () => inject(REQUEST_CONTEXT, { optional: true }) as SsrContext | nu
 const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
-    { provide: PUBLIC_CLINICS, useFactory: () => ctx()?.loadClinics ?? (() => Promise.resolve([])) },
+    { provide: PUBLIC_CLINIC, useFactory: () => ctx()?.loadClinic ?? (() => Promise.resolve({ kind: 'none' as const })) },
     { provide: SITE_ORIGIN, useFactory: () => ctx()?.origin ?? 'https://dontalist.com' },
     { provide: SERVER_SESSION, useFactory: () => ctx()?.session ?? null },
   ],

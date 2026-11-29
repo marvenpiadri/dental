@@ -53,6 +53,7 @@
               "src/styles.css"
             ],
             "server": "src/main.server.ts",
+            "allowedCommonJsDependencies": ["leaflet"],
             "outputMode": "server",
             "security": {
               "allowedHosts": [
@@ -78,7 +79,7 @@
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumError": "12kB"
                 }
               ],
               "outputHashing": "all",

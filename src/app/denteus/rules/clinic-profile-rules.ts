@@ -1,4 +1,5 @@
 import { ClinicLocation, ClinicProfile } from '../models/dental.models';
+import type { PublicClinic } from './public-record';
 
 /** Segments that would collide with routes or look official. Checked for the clinic segment only. */
 export const RESERVED_SLUGS: readonly string[] = ['admin', 'api', 'app', 'new', 'edit', 'search', 'sitemap', 'robots', 'login', 'sign-in', 'settings', 'setup', 'today', 'calendar', 'patients', 'dontalist', 'null', 'undefined'];
@@ -67,36 +68,37 @@ export function publishProblems(name: string | undefined, p: ClinicProfile): Pub
 
 export const displayName = (c: ClinicLocation): string => c.profile?.displayName?.trim() || c.name;
 
+const cut = (t: string, n: number): string => { const s = t.replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const k = s.lastIndexOf(' ', n - 1); return s.slice(0, k > n * 0.6 ? k : n - 1).replace(/[\s,;:.-]+$/, '') + '…'; };
+
 /** Only what the clinic actually entered goes into the description; nothing is invented. */
-export function seoDescription(c: ClinicLocation, lang: 'en' | 'fr'): string {
-  const p = c.profile;
-  const where = [p?.city, p?.country].filter(Boolean).join(', ');
-  const services = (p?.services ?? []).slice(0, 4).join(', ');
-  if (p?.intro?.trim()) return p.intro.trim().slice(0, 155);
-  const head = lang === 'fr' ? `${displayName(c)}, cabinet dentaire à ${where}.` : `${displayName(c)}, dental clinic in ${where}.`;
-  const tail = services ? (lang === 'fr' ? ` Soins : ${services}.` : ` Services: ${services}.`) : '';
-  return (head + tail).slice(0, 155);
+export function seoDescription(c: PublicClinic): string {
+  if (c.intro?.trim()) return cut(c.intro, 155);
+  if (c.description?.trim()) return cut(c.description, 155);
+  const where = [c.city, c.country].filter(Boolean).join(', '), what = c.specialties.slice(0, 3).map((s) => s.label).join(', ');
+  const head = c.lang === 'fr' ? `${c.name}, cabinet dentaire à ${where}.` : `${c.name}, dental clinic in ${where}.`;
+  return cut(what ? `${head} ${c.lang === 'fr' ? 'Spécialités' : 'Specialties'} : ${what}.` : head, 155);
 }
 
-export const seoTitle = (c: ClinicLocation, lang: 'en' | 'fr'): string =>
-  `${displayName(c)} · ${lang === 'fr' ? 'Cabinet dentaire' : 'Dental clinic'}${c.profile?.city ? (lang === 'fr' ? ` à ${c.profile.city}` : ` in ${c.profile.city}`) : ''}`;
+export const seoTitle = (c: PublicClinic): string => `${c.name} · ${c.lang === 'fr' ? 'Cabinet dentaire' : 'Dental clinic'}${c.city ? (c.lang === 'fr' ? ` à ${c.city}` : ` in ${c.city}`) : ''}`;
 
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_NAMES: Record<string, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
 
 /** schema.org Dentist. Fields the clinic did not fill in are left out rather than guessed. */
-export function jsonLd(c: ClinicLocation, url: string, image?: string): Record<string, unknown> {
-  const p = c.profile ?? ({ state: 'draft' } as ClinicProfile);
-  const data: Record<string, unknown> = { '@context': 'https://schema.org', '@type': 'Dentist', name: displayName(c), url };
-  if (p.intro || p.description) data['description'] = (p.intro || p.description)!.trim();
+export function jsonLd(c: PublicClinic, url: string, currency?: string): Record<string, unknown> {
+  const data: Record<string, unknown> = { '@context': 'https://schema.org', '@type': 'Dentist', name: c.name, url };
+  const desc = c.intro || c.description; if (desc) data['description'] = cut(desc, 300);
   if (c.phone) data['telephone'] = c.phone;
-  if (c.email) data['email'] = c.email;
-  if (c.address || p.city || p.countryCode) data['address'] = Object.fromEntries(Object.entries({ '@type': 'PostalAddress', streetAddress: c.address, addressLocality: p.city, addressRegion: p.region, addressCountry: p.countryCode }).filter(([, v]) => v));
-  if (p.lat !== undefined && p.lng !== undefined) data['geo'] = { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lng };
-  if (c.hours?.days?.length) data['openingHoursSpecification'] = [{ '@type': 'OpeningHoursSpecification', dayOfWeek: c.hours.days.map((d) => DAY_NAMES[d]), opens: c.hours.open, closes: c.hours.close }];
-  const same = [p.website, p.instagram, p.facebook].filter((x): x is string => !!x);
+  if (c.address || c.city || c.countryCode) data['address'] = Object.fromEntries(Object.entries({ '@type': 'PostalAddress', streetAddress: c.address, addressLocality: c.city, addressRegion: c.region, addressCountry: c.countryCode }).filter(([, v]) => v));
+  if (c.lat !== undefined && c.lng !== undefined) data['geo'] = { '@type': 'GeoCoordinates', latitude: c.lat, longitude: c.lng };
+  const spec = Object.entries(c.hours ?? {}).flatMap(([d, iv]) => (iv ?? []).map((i) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: DAY_NAMES[d], opens: i.open, closes: i.close })));
+  if (spec.length) data['openingHoursSpecification'] = spec;
+  const same = [c.website, c.instagram, c.facebook, ...c.otherLinks.map((l) => l.url)].filter((x): x is string => !!x);
   if (same.length) data['sameAs'] = same;
-  if (image) data['image'] = image;
-  if (p.languages?.length) data['knowsLanguage'] = p.languages;
+  if (c.cover) data['image'] = c.cover;
+  if (c.languages.length) data['knowsLanguage'] = c.languages.map((l) => l.id);
+  if (c.dentist?.name) data['employee'] = Object.fromEntries(Object.entries({ '@type': 'Person', name: c.dentist.name, jobTitle: c.dentist.title }).filter(([, v]) => v));
+  if (c.services.length) data['makesOffer'] = c.services.map((s) => ({ '@type': 'Offer', itemOffered: Object.fromEntries(Object.entries({ '@type': 'Service', name: s.label, description: s.description }).filter(([, v]) => v)),
+    ...(s.priceFrom !== undefined && currency ? { priceSpecification: Object.fromEntries(Object.entries({ '@type': 'PriceSpecification', minPrice: s.priceFrom, maxPrice: s.priceTo, priceCurrency: currency }).filter(([, v]) => v !== undefined)) } : {}) }));
   return data;
 }
 

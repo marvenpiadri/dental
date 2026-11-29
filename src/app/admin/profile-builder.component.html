@@ -1,0 +1,189 @@
+<ng-template #txt let-name="name" let-label="label" let-type="type" let-mode="mode" let-ph="ph">
+  <label class="field" [formGroup]="form">
+    <span class="label">{{ t(label) }}</span>
+    <input class="input" [id]="'pb-' + name" [type]="type ?? 'text'" [formControlName]="name" autocomplete="off" [attr.inputmode]="mode ?? null" [attr.placeholder]="ph ?? null" [attr.aria-invalid]="err(name) ? 'true' : null" [attr.aria-describedby]="err(name) ? 'pb-' + name + '-e' : null" />
+    @if (err(name); as e) { <small class="error-text" [id]="'pb-' + name + '-e'">{{ t(e) }}</small> }
+  </label>
+</ng-template>
+
+<div class="builder">
+  <header class="head">
+    <div class="meter" role="group" [attr.aria-label]="t('pb.progress', { done: progress().done, total: progress().total })">
+      <div class="track"><span class="fill" [style.width.%]="progress().done / progress().total * 100"></span></div>
+      <p>{{ t('pb.progress', { done: progress().done, total: progress().total }) }}</p>
+    </div>
+    <p class="status" [attr.data-status]="status()" role="status">
+      @switch (status()) {
+        @case ('live') { <strong>{{ t('pb.live') }}</strong> @if (liveUrl()) { <a [href]="liveUrl()" target="_blank" rel="noopener">{{ liveUrl() }}</a> } }
+        @case ('hidden') { <strong>{{ t('pb.hidden') }}</strong> <span>{{ subscribed() ? t('pb.hiddenOther') : t('pb.hiddenSub') }}</span> }
+        @default { <strong>{{ t('pb.off') }}</strong> }
+      }
+    </p>
+  </header>
+
+  <div class="layout">
+    <nav class="steps" [attr.aria-label]="t('pb.sections')">
+      @for (s of sections; track s.id) {
+        <button type="button" class="step" [class.on]="section() === s.id" [attr.aria-current]="section() === s.id ? 'step' : null" (click)="go(s.id)">
+          <span class="tick" [class.ok]="done(s.id)" aria-hidden="true">{{ done(s.id) ? '✓' : '' }}</span>{{ sectionName(s.id) }}
+          @if (done(s.id)) { <span class="sr">{{ t('pb.complete') }}</span> }
+        </button>
+      }
+    </nav>
+
+    <div class="panel" [formGroup]="form">
+      @switch (section()) {
+        @case ('identity') {
+          <h3>{{ t('pb.s.identity') }}</h3><p class="muted">{{ t('pb.d.identity') }}</p>
+          <ng-container *ngTemplateOutlet="txt; context: { name: 'displayName', label: 'pb.f.displayName' }" />
+          <label class="field"><span class="label">{{ t('pb.f.intro') }}</span><input class="input" id="pb-intro" formControlName="intro" maxlength="300" autocomplete="off" /><small class="hint">{{ t('pb.h.intro') }}</small></label>
+          <label class="field"><span class="label">{{ t('pb.f.description') }}</span><textarea class="input" id="pb-description" formControlName="description" rows="6" maxlength="4000"></textarea><small class="hint">{{ t('pb.h.description') }}</small></label>
+          <h4>{{ t('pb.f.dentist') }}</h4>
+          <div class="grid2">
+            <ng-container *ngTemplateOutlet="txt; context: { name: 'dentistName', label: 'pb.f.dentistName' }" />
+            <ng-container *ngTemplateOutlet="txt; context: { name: 'dentistTitle', label: 'pb.f.dentistTitle' }" />
+          </div>
+          <label class="field"><span class="label">{{ t('pb.f.dentistBio') }}</span><textarea class="input" id="pb-bio" formControlName="dentistBio" rows="4" maxlength="2000"></textarea></label>
+          <div class="field"><span class="label" id="pb-q-l">{{ t('pb.f.qualifications') }}</span>
+            <div class="chips">@for (q of qualifications(); track q) { <span class="chip">{{ q }}<button type="button" class="x" [attr.aria-label]="t('pb.remove') + ' ' + q" (click)="removeQual(q)">×</button></span> }</div>
+            <div class="inline"><input class="input" aria-labelledby="pb-q-l" [value]="qualInput()" maxlength="160" autocomplete="off" (input)="qualInput.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); addQual()" />
+              <button class="btn" type="button" (click)="addQual()" [disabled]="qualifications().length >= 10">{{ t('pb.add') }}</button></div>
+          </div>
+          <p class="muted">{{ t('pb.images') }}</p>
+        }
+        @case ('location') {
+          <h3>{{ t('pb.s.location') }}</h3><p class="muted">{{ t('pb.d.location') }}</p>
+          <div class="grid2">
+            <den-place-picker kind="country" [label]="t('admin.f.country')" [value]="form.controls.countryCode.value" (changed)="place('countryCode', $event)" />
+            <den-place-picker kind="city" [label]="t('admin.f.city')" [country]="form.controls.countryCode.value" [value]="form.controls.city.value" (changed)="place('city', $event)" />
+          </div>
+          <ng-container *ngTemplateOutlet="txt; context: { name: 'region', label: 'pb.f.region' }" />
+          <label class="field"><span class="label">{{ t('pb.f.address') }}</span><input class="input" id="pb-address" formControlName="address" maxlength="300" autocomplete="street-address" /><small class="hint">{{ t('pb.h.address') }}</small></label>
+          <div class="field"><label class="label" for="pb-maps">{{ t('pb.f.maps') }}</label>
+            <div class="inline"><input class="input" id="pb-maps" formControlName="maps" autocomplete="off" [attr.placeholder]="'https://www.google.com/maps/…'" />
+              <button class="btn" type="button" (click)="readMaps()" [disabled]="!form.controls.maps.value.trim()">{{ t('pb.readMaps') }}</button></div>
+            @if (mapsNote() === 'ok') { <small class="ok" role="status">{{ t('pb.mapsOk') }}</small> }
+            @if (mapsNote() === 'none') { <small class="error-text" role="alert">{{ t('pb.mapsNone') }}</small> }
+          </div>
+          <div class="grid2">
+            <ng-container *ngTemplateOutlet="txt; context: { name: 'lat', label: 'pb.f.lat', mode: 'decimal' }" />
+            <ng-container *ngTemplateOutlet="txt; context: { name: 'lng', label: 'pb.f.lng', mode: 'decimal' }" />
+          </div>
+        }
+        @case ('languages') {
+          <h3>{{ t('pb.s.languages') }}</h3><p class="muted">{{ t('pb.d.languages') }}</p>
+          <den-multi-select [label]="t('pb.f.languages')" [options]="languageOptions()" [selected]="languages()" [known]="known()" [placeholder]="t('pb.search')" [removeLabel]="t('pb.remove')" [noMatch]="t('pb.noMatch')" (changed)="languages.set($event)" />
+        }
+        @case ('specialties') {
+          <h3>{{ t('pb.s.specialties') }}</h3><p class="muted">{{ t('pb.d.specialties') }}</p>
+          <den-multi-select [label]="t('pb.f.specialties')" [options]="specialtyOptions()" [selected]="specialties()" [known]="known()" [placeholder]="t('pb.search')" [removeLabel]="t('pb.remove')" [noMatch]="t('pb.noMatch')" (changed)="specialties.set($event)" />
+        }
+        @case ('services') {
+          <h3>{{ t('pb.s.services') }}</h3><p class="muted">{{ t('pb.d.services') }}</p>
+          <den-multi-select [label]="t('pb.f.services')" [options]="serviceOptions()" [selected]="serviceIds()" [known]="known()" [placeholder]="t('pb.search')" [removeLabel]="t('pb.remove')" [noMatch]="t('pb.noMatch')" (changed)="setServices($event)" />
+          @if (services().length) {
+            <ul class="svc">
+              @for (s of services(); track s.id) {
+                <li>
+                  <div class="svc-head"><strong>{{ known()[s.id] ?? s.id }}</strong>
+                    <label class="check"><input type="checkbox" [checked]="s.visible" (change)="patchService(s.id, 'visible', $any($event.target).checked)" /> {{ t('pb.showPublic') }}</label></div>
+                  <label class="field"><span class="label">{{ t('pb.f.svcDesc') }}</span><input class="input" [value]="s.description ?? ''" maxlength="300" autocomplete="off" (input)="patchService(s.id, 'description', $any($event.target).value)" /></label>
+                  <div class="grid2">
+                    <label class="field"><span class="label">{{ t('pb.f.priceFrom') }}</span><input class="input" inputmode="decimal" [value]="s.priceFrom ?? ''" autocomplete="off" (input)="patchService(s.id, 'priceFrom', $any($event.target).value)" [attr.aria-invalid]="priceBad(s) ? 'true' : null" /></label>
+                    <label class="field"><span class="label">{{ t('pb.f.priceTo') }}</span><input class="input" inputmode="decimal" [value]="s.priceTo ?? ''" autocomplete="off" (input)="patchService(s.id, 'priceTo', $any($event.target).value)" [attr.aria-invalid]="priceBad(s) ? 'true' : null" /></label>
+                  </div>
+                  @if (priceBad(s)) { <small class="error-text" role="alert">{{ t('pb.err.price') }}</small> }
+                </li>
+              }
+            </ul>
+            <p class="muted">{{ t('pb.priceNote') }}</p>
+          }
+        }
+        @case ('contact') {
+          <h3>{{ t('pb.s.contact') }}</h3><p class="muted">{{ t('pb.d.contact') }}</p>
+          <div class="grid2">
+            <ng-container *ngTemplateOutlet="txt; context: { name: 'phone', label: 'pb.f.phone', type: 'tel', ph: '+212 …' }" />
+            <ng-container *ngTemplateOutlet="txt; context: { name: 'whatsapp', label: 'pb.f.whatsapp', type: 'tel', ph: '+212 …' }" />
+          </div>
+          <ng-container *ngTemplateOutlet="txt; context: { name: 'website', label: 'pb.f.website', ph: 'https://' }" />
+          <div class="grid2">
+            <ng-container *ngTemplateOutlet="txt; context: { name: 'instagram', label: 'pb.f.instagram', ph: 'https://instagram.com/…' }" />
+            <ng-container *ngTemplateOutlet="txt; context: { name: 'facebook', label: 'pb.f.facebook', ph: 'https://facebook.com/…' }" />
+          </div>
+          <h4>{{ t('pb.f.otherLinks') }}</h4>
+          @for (l of links(); track $index) {
+            <div class="link-row">
+              <label class="field"><span class="label">{{ t('pb.f.linkLabel') }}</span><input class="input" [value]="l.label" maxlength="30" autocomplete="off" (input)="setLink($index, 'label', $any($event.target).value)" /></label>
+              <label class="field"><span class="label">{{ t('pb.f.linkUrl') }}</span><input class="input" [value]="l.url" maxlength="300" autocomplete="off" placeholder="https://" (input)="setLink($index, 'url', $any($event.target).value)" [attr.aria-invalid]="linkBad(l) ? 'true' : null" /></label>
+              <button class="btn" type="button" (click)="removeLink($index)">{{ t('pb.remove') }}</button>
+            </div>
+            @if (linkBad(l)) { <small class="error-text" role="alert">{{ t('admin.err.url') }}</small> }
+          }
+          <div><button class="btn" type="button" (click)="addLink()" [disabled]="links().length >= 6">{{ t('pb.addLink') }}</button></div>
+        }
+        @case ('hours') {
+          <h3>{{ t('pb.s.hours') }}</h3><p class="muted">{{ t('pb.d.hours') }}</p>
+          <ul class="hours">
+            @for (d of days; track d) {
+              <li>
+                <label class="check day"><input type="checkbox" [checked]="!!hours()[d]?.length" (change)="setOpen(d, $any($event.target).checked)" /> {{ dayName(d) }}</label>
+                @if (hours()[d]; as iv) {
+                  <div class="times">
+                    @for (x of iv; track $index) {
+                      <label class="sr" [for]="'h-' + d + $index + 'o'">{{ dayName(d) }} {{ t('pb.opens') }}</label><input class="input time" type="time" [id]="'h-' + d + $index + 'o'" [value]="x.open" (change)="setTime(d, $index, 'open', $any($event.target).value)" />
+                      <span aria-hidden="true">–</span>
+                      <label class="sr" [for]="'h-' + d + $index + 'c'">{{ dayName(d) }} {{ t('pb.closes') }}</label><input class="input time" type="time" [id]="'h-' + d + $index + 'c'" [value]="x.close" (change)="setTime(d, $index, 'close', $any($event.target).value)" />
+                    }
+                    @if (iv.length === 1) { <button class="btn" type="button" (click)="addBreak(d)">{{ t('pb.addBreak') }}</button> }
+                    @else { <button class="btn" type="button" (click)="removeBreak(d)">{{ t('pb.removeBreak') }}</button> }
+                    @if (d === 'mon') { <button class="btn" type="button" (click)="copyMonday()">{{ t('pb.copyMon') }}</button> }
+                  </div>
+                } @else { <span class="muted">{{ t('pb.closedDay') }}</span> }
+              </li>
+            }
+          </ul>
+          @if (hoursBad(); as bad) { <p class="error-text" role="alert">{{ t('pb.err.hours', { day: dayName(bad) }) }}</p> }
+        }
+        @case ('address') {
+          <h3>{{ t('pb.s.address') }}</h3><p class="muted">{{ t('pb.d.address') }}</p>
+          <label class="field"><span class="label">{{ t('pb.f.slug') }}</span>
+            <input class="input" id="pb-slug" formControlName="slug" maxlength="80" autocomplete="off" spellcheck="false" (input)="slugInput()" [attr.aria-invalid]="err('slug') || slugError() ? 'true' : null" aria-describedby="pb-slug-p" />
+            @if (err('slug'); as e) { <small class="error-text">{{ t(e) }}</small> }
+            @if (slugError(); as e) { <small class="error-text" role="alert">{{ t(e) }}</small> }
+          </label>
+          <p class="url" id="pb-slug-p">@if (path()) { <span class="muted">{{ t('pb.urlPreview') }}</span> <code>{{ origin }}{{ path() }}</code> } @else { <span class="muted">{{ t('pb.urlNeeds') }}</span> }</p>
+          <div><button class="btn" type="button" (click)="useSuggestion()">{{ t('pb.useName') }}</button></div>
+          <p class="muted">{{ t('pb.slugNote') }}</p>
+        }
+        @case ('publish') {
+          <h3>{{ t('pb.s.publish') }}</h3><p class="muted">{{ t('pb.d.publish') }}</p>
+          <fieldset class="states"><legend class="sr">{{ t('pb.f.state') }}</legend>
+            @for (s of stateOptions(); track s) {
+              <label class="radio"><input type="radio" name="pb-state" [value]="s" [checked]="state() === s" (change)="state.set(s)" /><span><strong>{{ stateName(s) }}</strong><small>{{ stateName(s, true) }}</small></span></label>
+            }
+          </fieldset>
+          @if (blocked().length) {
+            <div class="blockers" role="alert"><p>{{ t('pb.blocked') }}</p><ul>@for (b of blocked(); track b) { <li>{{ missingName(b) }}</li> }</ul></div>
+          } @else if (progress().missing.length) {
+            <p class="muted">{{ t('pb.optionalMissing') }} {{ missingList() }}</p>
+          }
+          @if (state() === 'published' && !subscribed()) { <p class="muted">{{ t('pb.hiddenSub') }}</p> }
+          <h4>{{ t('pb.preview') }}</h4>
+          <div class="frame"><den-clinic-page [clinic]="preview()" [draft]="true" /></div>
+        }
+      }
+
+      <div class="pager">
+        <button class="btn" type="button" (click)="step(-1)" [disabled]="section() === 'identity'">{{ t('pb.back') }}</button>
+        <button class="btn" type="button" (click)="step(1)" [disabled]="section() === 'publish'">{{ t('pb.next') }}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="savebar">
+    <p class="state" role="status">
+      @if (busy()) { {{ t('pb.saving') }} } @else if (problem()) { <span class="error-text">{{ problem() }}</span> } @else if (dirty()) { {{ t('pb.unsaved') }} } @else if (note()) { <span class="ok">{{ note() }}</span> } @else { {{ t('pb.allSaved') }} }
+    </p>
+    <button class="btn btn--primary" type="button" (click)="submit()" [disabled]="busy() || !dirty()">{{ t('pb.save') }}</button>
+  </div>
+</div>

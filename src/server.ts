@@ -4,9 +4,8 @@ import type { Env, SsrContext } from './worker/env';
 import { handleApi } from './worker/router';
 import { authenticate, view } from './worker/services/auth';
 import { json } from './worker/http';
-import { loadPublicClinics, siteOrigin } from './public-source.server';
+import { loadPublicClinic, loadSitemap, siteOrigin } from './public-source.server';
 import { importLink, rateLimited } from './maps-link.server';
-import { isLive } from './app/denteus/rules/public-record';
 
 /**
  * Cloudflare Worker entry. One Worker serves the API (/api/v1/*), the small server-only routes below and Angular SSR;
@@ -30,16 +29,11 @@ async function serverRoute(req: Request, env: Env, url: URL): Promise<Response |
     return text(`User-agent: *\nAllow: /clinics/\n${[...APP_PREFIXES, '/login'].map((p) => `Disallow: ${p}`).join('\n')}\n\nSitemap: ${siteOrigin(env)}/sitemap.xml\n`, 'text/plain');
   }
   if (url.pathname === '/sitemap.xml') {
-    const urls = (await loadPublicClinics(db)).filter(isLive).map((r) => `  <url><loc>${siteOrigin(env)}${r.path}</loc></url>`).join('\n');
-    return text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`, 'application/xml');
-  }
-  const img = /^\/clinics\/([^/]+)\/([^/]+)\/([^/]+)\/img\/(cover|\d{1,2})$/.exec(url.pathname);
-  if (img) {
-    const path = `/clinics/${img[1]}/${img[2]}/${img[3]}`.toLowerCase();
-    const clinic = (await loadPublicClinics(db)).find((r) => isLive(r) && r.path === path);
-    const data = img[4] === 'cover' ? clinic?.cover : clinic?.gallery[Number(img[4])];
-    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(data ?? '');
-    if (m) return new Response(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+    const day = (v?: string): string => { const t = v ? Date.parse(v) : NaN; return Number.isNaN(t) ? '' : `<lastmod>${new Date(t).toISOString().slice(0, 10)}</lastmod>`; };
+    let items: Awaited<ReturnType<typeof loadSitemap>>;
+    try { items = await loadSitemap(env); } catch (e) { console.error(JSON.stringify({ level: 'error', msg: 'sitemap', error: String(e) })); return new Response('Temporarily unavailable.', { status: 503, headers: { 'Retry-After': '300', 'Cache-Control': 'no-store' } }); }
+    const urls = items.map((r) => `  <url><loc>${siteOrigin(env)}${r.path}</loc>${day(r.updatedAt)}</url>`).join('\n');
+    return text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`, 'application/xml', { 'Cache-Control': 'public, max-age=300' });
   }
   return null;
 }
@@ -69,12 +63,12 @@ export default {
       if (env.REQUIRE_LOGIN === '1' && !session && APP_PREFIXES.some((p) => url.pathname === p || url.pathname.startsWith(`${p}/`))) {
         return new Response(null, { status: 302, headers: { Location: '/login', 'Cache-Control': 'no-store' } });
       }
-      // A database outage must not look like "this clinic does not exist": the page would be cached or de-indexed as a 404.
-      let dbDown = false;
+      // A backend outage must not look like "this clinic does not exist": the page would be cached or de-indexed as a 404.
+      let backendDown = false;
       const context: SsrContext = { session: session ? view(session) : null, origin: siteOrigin(env),
-        loadClinics: () => loadPublicClinics(db).catch((e) => { dbDown = true; console.error(JSON.stringify({ level: 'error', msg: 'public_clinics', error: String(e) })); return []; }) };
+        loadClinic: (country, city, slug, lang) => loadPublicClinic(env, country, city, slug, lang).catch((e) => { backendDown = true; console.error(JSON.stringify({ level: 'error', msg: 'public_clinic', error: String(e) })); return { kind: 'none' as const }; }) };
       const res = await angular.handle(req, context);
-      if (dbDown) return new Response('Temporarily unavailable.', { status: 503, headers: { 'Retry-After': '30', 'Cache-Control': 'no-store' } });
+      if (backendDown) return new Response('Temporarily unavailable.', { status: 503, headers: { 'Retry-After': '30', 'Cache-Control': 'no-store' } });
       if (!res) return new Response('Not found', { status: 404 });
       const out = new Response(res.body, res);
       out.headers.set('X-Content-Type-Options', 'nosniff'); out.headers.set('X-Frame-Options', 'DENY'); out.headers.set('Referrer-Policy', 'same-origin');

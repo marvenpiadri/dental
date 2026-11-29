@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ClinicLocation, ClinicProfile } from '../models/dental.models';
-import { changeSlug, checkPath, clinicPath, freeSlug, jsonLd, publishProblems, safeUrl, seoDescription, slugProblem, slugify } from './clinic-profile-rules';
+import { changeSlug, checkPath, clinicPath, freeSlug, jsonLd, publishProblems, safeUrl, seoDescription, seoTitle, slugProblem, slugify } from './clinic-profile-rules';
+import type { PublicClinic } from './public-record';
 
-const base = (profile: Partial<ClinicProfile> = {}): ClinicLocation => ({ id: 'a', name: 'Centre Dentaire Dali', code: 'M', timezone: 'UTC', active: true, profile: { state: 'draft', ...profile } });
 
 describe('slugify', () => {
   it('removes accents and special letters', () => {
@@ -60,18 +59,31 @@ describe('publishing', () => {
   });
 });
 
+const page = (o: Partial<PublicClinic> = {}): PublicClinic => ({ path: '/clinics/morocco/sale/dali', lang: 'en', name: 'Centre Dentaire Dali', otherLinks: [], specialties: [], languages: [], services: [], gallery: [], ...o });
+
 describe('seo', () => {
   it('uses only what the clinic entered', () => {
-    expect(seoDescription(base({ city: 'Salé', country: 'Morocco' }), 'en')).toBe('Centre Dentaire Dali, dental clinic in Salé, Morocco.');
-    expect(seoDescription(base({ city: 'Salé', country: 'Morocco', services: ['Implants'] }), 'fr')).toContain('Soins : Implants.');
-    expect(seoDescription(base({ intro: 'Hello' }), 'en')).toBe('Hello');
+    expect(seoDescription(page({ city: 'Salé', country: 'Morocco' }))).toBe('Centre Dentaire Dali, dental clinic in Salé, Morocco.');
+    expect(seoDescription(page({ lang: 'fr', city: 'Salé', country: 'Morocco', specialties: [{ id: 'orthodontics', label: 'Orthodontie' }] }))).toContain('Spécialités : Orthodontie.');
+    expect(seoDescription(page({ intro: 'Hello' }))).toBe('Hello');
   });
+  it('falls back to the description and cuts it at a word', () => {
+    const d = seoDescription(page({ description: 'Un cabinet dentaire moderne. '.repeat(20) }));
+    expect(d.length).toBeLessThanOrEqual(156); expect(d.endsWith('…')).toBe(true);
+  });
+  it('titles the page with the clinic and city', () => expect(seoTitle(page({ city: 'Salé' }))).toBe('Centre Dentaire Dali · Dental clinic in Salé'));
   it('leaves unknown fields out of the structured data', () => {
-    const ld = jsonLd(base({ city: 'Salé', countryCode: 'MA' }), '/clinics/morocco/sale/dali');
+    const ld = jsonLd(page({ city: 'Salé', countryCode: 'MA' }), 'https://x.test/clinics/morocco/sale/dali');
     expect(ld['@type']).toBe('Dentist');
-    expect(ld).not.toHaveProperty('geo');
-    expect(ld).not.toHaveProperty('telephone');
+    for (const k of ['geo', 'telephone', 'openingHoursSpecification', 'makesOffer', 'employee', 'sameAs']) expect(ld).not.toHaveProperty(k);
     expect(ld['address']).toEqual({ '@type': 'PostalAddress', addressLocality: 'Salé', addressCountry: 'MA' });
+  });
+  it('describes hours, services, languages, the dentist and coordinates', () => {
+    const ld = jsonLd(page({ lat: 34, lng: -5, hours: { mon: [{ open: '09:00', close: '12:00' }, { open: '14:00', close: '18:00' }] }, languages: [{ id: 'fr', label: 'Français' }], dentist: { name: 'Dr X', title: 'Orthodontist' },
+      services: [{ id: 'braces', label: 'Braces', priceFrom: 3000, priceTo: 8000 }, { id: 'dental_cleaning', label: 'Cleaning' }] }), 'https://x.test/p', 'MAD');
+    expect(ld['openingHoursSpecification']).toEqual([{ '@type': 'OpeningHoursSpecification', dayOfWeek: 'Monday', opens: '09:00', closes: '12:00' }, { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Monday', opens: '14:00', closes: '18:00' }]);
+    expect(ld['knowsLanguage']).toEqual(['fr']); expect(ld['employee']).toEqual({ '@type': 'Person', name: 'Dr X', jobTitle: 'Orthodontist' }); expect(ld['geo']).toEqual({ '@type': 'GeoCoordinates', latitude: 34, longitude: -5 });
+    const offers = ld['makesOffer'] as { priceSpecification?: unknown }[]; expect(offers[0].priceSpecification).toEqual({ '@type': 'PriceSpecification', minPrice: 3000, maxPrice: 8000, priceCurrency: 'MAD' }); expect(offers[1].priceSpecification).toBeUndefined(); // no price is invented
   });
   it('drops links that are not http(s)', () => {
     expect(safeUrl('javascript:alert(1)')).toBeUndefined();

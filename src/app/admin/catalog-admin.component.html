@@ -1,0 +1,50 @@
+<section class="cat">
+  <div class="bar"><div><h2>{{ t('cat.title') }}</h2><p class="muted">{{ t('cat.intro') }}</p></div></div>
+  @if (problem()) { <p class="error-text" role="alert">{{ problem() }}</p> }
+  @if (note()) { <p class="ok" role="status">{{ note() }}</p> }
+
+  <div class="tabs" role="tablist" [attr.aria-label]="t('cat.title')">
+    @for (k of kinds; track k) { <button type="button" role="tab" class="tab" [class.on]="kind() === k" [attr.aria-selected]="kind() === k" (click)="kind.set(k); cancel()">{{ kindName(k) }}</button> }
+  </div>
+
+  @if (editing(); as e) {
+    <form class="edit" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h3>{{ e.isNew ? t('cat.new') : t('cat.edit') }}</h3>
+      <label class="field"><span class="label">{{ t('cat.id') }}</span>
+        <input class="input" id="cat-id" formControlName="id" autocomplete="off" spellcheck="false" [attr.aria-invalid]="bad('id') ? 'true' : null" />
+        <small class="hint">{{ t('cat.idHint') }}</small>@if (bad('id')) { <small class="error-text">{{ t('cat.idHint') }}</small> }</label>
+      @if (kind() === 'service') {
+        <label class="field"><span class="label">{{ t('cat.parent') }}</span>
+          <select class="input" id="cat-parent" formControlName="parentId"><option value="">{{ t('cat.noParent') }}</option>@for (s of specialties(); track s.id) { <option [value]="s.id">{{ s.labels.en }}</option> }</select></label>
+      }
+      <div class="grid3">
+        @for (l of ['en', 'fr', 'ar']; track l) {
+          <label class="field"><span class="label">{{ l === 'en' ? t('cat.label.en') : l === 'fr' ? t('cat.label.fr') : t('cat.label.ar') }}</span>
+            <input class="input" [id]="'cat-' + l" [formControlName]="l" maxlength="80" autocomplete="off" [attr.dir]="l === 'ar' ? 'rtl' : null" [attr.aria-invalid]="bad($any(l)) ? 'true' : null" />
+            @if (bad($any(l))) { <small class="error-text">{{ t('cat.labelsNeeded') }}</small> }</label>
+        }
+      </div>
+      <div class="actions"><button class="btn btn--primary" type="submit" [disabled]="busy()">{{ t('cat.save') }}</button><button class="btn" type="button" (click)="cancel()">{{ t('cat.cancel') }}</button></div>
+    </form>
+  } @else {
+    <div><button class="btn btn--primary" type="button" (click)="openNew()">{{ t('cat.add') }}</button></div>
+  }
+
+  @if (!shown().length) { <p class="muted">{{ t('cat.none') }}</p> } @else {
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">{{ t('cat.label.en') }}</th><th scope="col">{{ t('cat.label.fr') }}</th><th scope="col">{{ t('cat.label.ar') }}</th>@if (kind() === 'service') { <th scope="col">{{ t('cat.parent') }}</th> }<th scope="col">{{ t('cat.uses') }}</th><th scope="col">{{ t('cat.active') }}</th><th></th></tr></thead>
+      <tbody>
+        @for (i of shown(); track i.id) {
+          <tr [class.off]="!i.active">
+            <th scope="row">{{ i.labels.en }}<small class="id">{{ i.id }}</small></th><td>{{ i.labels.fr }}</td><td dir="rtl">{{ i.labels.ar }}</td>
+            @if (kind() === 'service') { <td>{{ parentName(i.parentId) }}</td> }
+            <td>{{ i.uses ?? 0 }}</td>
+            <td><span class="chip" [class.sub-active]="i.active">{{ i.active ? t('cat.active') : t('cat.disabled') }}</span></td>
+            <td class="row-actions"><button class="btn" type="button" (click)="openEdit(i)" [disabled]="busy()">{{ t('cat.edit') }}<span class="sr"> {{ i.labels.en }}</span></button>
+              <button class="btn" type="button" (click)="toggle(i)" [disabled]="busy()">{{ i.active ? t('cat.disabled') : t('cat.active') }}<span class="sr"> {{ i.labels.en }}</span></button></td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+  }
+</section>
