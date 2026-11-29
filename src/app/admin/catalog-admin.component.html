@@ -41,7 +41,7 @@
             <td>{{ i.uses ?? 0 }}</td>
             <td><span class="chip" [class.sub-active]="i.active">{{ i.active ? t('cat.active') : t('cat.disabled') }}</span></td>
             <td class="row-actions"><button class="btn" type="button" (click)="openEdit(i)" [disabled]="busy()">{{ t('cat.edit') }}<span class="sr"> {{ i.labels.en }}</span></button>
-              <button class="btn" type="button" (click)="toggle(i)" [disabled]="busy()">{{ i.active ? t('cat.disabled') : t('cat.active') }}<span class="sr"> {{ i.labels.en }}</span></button></td>
+              <button class="btn" type="button" (click)="toggle(i)" [disabled]="busy()">{{ i.active ? t('cat.disable') : t('cat.enable') }}<span class="sr"> {{ i.labels.en }}</span></button></td>
           </tr>
         }
       </tbody>

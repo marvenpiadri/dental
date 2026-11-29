@@ -1057,6 +1057,8 @@ export const fr: Record<keyof typeof en, string> = {
   'cat.noParent': 'Aucune',
   'cat.uses': 'Cabinets',
   'cat.active': 'Activée',
+  'cat.disable': 'Désactiver',
+  'cat.enable': 'Activer',
   'cat.disabled': 'Désactivée',
   'cat.add': 'Ajouter une entrée',
   'cat.save': 'Enregistrer l\'entrée',

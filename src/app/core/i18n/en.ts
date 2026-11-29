@@ -1059,6 +1059,8 @@ export const en = {
   'cat.noParent': 'None',
   'cat.uses': 'Clinics',
   'cat.active': 'Enabled',
+  'cat.disable': 'Disable',
+  'cat.enable': 'Enable',
   'cat.disabled': 'Disabled',
   'cat.add': 'Add entry',
   'cat.save': 'Save entry',
