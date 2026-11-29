@@ -33,6 +33,10 @@ export class ApiSession {
     await this.refresh();
     if (!this._who()) throw new Error('signed in but the session was not kept (check cookie and CORS settings)');
   }
+  /** Asks for a 14-day free trial. The account stays closed until the operator approves it. */
+  async signup(v: { clinicName: string; ownerName: string; email: string; phone: string; password: string }): Promise<void> {
+    await firstValueFrom(this.http.post(this.url('/public/signup'), v));
+  }
   async logout(): Promise<void> {
     try { await firstValueFrom(this.http.post(this.url('/auth/logout'), {})); } finally { this._who.set(null); }
   }

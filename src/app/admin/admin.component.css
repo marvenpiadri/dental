@@ -27,3 +27,7 @@ tbody th { font-weight: 600; }
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--app-line); } .tab { border: 0; background: transparent; color: inherit; font: inherit; padding: 10px 14px; min-height: 44px; border-bottom: 2px solid transparent; cursor: pointer; } .tab.on { border-bottom-color: var(--app-text); font-weight: 600; }
 .inline { display: flex; gap: 12px; align-items: end; } .inline .grow { flex: 1; }
+
+.sub-pending { background: #fff4de; border-color: #f0d9a4; color: #7a4b00; }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn--danger { color: #8a1f1f; border-color: #f4c3c3; }

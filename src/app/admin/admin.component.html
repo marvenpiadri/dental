@@ -26,6 +26,7 @@
         <button class="btn btn--primary" type="button" (click)="openNew()">{{ t('admin.new') }}</button>
       </div>
       @if (problem()) { <p class="error-text" role="alert">{{ problem() }}</p> }
+      @if (note()) { <p class="ok" role="status">{{ note() }}</p> }
       @if (!rows().length) {
         <p class="muted">{{ query() ? t('admin.noMatch') : t('admin.empty') }}</p>
       } @else {
@@ -38,9 +39,11 @@
                   <th scope="row">{{ r.name }}</th>
                   <td>{{ r.city }}</td>
                   <td>{{ stateText(r.state) }}</td>
-                  <td>{{ r.ownerEmail }}</td>
-                  <td><span class="chip" [class]="'chip sub-' + r.subscription">{{ subText(r) }}</span></td>
-                  <td><button class="btn" type="button" (click)="openEdit(r.id)" [disabled]="busy()">{{ t('admin.edit') }}<span class="sr"> {{ r.name }}</span></button></td>
+                  <td>{{ r.ownerEmail }}@if (r.phone) { <br /><span class="muted">{{ r.phone }}</span> }</td>
+                  <td>@if (r.pending) { <span class="chip sub-pending">{{ t('admin.pending') }}</span> } @else { <span class="chip" [class]="'chip sub-' + r.subscription">{{ subText(r) }}</span> }</td>
+                  <td><div class="row-actions">@if (r.pending) { <button class="btn btn--primary" type="button" (click)="approve(r)" [disabled]="busy()">{{ t('admin.approve') }}<span class="sr"> {{ r.name }}</span></button> }
+                    <button class="btn" type="button" (click)="openEdit(r.id)" [disabled]="busy()">{{ t('admin.edit') }}<span class="sr"> {{ r.name }}</span></button>
+                    <button class="btn btn--danger" type="button" (click)="remove(r)" [disabled]="busy()">{{ t('admin.delete') }}<span class="sr"> {{ r.name }}</span></button></div></td>
                 </tr>
               }
             </tbody>

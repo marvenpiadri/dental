@@ -11,7 +11,7 @@ import { CatalogAdminComponent, CatalogEdit } from './catalog-admin.component';
 import { CatalogItem, Prof, Selections } from './profile-builder-rules';
 
 type Sub = 'active' | 'upcoming' | 'expired' | 'none';
-interface Row { id: string; name: string; city: string | null; slug: string | null; state: string; ownerEmail: string | null; startsOn: string | null; endsOn: string | null; subscription: Sub }
+interface Row { id: string; name: string; city: string | null; slug: string | null; state: string; ownerEmail: string | null; startsOn: string | null; endsOn: string | null; subscription: Sub; pending: boolean; phone: string | null }
 interface Period { id: string; startsOn: string; endsOn: string; note: string | null }
 interface Detail { id: string; name: string; timezone: string; ownerEmail: string | null; profile: Prof | null; version: number; selections: Selections; subscriptions: Period[] }
 
@@ -178,6 +178,17 @@ export class AdminComponent {
     const d = this.editing(); if (!d || !confirm(this.t('admin.removeAsk'))) return;
     this.busy.set(true); this.problem.set('');
     try { await this.call('DELETE', `/clinics/${d.id}/subscriptions/${id}`); await this.refresh(d.id); } catch (e) { this.fail(e); } finally { this.busy.set(false); }
+  }
+  protected async approve(r: Row): Promise<void> {
+    if (!confirm(this.t('admin.approveAsk', { name: r.name }))) return;
+    this.busy.set(true); this.problem.set('');
+    try { await this.call('POST', `/clinics/${r.id}/approve`); await this.load(this.offset()); this.note.set(this.t('admin.approved', { name: r.name })); } catch (e) { this.fail(e); } finally { this.busy.set(false); }
+  }
+  /** Permanent. The operator types the clinic's name; the server checks it again. */
+  protected async remove(r: Row): Promise<void> {
+    if (prompt(this.t('admin.deleteAsk', { name: r.name }))?.trim() !== r.name) return;
+    this.busy.set(true); this.problem.set('');
+    try { await this.call('DELETE', `/clinics/${r.id}`, undefined, { confirm: r.name }); await this.load(Math.min(this.offset(), Math.max(0, this.total() - 2))); this.note.set(this.t('admin.deleted', { name: r.name })); } catch (e) { this.fail(e); } finally { this.busy.set(false); }
   }
   protected async copy(text: string): Promise<void> { try { await navigator.clipboard.writeText(text); this.copied.set(true); } catch { this.copied.set(false); } }
   protected subText(r: Row): string { return r.subscription === 'none' ? this.t('admin.sub.none') : this.t(('admin.sub.' + r.subscription) as Key, { date: (r.subscription === 'upcoming' ? r.startsOn : r.endsOn) ?? '' }); }
