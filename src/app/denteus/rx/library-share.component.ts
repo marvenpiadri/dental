@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { I18n, Key } from '../../core/i18n/i18n.service';
 import { DuplicateChoice, ImportRow, LibraryPackage, LibraryPart, ParseError, exportLibrary, parseLibrary, resolveImport } from './library-io';
+import { DentalStore } from '../services/dental-store.service';
 import { RxLibrary } from './rx-library.service';
 
 /** Appears in this build's package.json as "version"; kept here so exported files say which Dontalist wrote them. */
@@ -21,7 +22,7 @@ export const APP_VERSION = '1.0';
           <button type="button" class="btn" (click)="download(['allergies'], 'allergies')">{{ t('share.export.alg') }}</button>
           <button type="button" class="btn" (click)="download(['templates'], 'prescriptions')">{{ t('share.export.tpl') }}</button>
         </div>
-        @if (lib.canEdit) {
+        @if (lib.canEdit && !server) {
           <div class="row pad"><label class="btn"><i class="fa-solid fa-file-import" aria-hidden="true"></i>{{ t('share.import') }}<input type="file" accept="application/json,.json" hidden (change)="choose($event)" /></label></div>
         }
         @if (error()) { <p class="error" role="alert">{{ t(errKey[error()!]) }}</p> }
@@ -64,6 +65,8 @@ export const APP_VERSION = '1.0';
 })
 export class LibraryShareComponent {
   protected readonly lib = inject(RxLibrary);
+  /** Import replaces whole lists in this browser; not offered with the server. */
+  protected readonly server = inject(DentalStore).server;
   private readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   protected readonly errKey: Record<ParseError, Key> = { size: 'share.err.size', json: 'share.err.json', format: 'share.err.format', version: 'share.err.version' };

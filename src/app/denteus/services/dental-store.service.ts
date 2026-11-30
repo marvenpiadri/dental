@@ -17,6 +17,7 @@ import { ClinicApi } from '../../core/api/clinic-api.service';
 import { AppointmentApi, isSlotTaken } from '../../core/api/appointment-api.service';
 import { apiMessage } from '../../core/api/api.interceptor';
 import { RecordsApi } from '../../core/api/records-api.service';
+import { LibraryApi } from '../../core/api/library-api.service';
 import { RxApi } from '../../core/api/rx-api.service';
 import { BillingApi } from '../../core/api/billing-api.service';
 import { ClinicalApi, ChartRevs, applyRevs, diffChart } from '../../core/api/clinical-api.service';
@@ -140,6 +141,7 @@ export class DentalStore {
   private readonly billingApi = inject(BillingApi);
   private readonly recordsApi = inject(RecordsApi);
   private readonly rxApi = inject(RxApi);
+  private readonly libApi = inject(LibraryApi);
   /** Server mode, per patient: the chart as last stored (what a save is compared with), its revisions, the medical record's version, and a queue so one patient's saves never overlap. */
   private readonly serverChart = new Map<string, Record<string, unknown>>();
   private readonly chartRevs = new Map<string, ChartRevs>();
@@ -350,7 +352,7 @@ export class DentalStore {
       const byId = new Map([...first.items, ...newest.items].map((e) => [e.id, e]));
       this.patch(id, { examinations: [...byId.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)) });
     };
-    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), this.loadLetters(id), this.loadPrescriptions(id), ...(billing ? [this.loadBilling(id)] : [])]);
+    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), this.loadLetters(id), this.loadPrescriptions(id), this.loadPatientRecords(id), ...(billing ? [this.loadBilling(id)] : [])]);
   }
 
   /** Callers validate first (patient-rules.ts); this only tidies the text and stamps the record. In server mode the server assigns the id and file number. */
@@ -588,9 +590,59 @@ export class DentalStore {
     this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, letters: change(p.letters ?? []) } : p)));
   }
 
-  /** The patient's structured allergies and medications. `change` receives both lists and returns the new ones. */
-  changeMedical(patientId: string, change: (r: MedicalRecords) => MedicalRecords): void {
+  /** Server mode: the patient's current allergies and medications (removed ones stay on the server, out of the list). */
+  async loadPatientRecords(id: string): Promise<void> {
+    if (!this.auth.can('clinical.view')) return;
+    const [patientAllergies, patientMedications] = await Promise.all([this.libApi.patientAllergies(id), this.libApi.patientMedications(id)]);
+    this.patch(id, { patientAllergies, patientMedications });
+  }
+
+  /**
+   * The patient's structured allergies and medications. `change` receives both lists and returns the new ones.
+   * Server mode sends what changed (new record, edited fields, stopped or resumed, removed), then re-reads; the server writes each record's history.
+   */
+  changeMedical(patientId: string, change: (r: MedicalRecords) => MedicalRecords): void | Promise<void> {
     if (!this.auth.can('clinical.edit')) return;
+    const cur = this.patients().find((p) => p.id === patientId);
+    if (this.server) {
+      const pa = cur?.patientAllergies ?? [], pm = cur?.patientMedications ?? [];
+      const r = change({ allergies: pa, medications: pm, legacyMatched: cur?.medical?.legacyMatched ?? [] });
+      const note = (h: { history: { note?: string }[] }) => h.history.at(-1)?.note;
+      const rxIds = new Set((cur?.prescriptions ?? []).map((x) => x.id));
+      return (async () => {
+        try {
+          await this.enqueue(patientId, async () => {
+            for (const a of r.allergies) {
+              const o = pa.find((x) => x.id === a.id);
+              if (!o) { await this.libApi.addAllergy(patientId, a); continue; }
+              if (a.removedAt && !o.removedAt) { await this.libApi.removeAllergy(a.id); continue; }
+              const d: Record<string, unknown> = {};
+              if (a.reaction !== o.reaction) d['reaction'] = a.reaction ?? '';
+              if (a.reactionDate !== o.reactionDate) d['reactionDate'] = a.reactionDate ?? '';
+              if (a.active !== o.active) d['active'] = a.active;
+              if (Object.keys(d).length) await this.libApi.patchAllergy(a.id, { ...d, ...(note(a) ? { note: note(a) } : {}) });
+            }
+            for (const m of r.medications) {
+              const o = pm.find((x) => x.id === m.id);
+              if (!o) { await this.libApi.addMedication(patientId, m, rxIds.has(m.prescriptionId ?? '')); continue; }
+              if (m.removedAt && !o.removedAt) { await this.libApi.removeMedication(m.id); continue; }
+              const d: Record<string, unknown> = {};
+              if (m.notes !== o.notes) d['notes'] = m.notes ?? '';
+              if (m.start !== o.start) d['start'] = m.start ?? '';
+              if (m.stop !== o.stop) d['stop'] = m.stop ?? '';
+              if (m.active !== o.active) d['active'] = m.active;
+              if (Object.keys(d).length) await this.libApi.patchMedication(m.id, { ...d, ...(note(m) ? { note: note(m) } : {}) });
+            }
+            const matched = r.legacyMatched ?? [];
+            if (JSON.stringify(matched) !== JSON.stringify(cur?.medical?.legacyMatched ?? [])) {
+              this.medicalVersions.set(patientId, await this.clinicalApi.saveMedical(patientId, { ...cur?.medical, legacyMatched: matched }, this.medicalVersions.get(patientId) ?? 0));
+              this.patch(patientId, { medical: { ...cur?.medical, legacyMatched: matched } });
+            }
+          });
+        } catch (e) { this.persistenceError.set(apiMessage(e)); }
+        await this.loadPatientRecords(patientId).catch((e) => this.persistenceError.set(apiMessage(e)));
+      })();
+    }
     this.patients.update((list) => list.map((p) => {
       if (p.id !== patientId) return p;
       const r = change({ allergies: p.patientAllergies ?? [], medications: p.patientMedications ?? [], legacyMatched: p.medical?.legacyMatched ?? [] });

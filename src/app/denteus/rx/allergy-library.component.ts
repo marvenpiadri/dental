@@ -45,7 +45,7 @@ import { RxLibrary } from './rx-library.service';
               <span role="cell" class="acts">
                 @if (lib.canEdit) {
                   <button type="button" class="btn" (click)="editExisting(r.a)">{{ t('lib.edit') }}</button>
-                  <button type="button" class="btn" (click)="startMerge(r.a)">{{ t('lib.alg.merge') }}</button>
+                  @if (!server) { <button type="button" class="btn" (click)="startMerge(r.a)">{{ t('lib.alg.merge') }}</button> }
                   <button type="button" class="btn" [disabled]="r.patients + r.templates > 0" [title]="r.patients + r.templates > 0 ? t('lib.blocked') : ''" (click)="remove(r.a)">{{ t('lib.delete') }}</button>
                 }
               </span>
@@ -87,6 +87,8 @@ import { RxLibrary } from './rx-library.service';
 export class AllergyLibraryComponent {
   protected readonly lib = inject(RxLibrary);
   private readonly store = inject(DentalStore);
+  /** Merging needs every patient record, so it is offered only without the server. */
+  protected readonly server = this.store.server;
   private readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   protected readonly query = signal('');

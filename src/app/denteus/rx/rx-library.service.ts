@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { LibraryApi } from '../../core/api/library-api.service';
 import { RxApi } from '../../core/api/rx-api.service';
 import { apiMessage } from '../../core/api/api.interceptor';
 import { AuthService } from '../../core/auth/auth.service';
@@ -14,6 +15,7 @@ export class RxLibrary {
   private readonly store = inject(DentalStore);
   private readonly auth = inject(AuthService);
   private readonly rxApi = inject(RxApi);
+  private readonly libApi = inject(LibraryApi);
   private readonly tplVersion = new Map<string, number>();
   readonly medications = signal<LibMedication[]>([]);
   readonly allergies = signal<AllergyDef[]>([]);
@@ -27,13 +29,25 @@ export class RxLibrary {
 
   private async load(): Promise<void> {
     const arr = async (key: string) => { const v = await this.db.loadSetting<unknown>(key).catch(() => undefined); return Array.isArray(v) ? v : []; };
+    if (this.store.server) { await this.loadServerLists(); await this.loadTemplates(); this.loaded.set(true); return; }
     const meds = readMedications(await arr('medications'), () => crypto.randomUUID());
     this.medications.set(meds.list);
     if (meds.migrated) await this.db.saveSetting('medications', meds.list).catch(() => undefined); // the old flat entries, now generic and brand
     this.allergies.set((await arr('allergyDefs')).filter((x): x is AllergyDef => !!x && typeof x.id === 'string' && typeof x.name === 'string'));
-    if (this.store.server) await this.loadTemplates();
-    else this.templates.set((await arr('rxTemplates')).filter((x): x is RxTemplate => !!x && typeof x.id === 'string' && typeof x.name === 'string').map((t) => ({ ...t, items: Array.isArray(t.items) ? t.items : [] })));
+    this.templates.set((await arr('rxTemplates')).filter((x): x is RxTemplate => !!x && typeof x.id === 'string' && typeof x.name === 'string').map((t) => ({ ...t, items: Array.isArray(t.items) ? t.items : [] })));
     this.loaded.set(true);
+  }
+
+  /** Server mode: the clinic's medication and allergy lists, hidden entries included. */
+  private async loadServerLists(): Promise<void> {
+    try { const [m, a] = await Promise.all([this.libApi.medications(), this.libApi.allergies()]); this.medications.set(m); this.allergies.set(a); }
+    catch (e) { this.store.persistenceError.set(apiMessage(e)); }
+  }
+
+  /** Server mode: sends one library change, then re-reads the lists so what is shown is what is stored. */
+  private async sync(work: () => Promise<unknown>): Promise<void> {
+    try { await work(); } catch (e) { this.store.persistenceError.set(apiMessage(e)); }
+    await this.loadServerLists();
   }
 
   /** Server mode: the templates this person may use (the clinic's and their own). */
@@ -54,6 +68,7 @@ export class RxLibrary {
     const problem = medProblem(this.medications(), next);
     if (problem) return problem;
     const list = this.medications();
+    if (this.store.server) { this.medications.set(list.some((x) => x.id === next.id) ? list.map((x) => (x.id === next.id ? next : x)) : [...list, next]); await this.sync(() => this.libApi.saveMedication(next, list.some((x) => x.id === next.id))); return null; }
     const out = list.some((x) => x.id === next.id) ? list.map((x) => (x.id === next.id ? next : x)) : [...list, next];
     this.medications.set(out);
     await this.put('medications', out);
@@ -62,6 +77,8 @@ export class RxLibrary {
   medicationDeps(id: string) { return medDependencies(id, this.medications(), this.allergies(), this.templates(), this.store.patients()); }
   /** Deletes only when nothing refers to it; otherwise returns what blocks it. Hiding is the alternative. */
   async deleteMedication(id: string) {
+    // The server keeps every record that points at a drug, and this browser holds only the patients it has opened, so a delete cannot be checked here: hide instead.
+    if (this.store.server) { const m = this.medications().find((x) => x.id === id); if (m && this.canEdit) await this.saveMedication({ ...m, hidden: true }); return []; }
     const blocks = medDeleteBlocks(this.medicationDeps(id));
     if (!this.canEdit || blocks.length) return blocks;
     const out = this.medications().filter((m) => m.id !== id);
@@ -77,6 +94,7 @@ export class RxLibrary {
     const problem = allergyProblem(this.allergies(), next);
     if (problem) return problem;
     const list = this.allergies();
+    if (this.store.server) { this.allergies.set(list.some((x) => x.id === next.id) ? list.map((x) => (x.id === next.id ? next : x)) : [...list, next]); await this.sync(() => this.libApi.saveAllergy(next, list.some((x) => x.id === next.id))); return null; }
     const out = list.some((x) => x.id === next.id) ? list.map((x) => (x.id === next.id ? next : x)) : [...list, next];
     this.allergies.set(out);
     await this.put('allergyDefs', out);
@@ -84,6 +102,7 @@ export class RxLibrary {
   }
   allergyDeps(id: string) { return allergyDependencies(id, this.templates(), this.store.patients()); }
   async deleteAllergy(id: string): Promise<boolean> {
+    if (this.store.server) { const a = this.allergies().find((x) => x.id === id); if (a && this.canEdit) await this.saveAllergy({ ...a, hidden: true }); return true; }
     if (!this.canEdit || allergyInUse(this.allergyDeps(id))) return false;
     const out = this.allergies().filter((a) => a.id !== id);
     this.allergies.set(out);
@@ -92,7 +111,7 @@ export class RxLibrary {
   }
   /** Irreversible: callers confirm first. Moves every patient record and template alert to the kept allergy. */
   async mergeAllergy(fromId: string, toId: string): Promise<number> {
-    if (!this.canEdit) return 0;
+    if (!this.canEdit || this.store.server) return 0; // not offered with the server: it needs every patient record, which this browser does not hold
     const r = mergeAllergies(this.allergies(), this.store.patients(), this.templates(), fromId, toId, new Date().toISOString());
     this.store.patients.set(r.patients);
     this.allergies.set(r.defs);

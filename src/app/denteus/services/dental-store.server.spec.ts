@@ -211,6 +211,10 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     expect(ex.map((r) => r.request.params.get('order')).sort()).toEqual(['asc', 'desc']);
     for (const r of ex) r.flush({ items: r.request.params.get('order') === 'asc' ? (opts.exams ?? []).slice(0, 1) : (opts.exams ?? []), nextCursor: null });
     ctl.expectOne((r) => r.url === `${P}/invoices`).flush({ items: [], nextCursor: null }); ctl.expectOne((r) => r.url === `${P}/payments`).flush({ items: [], nextCursor: null });
+    ctl.expectOne((r) => r.url === `${P}/letters`).flush({ items: [{ id: 'l1', at: '2026-11-02T09:00:00Z', kind: 'certificate', restDays: 2, text: 't' }], nextCursor: null });
+    const rx = ctl.expectOne((r) => r.url === `${P}/prescriptions`); expect(rx.request.params.get('full')).toBe('1'); rx.flush({ items: [{ id: 'rx1', status: 'draft', version: 1, createdAt: 'a', updatedAt: 'a', items: [] }] });
+    ctl.expectOne(`${P}/allergies`).flush({ items: [{ id: 'al1', allergyId: 'd1', label: 'Penicillin', active: true, createdAt: 'c', history: [] }] });
+    ctl.expectOne(`${P}/medications`).flush({ items: [] });
     await loading;
   };
 
@@ -220,6 +224,7 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     expect(p.medical).toEqual({ conditions: ['asthma'], allergies: 'penicillin', legacyMatched: ['x'] });
     expect(p.odontogram).toEqual(chartDto); expect(p.plan).toEqual([{ id: 'i1', procedure: 'filling', price: 300, status: 'planned', tooth: '11' }]);
     expect(p.examinations).toEqual([{ id: 'e1', patientId: 'p1', date: '2026-11-01', note: 'n', chart: chartDto }]);
+    expect(p.letters?.map((l) => l.id)).toEqual(['l1']); expect(p.prescriptions?.[0]).toMatchObject({ id: 'rx1', version: 1 }); expect(p.patientAllergies?.[0].label).toBe('Penicillin'); expect(p.patientMedications).toEqual([]);
   });
 
   it('saves a patient edit with the medical version it read, keeping the matched text the form does not show', async () => {
@@ -275,6 +280,8 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     ctl.expectOne((r) => r.url === `${P}/plan`).flush({ items: [], nextCursor: null });
     for (const r of ctl.match((r) => r.url === `${P}/exams`)) r.flush({ items: [], nextCursor: null });
     ctl.expectOne((r) => r.method === 'GET' && r.url === `${P}/chart`).flush({ chart: chartDto, revs: revsDto });
+    ctl.expectOne((r) => r.url === `${P}/letters`).flush({ items: [], nextCursor: null }); ctl.expectOne((r) => r.url === `${P}/prescriptions`).flush({ items: [] });
+    ctl.expectOne(`${P}/allergies`).flush({ items: [] }); ctl.expectOne(`${P}/medications`).flush({ items: [] });
     await rec;
     expect(store.patientMap().get('p1')?.plan).toEqual([]); // nothing was added to the plan
   });
