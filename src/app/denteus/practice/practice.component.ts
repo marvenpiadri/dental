@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { RouterLink } from '@angular/router';
 import { I18n, Key } from '../../core/i18n/i18n.service';
 import { DentalStore } from '../services/dental-store.service';
+import { FilesApi } from '../../core/api/files-api.service';
 import { localIsoDay } from '../utils/appointment-labels';
 import { AuthService } from '../../core/auth/auth.service';
 import { ClinicDatabase } from '../services/clinic-database.service';
@@ -38,6 +39,8 @@ export class PracticeComponent {
   protected readonly categories = EXPENSE_CATEGORIES;
   private readonly docs = inject(Documents);
   private readonly db = inject(ClinicDatabase);
+  private readonly files = inject(FilesApi);
+  private readonly server = this.store.server;
   protected readonly accept = ACCEPTED;
   /** Files attached to open lab orders, by order id. Loaded for the open orders only (at most 30), never all documents. */
   protected readonly labFiles = signal<Record<string, { id: string; name: string; url: string }[]>>({});
@@ -50,6 +53,13 @@ export class PracticeComponent {
     const out: Record<string, { id: string; name: string; url: string }[]> = {};
     for (const u of this.labFileUrls) URL.revokeObjectURL(u);
     this.labFileUrls = [];
+    if (this.server) {
+      for (const o of open) {
+        try { const list = await this.files.labFiles(o.id); if (list.length) out[o.id] = list.map((f) => ({ id: f.id, name: f.name, url: this.files.contentUrl(f.id) })); } catch { this.labFileProblem.set(true); }
+      }
+      this.labFiles.set(out);
+      return;
+    }
     for (const patientId of new Set(open.map((o) => o.patientId))) {
       for (const d of await this.db.listDocuments(patientId)) {
         if (!d.labOrderId || !open.some((o) => o.id === d.labOrderId)) continue;
@@ -66,7 +76,7 @@ export class PracticeComponent {
     this.labFileProblem.set(false);
     if (!file) return;
     if (fileProblem(file)) { this.labFileProblem.set(true); return; }
-    try { await this.db.addDocument({ id: crypto.randomUUID(), patientId: o.patientId, name: file.name, type: file.type, size: file.size, addedAt: new Date().toISOString(), tooth: o.tooth, labOrderId: o.id, blob: file }); }
+    try { if (this.server) await this.files.uploadLab(o.id, file); else await this.db.addDocument({ id: crypto.randomUUID(), patientId: o.patientId, name: file.name, type: file.type, size: file.size, addedAt: new Date().toISOString(), tooth: o.tooth, labOrderId: o.id, blob: file }); }
     catch { this.labFileProblem.set(true); return; }
     await this.loadLabFiles();
   }
@@ -133,6 +143,7 @@ export class PracticeComponent {
   /** The item whose movement form or history is open (one at a time keeps the list short). */
   protected readonly moving = signal<string | null>(null);
   protected readonly history = signal<string | null>(null);
+  private readonly movesLoader = effect(() => { const id = this.history(); if (id) void this.practice.loadMoves(id); });
   protected readonly moveError = signal<string | null>(null);
   protected readonly lastMoves = computed(() => { const id = this.history(); return id ? movementsFor(this.practice.stockMoves(), id) : []; });
   protected expired = (s: StockItem): boolean => isExpired(s, this.today());
@@ -185,6 +196,7 @@ export class PracticeComponent {
 
   protected readonly labPending = signal<{ id: string; status: LabStatus } | null>(null);
   protected readonly labHistory = signal<string | null>(null);
+  private readonly labHistoryLoader = effect(() => { const id = this.labHistory(); if (id) void this.practice.loadLabHistory(id); });
   protected readonly labError = signal<string | null>(null);
   protected readonly needsNote = labNeedsNote;
 

@@ -36,6 +36,12 @@ export class FilesApi {
   upload(patientId: string, file: File): Promise<unknown> {
     return this.uploads.upload(file.type === 'application/pdf' ? 'patient_document' : 'clinical_image', file, { patientId });
   }
+  /** Files attached to one lab order (newest 20). */
+  async labFiles(orderId: string): Promise<{ id: string; name: string }[]> {
+    const r = await firstValueFrom(this.http.get<{ items: Dto[] }>(this.api.url(`/practice/lab/${encodeURIComponent(orderId)}/files`), { params: new HttpParams().set('limit', '20') }));
+    return r.items.map((f) => ({ id: String(f['id']), name: String(f['name']) }));
+  }
+  uploadLab(orderId: string, file: File): Promise<unknown> { return this.uploads.upload('lab_attachment', file, { labOrderId: orderId }); }
   async setTooth(id: string, tooth: string | null): Promise<void> { await firstValueFrom(this.http.patch(this.api.url(`/files/${encodeURIComponent(id)}`), { tooth })); }
   /** Clinical files are never deleted: this hides the file and keeps the record. */
   async remove(id: string, reason: string): Promise<void> { await firstValueFrom(this.http.post(this.api.url(`/files/${encodeURIComponent(id)}/void`), { reason })); }
