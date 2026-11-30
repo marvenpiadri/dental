@@ -1,4 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { RxApi } from '../../core/api/rx-api.service';
+import { apiMessage } from '../../core/api/api.interceptor';
 import { AuthService } from '../../core/auth/auth.service';
 import { ClinicDatabase } from '../services/clinic-database.service';
 import { DentalStore } from '../services/dental-store.service';
@@ -11,6 +13,8 @@ export class RxLibrary {
   private readonly db = inject(ClinicDatabase);
   private readonly store = inject(DentalStore);
   private readonly auth = inject(AuthService);
+  private readonly rxApi = inject(RxApi);
+  private readonly tplVersion = new Map<string, number>();
   readonly medications = signal<LibMedication[]>([]);
   readonly allergies = signal<AllergyDef[]>([]);
   readonly templates = signal<RxTemplate[]>([]);
@@ -27,8 +31,18 @@ export class RxLibrary {
     this.medications.set(meds.list);
     if (meds.migrated) await this.db.saveSetting('medications', meds.list).catch(() => undefined); // the old flat entries, now generic and brand
     this.allergies.set((await arr('allergyDefs')).filter((x): x is AllergyDef => !!x && typeof x.id === 'string' && typeof x.name === 'string'));
-    this.templates.set((await arr('rxTemplates')).filter((x): x is RxTemplate => !!x && typeof x.id === 'string' && typeof x.name === 'string').map((t) => ({ ...t, items: Array.isArray(t.items) ? t.items : [] })));
+    if (this.store.server) await this.loadTemplates();
+    else this.templates.set((await arr('rxTemplates')).filter((x): x is RxTemplate => !!x && typeof x.id === 'string' && typeof x.name === 'string').map((t) => ({ ...t, items: Array.isArray(t.items) ? t.items : [] })));
     this.loaded.set(true);
+  }
+
+  /** Server mode: the templates this person may use (the clinic's and their own). */
+  private async loadTemplates(): Promise<void> {
+    try {
+      const list = (await this.rxApi.templates()) as (RxTemplate & { version: number })[];
+      this.tplVersion.clear(); for (const t of list) this.tplVersion.set(t.id, t.version);
+      this.templates.set(list.map(({ version: _v, ...t }) => t));
+    } catch (e) { this.store.persistenceError.set(apiMessage(e)); }
   }
 
   private async put(key: string, list: unknown[]): Promise<void> { await this.db.saveSetting(key, list); }
@@ -89,12 +103,20 @@ export class RxLibrary {
 
   /* templates */
   async saveTemplate(t: RxTemplate): Promise<void> {
+    if (this.store.server) {
+      try { const v = this.tplVersion.get(t.id); if (v === undefined) await this.rxApi.createTemplate(t); else await this.rxApi.updateTemplate(t, v); } catch (e) { this.store.persistenceError.set(apiMessage(e)); }
+      return this.loadTemplates();
+    }
     const list = this.templates();
     const next = list.some((x) => x.id === t.id) ? list.map((x) => (x.id === t.id ? t : x)) : [...list, t];
     this.templates.set(next);
     await this.put('rxTemplates', next);
   }
   async removeTemplate(id: string): Promise<void> {
+    if (this.store.server) {
+      try { await this.rxApi.removeTemplate(id); } catch (e) { this.store.persistenceError.set(apiMessage(e)); }
+      return this.loadTemplates();
+    }
     const next = this.templates().filter((x) => x.id !== id);
     this.templates.set(next);
     await this.put('rxTemplates', next);

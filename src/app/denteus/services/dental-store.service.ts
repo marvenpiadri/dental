@@ -17,6 +17,7 @@ import { ClinicApi } from '../../core/api/clinic-api.service';
 import { AppointmentApi, isSlotTaken } from '../../core/api/appointment-api.service';
 import { apiMessage } from '../../core/api/api.interceptor';
 import { RecordsApi } from '../../core/api/records-api.service';
+import { RxApi } from '../../core/api/rx-api.service';
 import { BillingApi } from '../../core/api/billing-api.service';
 import { ClinicalApi, ChartRevs, applyRevs, diffChart } from '../../core/api/clinical-api.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -138,6 +139,7 @@ export class DentalStore {
   private readonly clinicalApi = inject(ClinicalApi);
   private readonly billingApi = inject(BillingApi);
   private readonly recordsApi = inject(RecordsApi);
+  private readonly rxApi = inject(RxApi);
   /** Server mode, per patient: the chart as last stored (what a save is compared with), its revisions, the medical record's version, and a queue so one patient's saves never overlap. */
   private readonly serverChart = new Map<string, Record<string, unknown>>();
   private readonly chartRevs = new Map<string, ChartRevs>();
@@ -348,7 +350,7 @@ export class DentalStore {
       const byId = new Map([...first.items, ...newest.items].map((e) => [e.id, e]));
       this.patch(id, { examinations: [...byId.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)) });
     };
-    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), this.loadLetters(id), ...(billing ? [this.loadBilling(id)] : [])]);
+    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), this.loadLetters(id), this.loadPrescriptions(id), ...(billing ? [this.loadBilling(id)] : [])]);
   }
 
   /** Callers validate first (patient-rules.ts); this only tidies the text and stamps the record. In server mode the server assigns the id and file number. */
@@ -603,10 +605,45 @@ export class DentalStore {
     this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, insurances: change(p.insurances ?? []) } : p)));
   }
 
-  /** Same shape as `changeLetters`, for the patient's prescriptions. Issued ones are changed only by the rules in rx-rules.ts. */
-  changePrescriptions(patientId: string, change: (list: Prescription[]) => Prescription[]): void {
+  /** Server mode: the newest 100 prescriptions of one patient, for those allowed to see clinical records. */
+  async loadPrescriptions(id: string): Promise<void> {
+    if (!this.auth.can('clinical.view')) return;
+    this.patch(id, { prescriptions: await this.rxApi.list(id) });
+  }
+
+  /**
+   * Same shape as `changeLetters`, for the patient's prescriptions. Issued ones are changed only by the rules in rx-rules.ts.
+   * Server mode sends what changed (new draft, edited draft, discard, issue, void, correction), then re-reads the list so ids, versions and RX numbers are the server's.
+   * Resolves to the RX number when this call issued one.
+   */
+  changePrescriptions(patientId: string, change: (list: Prescription[]) => Prescription[]): void | Promise<string | undefined> {
     if (!this.auth.can('clinical.edit')) return;
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, prescriptions: change(p.prescriptions ?? []) } : p)));
+    if (!this.server) { this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, prescriptions: change(p.prescriptions ?? []) } : p))); return; }
+    const prev = this.patients().find((p) => p.id === patientId)?.prescriptions ?? [], next = change(prev), before = new Map(prev.map((p) => [p.id, p]));
+    return (async () => {
+      let issued: string | undefined;
+      try {
+        await this.enqueue(patientId, async () => {
+          for (const d of next) {
+            const old = before.get(d.id);
+            if (!old) {
+              if (d.correctsId) { await this.rxApi.correct(d.correctsId, d.correctionReason ?? ''); continue; } // the server copies the original; the app then opens that draft
+              const id = await this.rxApi.create(patientId, d);
+              if (d.status === 'issued') await this.rxApi.issue(id, await this.rxApi.version(id), d.acknowledged ?? []);
+            } else if (old.status === 'draft' && d.status === 'draft' && JSON.stringify([old.items, old.notes, old.dentistId, old.appointmentId]) !== JSON.stringify([d.items, d.notes, d.dentistId, d.appointmentId])) {
+              await this.rxApi.update({ ...d, version: old.version });
+            } else if (old.status === 'draft' && d.status === 'issued') {
+              await this.rxApi.update({ ...d, version: old.version });
+              await this.rxApi.issue(d.id, (old.version ?? 0) + 1, d.acknowledged ?? []);
+            } else if (old.status === 'issued' && d.status === 'voided') await this.rxApi.voidIt(d.id, d.voidReason ?? '');
+          }
+          for (const o of prev) if (o.status === 'draft' && !next.some((d) => d.id === o.id)) await this.rxApi.discard(o.id);
+        });
+      } catch (e) { this.persistenceError.set(apiMessage(e)); }
+      await this.loadPrescriptions(patientId).catch((e) => this.persistenceError.set(apiMessage(e)));
+      issued = (this.patients().find((p) => p.id === patientId)?.prescriptions ?? []).filter((p) => p.status === 'issued' && !before.has(p.id) || (before.get(p.id)?.status === 'draft' && p.status === 'issued')).map((p) => p.number)[0];
+      return issued;
+    })();
   }
 
   /** Records that a WhatsApp message was prepared for the patient; for a visit reminder it also marks the visit as reminded. */

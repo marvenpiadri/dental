@@ -629,6 +629,8 @@ export interface RxSnapshot {
 
 export interface Prescription {
   id: string;
+  /** Server mode only: the version a draft is edited and issued against. */
+  version?: number;
   /** Set when issued, `RX-2026-0001`. Drafts have none. */
   number?: string;
   status: PrescriptionStatus;

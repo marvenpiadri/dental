@@ -214,7 +214,7 @@ export class RxPageComponent {
     };
   }
 
-  protected issue(): void {
+  protected async issue(): Promise<void> {
     if (!this.canIssue()) return;
     const d = this.draft();
     this.tried.set(true);
@@ -222,10 +222,11 @@ export class RxPageComponent {
     const now = new Date().toISOString();
     const number = nextRxNumber(this.store.patients().flatMap((p) => p.prescriptions ?? []), new Date().getFullYear());
     const snap = this.snapshot(d);
-    this.store.changePrescriptions(this.patient().id, (l) => applyIssue(this.upsert(l, d), d.id, number, snap, d.acknowledged ?? [], now));
-    if (this.record()) this.recordMedications(d, number, now);
-    this.record.set(false);
+    const wantRecord = this.record();
     this.draft.set(null);
+    this.record.set(false);
+    const issued = await this.store.changePrescriptions(this.patient().id, (l) => applyIssue(this.upsert(l, d), d.id, number, snap, d.acknowledged ?? [], now));
+    if (wantRecord) this.recordMedications(d, issued ?? number, now);
   }
 
   /** Adds the issued drugs as current medications, skipping any the patient already has active. */
@@ -241,13 +242,21 @@ export class RxPageComponent {
     });
   }
 
-  protected confirmAct(r: Prescription): void {
+  protected async confirmAct(r: Prescription): Promise<void> {
     const a = this.act();
     const why = this.reason().trim();
     if (!a || !why) return;
     const now = new Date().toISOString();
     if (a.kind === 'void') this.store.changePrescriptions(this.patient().id, (l) => voidPrescription(l, r.id, why, now));
-    else { const c = startCorrection(r, crypto.randomUUID(), why, now, () => crypto.randomUUID()); this.store.changePrescriptions(this.patient().id, (l) => [...l, c]); this.open(c); }
+    else {
+      const c = startCorrection(r, crypto.randomUUID(), why, now, () => crypto.randomUUID());
+      this.act.set(null);
+      await this.store.changePrescriptions(this.patient().id, (l) => [...l, c]);
+      // the server makes its own copy with its own id, so open the draft found by what it corrects
+      const made = this.all().find((p) => p.id === c.id || (p.correctsId === r.id && p.status === 'draft'));
+      if (made) this.open(made);
+      return;
+    }
     this.act.set(null);
   }
 
