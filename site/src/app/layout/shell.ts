@@ -3,7 +3,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
-import { APP_URL, Lang, isLang } from '../core/site';
+import { APP_URL, Lang, SOCIALS, isLang } from '../core/site';
 import { SiteService } from '../core/site-service';
 import { ThemeService, Theme } from '../core/theme';
 import { shell } from '../copy/shell';
@@ -26,6 +26,7 @@ export class Shell {
   protected readonly t = this.site.pick(shell);
   protected readonly appUrl = APP_URL;
   protected readonly nav = NAV;
+  protected readonly socials = SOCIALS;
   protected readonly menuOpen = signal(false);
   protected readonly settingsOpen = signal(false);
   protected readonly onDarkZone = signal(false);

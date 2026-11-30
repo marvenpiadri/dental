@@ -54,8 +54,16 @@
     <div>
       <p class="foot-h">{{ t().footer.contact }}</p>
       <p class="foot-p">{{ t().footer.contactLine }}</p>
-      <a [routerLink]="link('partnership')" fragment="inquiry">{{ t().become }}</a>
+      <a [routerLink]="link('partnership')" fragment="inquiry">{{ t().footer.partner }}</a>
     </div>
   </div>
+  <nav class="wrap foot-social" [attr.aria-label]="t().footer.follow">
+    <span class="foot-h">{{ t().footer.follow }}</span>
+    <ul>
+      @for (so of socials; track so.id) {
+        <li><a [href]="so.url" target="_blank" rel="noopener" [attr.aria-label]="so.name + ' (@dontalist), ' + t().footer.newTab"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path [attr.d]="so.d"/></svg><span>{{ so.name }}</span></a></li>
+      }
+    </ul>
+  </nav>
   <div class="wrap foot-end"><span>© {{ year }} {{ t().footer.rights }}</span><a [routerLink]="link('about')" fragment="attributions">{{ t().footer.attributions }}</a></div>
 </footer>

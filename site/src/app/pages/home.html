@@ -1,19 +1,22 @@
 <section class="stage dark-zone" aria-labelledby="h1">
-  <ds-jaw class="stage-jaw" [hero]="true" [names]="c().reel.legend" [tooth]="c().reel.tooth" [label]="c().reel.demo" />
+  <ds-jaw class="stage-jaw" [hero]="true" [auto]="spin()" [names]="c().reel.legend" [tooth]="c().reel.tooth" [label]="c().reel.demo" />
   <div class="wrap stage-copy">
     <h1 id="h1">{{ c().hero.h1 }}</h1>
+    <p class="descriptor">{{ c().hero.descriptor }}</p>
     <p class="lead">{{ c().hero.lead }}</p>
     <div class="stage-cta">
-      <a class="btn btn--solid" [routerLink]="link('partnership')" fragment="inquiry">{{ c().hero.primary }}</a>
+      <a class="btn btn--solid" [href]="appUrl">{{ c().hero.primary }}</a>
       <a class="btn" [routerLink]="link('')" fragment="engine">{{ c().hero.secondary }}</a>
     </div>
   </div>
-  <p class="stage-hint">{{ c().hero.hint }}</p>
+  <div class="stage-hint">
+    <span>{{ c().hero.hint }}</span>
+    @if (motion()) { <button type="button" class="chip" [attr.aria-pressed]="!spin()" (click)="spin.set(!spin())">{{ spin() ? c().hero.stop : c().hero.start }}</button> }
+  </div>
 </section>
-<a class="next dark-zone" href="#engine">{{ c().hero.next }}</a>
 
-<section class="reel dark-zone" id="engine" #reel aria-labelledby="reel-h" tabindex="-1" (keydown)="key($event)" (pointerenter)="hold(true)" (pointerleave)="hold(false)" (focusin)="hold(true)" (focusout)="hold(false)">
-  <ds-jaw class="stage-jaw" [step]="step()" [names]="c().reel.legend" [tooth]="c().reel.tooth" [label]="c().reel.demo" />
+<section class="reel dark-zone" id="engine" #reel aria-labelledby="reel-h" tabindex="-1" (keydown)="key($event)" (pointerenter)="hold(true)" (pointerleave)="hold(false)" (focusin)="focusIn($event)">
+  <ds-jaw class="stage-jaw" [step]="step()" [names]="c().reel.legend" [tooth]="c().reel.tooth" [label]="c().reel.demo" [auto]="playing()" />
   <ol class="segs" aria-hidden="true">
     @for (s of c().reel.steps; track s.id; let i = $index) { <li><i [style.width.%]="i < step() ? 100 : i === step() ? progress() * 100 : 0"></i></li> }
   </ol>
@@ -21,9 +24,15 @@
     <h2 id="reel-h">{{ c().reel.h2 }}</h2>
     <p>{{ c().reel.lead }}</p>
   </div>
-  <button type="button" class="tap tap--prev" [attr.aria-label]="c().reel.prev" (click)="go(step() - 1)"></button>
-  <button type="button" class="tap tap--next" [attr.aria-label]="c().reel.following" (click)="go(step() + 1)"></button>
-  <div class="reel-copy" aria-live="polite" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event)">
+  <button type="button" class="tap tap--prev" tabindex="-1" aria-hidden="true" (click)="go(step() - 1)"></button>
+  <button type="button" class="tap tap--next" tabindex="-1" aria-hidden="true" (click)="go(step() + 1)"></button>
+  <div class="reel-ctl" role="group" [attr.aria-label]="c().reel.controls">
+    <button type="button" class="chip" [attr.aria-label]="c().reel.prev" (click)="go(step() - 1)">←</button>
+    <button type="button" class="chip" [attr.aria-pressed]="!playing()" (click)="toggle()">{{ playing() ? c().reel.pause : c().reel.play }}</button>
+    <button type="button" class="chip" [attr.aria-label]="c().reel.following" (click)="go(step() + 1)">→</button>
+    <span class="reel-count">{{ step() + 1 }} / {{ c().reel.steps.length }}</span>
+  </div>
+  <div class="reel-copy" [attr.aria-live]="playing() ? 'off' : 'polite'" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event)">
     <h3>{{ c().reel.steps[step()].h }}</h3>
     <p>{{ c().reel.steps[step()].p }}</p>
   </div>
@@ -31,29 +40,6 @@
     @for (s of states; track s) { <li><i [style.background]="dots[s]"></i>{{ c().reel.legend[s] }}</li> }
   </ul>
   <p class="reel-demo">{{ c().reel.demo }}</p>
-  <a class="next" href="#implant">{{ c().reel.next }}</a>
-</section>
-
-<section class="implant dark-zone" id="implant" aria-labelledby="imp-h">
-  <div class="implant-head wrap">
-    <h2 id="imp-h">{{ c().implant.h2 }}</h2>
-    <p>{{ c().implant.lead }}</p>
-  </div>
-  <ds-implant class="implant-stage" [parts]="c().implant.parts" [label]="c().implant.label" [together]="c().implant.together" [apart]="c().implant.apart" [hint]="c().implant.hint" [allLabel]="c().implant.all" />
-  <p class="implant-note wrap">{{ c().implant.note }}</p>
-  <a class="next" href="#schedule">{{ c().implant.next }}</a>
-</section>
-
-<section class="schedule" id="schedule" aria-labelledby="sch-h">
-  <div class="wrap">
-    <div class="flow-head">
-      <h2 id="sch-h">{{ c().schedule.h2 }}</h2>
-      <p>{{ c().schedule.lead }}</p>
-    </div>
-    <ds-schedule-demo class="sch-demo" [c]="c().schedule" />
-    <p class="sch-note">{{ c().schedule.note }}</p>
-  </div>
-  <a class="next" href="#screens">{{ c().schedule.next }}</a>
 </section>
 
 <section class="screens" id="screens" aria-labelledby="scr-h">
@@ -70,7 +56,17 @@
     }
     <p class="sch-note">{{ c().screens.note }}</p>
   </div>
-  <a class="next" href="#flow">{{ c().screens.next }}</a>
+</section>
+
+<section class="schedule" id="schedule" aria-labelledby="sch-h">
+  <div class="wrap">
+    <div class="flow-head">
+      <h2 id="sch-h">{{ c().schedule.h2 }}</h2>
+      <p>{{ c().schedule.lead }}</p>
+    </div>
+    <ds-schedule-demo class="sch-demo" [c]="c().schedule" />
+    <p class="sch-note">{{ c().schedule.note }}</p>
+  </div>
 </section>
 
 <section class="flow" id="flow" aria-labelledby="flow-h">
@@ -84,7 +80,15 @@
     </ol>
     <p class="flow-close">{{ c().flow.close }}</p>
   </div>
-  <a class="next" href="#clinic">{{ c().flow.next }}</a>
+</section>
+
+<section class="implant dark-zone" id="implant" aria-labelledby="imp-h">
+  <div class="implant-head wrap">
+    <h2 id="imp-h">{{ c().implant.h2 }}</h2>
+    <p>{{ c().implant.lead }}</p>
+  </div>
+  <ds-implant class="implant-stage" [parts]="c().implant.parts" [label]="c().implant.label" [together]="c().implant.together" [apart]="c().implant.apart" [hint]="c().implant.hint" [allLabel]="c().implant.all" />
+  <p class="implant-note wrap">{{ c().implant.note }}</p>
 </section>
 
 <section class="clinic" id="clinic" aria-labelledby="clinic-h">
@@ -94,7 +98,6 @@
       @for (it of c().clinic.items; track it.h) { <li><h3>{{ it.h }}</h3><p>{{ it.p }}</p></li> }
     </ul>
   </div>
-  <a class="next" href="#ecosystem">{{ c().clinic.next }}</a>
 </section>
 
 <section class="eco" id="ecosystem" aria-labelledby="eco">
@@ -114,7 +117,6 @@
     </ul>
     <p class="eco-note">{{ c().ecosystem.note }}</p>
   </div>
-  <a class="next" href="#paths">{{ c().ecosystem.next }}</a>
 </section>
 
 <section class="paths" id="paths" aria-labelledby="paths-h">
@@ -124,32 +126,17 @@
     <div class="path-list">
       @for (p of c().paths.items; track p.id) {
         <div><h3>{{ p.h }}</h3><p>{{ p.p }}</p>
-          @if (hash(p.to)) { <a class="link" [routerLink]="link('')" [fragment]="p.to.slice(1)">{{ p.cta }}</a> } @else { <a class="link" [routerLink]="link(p.to.split('#')[0])" [fragment]="p.to.split('#')[1]">{{ p.cta }}</a> }
+          @if (p.to === 'app') { <a class="link" [href]="appUrl">{{ p.cta }}</a> } @else { <a class="link" [routerLink]="link(p.to.split('#')[0])" [fragment]="p.to.split('#')[1]">{{ p.cta }}</a> }
         </div>
       }
     </div>
   </div>
 </section>
 
-<section class="band dark-zone" aria-labelledby="fr">
-  <svg class="band-plan" viewBox="0 0 640 420" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
-    <rect x="20" y="20" width="600" height="380"/><path d="M20 150h200M220 20v130M220 150v250M20 270h200M420 20v380M420 200h200M520 200v200M520 90h100M420 90h100"/>
-    <path d="M220 90a40 40 0 0 1 40-40M220 330a40 40 0 0 1 40 40M420 120a30 30 0 0 0-30-30M520 340a30 30 0 0 0-30 30" stroke-dasharray="3 4"/>
-    <circle cx="120" cy="210" r="22"/><circle cx="320" cy="110" r="22"/><circle cx="320" cy="300" r="22"/><circle cx="560" cy="130" r="22"/><circle cx="470" cy="300" r="22"/>
-  </svg>
-  <div class="wrap">
-    <h2 id="fr">{{ c().franchise.h2 }}</h2>
-    <p>{{ c().franchise.p }}</p>
-    <p class="note">{{ c().franchise.note }}</p>
-    <a class="btn" [routerLink]="link('partnership')" fragment="franchise">{{ c().franchise.cta }}</a>
-  </div>
-</section>
-
 <section class="final wrap" aria-labelledby="final">
   <h2 id="final">{{ c().final.h2 }}</h2>
   <div class="final-cta">
-    <a class="btn btn--solid" [routerLink]="link('partnership')" fragment="inquiry">{{ c().final.primary }}</a>
-    <a class="btn" [routerLink]="link('')" fragment="engine">{{ c().final.secondary }}</a>
-    <a class="link" [href]="appUrl">{{ c().final.open }}</a>
+    <a class="btn btn--solid" [href]="appUrl">{{ c().final.primary }}</a>
+    <a class="btn" [routerLink]="link('partnership')">{{ c().final.secondary }}</a>
   </div>
 </section>

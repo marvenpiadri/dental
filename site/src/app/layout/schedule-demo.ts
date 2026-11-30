@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 
 export interface ScheduleCopy {
   stages: string[]; types: { id: string; h: string; min: number }[]; chairs: string[]; patients: string[];
-  nextStage: string; remove: string; busy: string; pick: string; empty: string; done: string; clickSlot: string; stageLabel: string;
+  nextStage: string; remove: string; busy: string; pick: string; empty: string; done: string; clickSlot: string; stageLabel: string; chair: string; time: string; add: string; added: string;
 }
 interface Visit { id: number; who: number; type: string; chair: number; start: number; stage: number }
 const FROM = 8 * 60, TO = 14 * 60, PX = 1.2; // minutes; 72 px per hour
@@ -39,10 +39,16 @@ const FROM = 8 * 60, TO = 14 * 60, PX = 1.2; // minutes; 72 px per hour
         } @else {
           <p class="meta">{{ c().empty }}</p>
         }
-        <label class="kind"><span>{{ c().pick }}</span>
-          <select (change)="type.set($any($event.target).value)">@for (t of c().types; track t.id) { <option [value]="t.id" [selected]="type() === t.id">{{ t.h }} ({{ t.min }} min)</option> }</select>
-        </label>
-        <p class="hint" [class.warn]="!!msg()">{{ msg() || c().clickSlot }}</p>
+        <form class="kind" (submit)="$event.preventDefault(); book(chairSel(), startSel())">
+          <p class="meta">{{ c().pick }}</p>
+          <select [attr.aria-label]="c().pick" (change)="type.set($any($event.target).value)">@for (t of c().types; track t.id) { <option [value]="t.id" [selected]="type() === t.id">{{ t.h }} ({{ t.min }} min)</option> }</select>
+          <div class="two">
+            <select [attr.aria-label]="c().chair" (change)="chairSel.set(+$any($event.target).value)">@for (ch of c().chairs; track ch; let i = $index) { <option [value]="i" [selected]="chairSel() === i">{{ ch }}</option> }</select>
+            <select [attr.aria-label]="c().time" (change)="startSel.set(+$any($event.target).value)">@for (m of starts; track m) { <option [value]="m" [selected]="startSel() === m">{{ label(m) }}</option> }</select>
+          </div>
+          <button type="submit" class="b">{{ c().add }}</button>
+        </form>
+        <p class="hint" [class.warn]="bad()">{{ msg() || c().clickSlot }}</p>
       </aside>
     </div>`,
   styles: `
@@ -61,8 +67,8 @@ const FROM = 8 * 60, TO = 14 * 60, PX = 1.2; // minutes; 72 px per hour
     .stages { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; font-size: 13px; color: var(--mute); } .stages li::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; margin-right: 10px; }
     .stages li.on { color: var(--ink); } .stages li.on::before { background: var(--ink); } .stages li.now { font-weight: 600; }
     .b { min-height: 42px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 2px; background: transparent; color: var(--ink); font: 500 14px/1 var(--sans); cursor: pointer; } .b--solid { background: var(--ink); color: var(--bg); } .b:hover { opacity: .85; }
-    .kind { margin-top: auto; display: grid; gap: 6px; font-size: 13px; color: var(--mute); } .kind select { min-height: 40px; padding: 0 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); font: 400 14px var(--sans); border-radius: 2px; }
-    .hint { font-size: 13px; color: var(--mute); } .hint.warn { color: #b42318; }
+    .kind { margin-top: auto; display: grid; gap: 8px; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .kind select { min-height: 40px; padding: 0 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); font: 400 14px var(--sans); border-radius: 2px; }
+    .hint { font-size: 13px; color: var(--mute); } .hint.warn { color: var(--ink); font-weight: 600; }
     @media (max-width: 900px) { .sd { grid-template-columns: 1fr; } .side { border-left: 0; border-top: 1px solid var(--rule); } }`,
 })
 export class ScheduleDemo {
@@ -73,6 +79,10 @@ export class ScheduleDemo {
   protected readonly type = signal('consultation');
   protected readonly sel = signal<number | null>(2);
   protected readonly msg = signal('');
+  protected readonly bad = signal(false);
+  protected readonly chairSel = signal(0);
+  protected readonly startSel = signal(FROM);
+  protected readonly starts = Array.from({ length: (TO - FROM) / 15 }, (_, i) => FROM + i * 15);
   private seq = 100;
   private readonly visits = signal<Visit[]>([
     { id: 1, who: 0, type: 'checkup', chair: 0, start: 8 * 60 + 30, stage: 4 }, { id: 2, who: 1, type: 'filling', chair: 0, start: 9 * 60 + 15, stage: 3 }, { id: 3, who: 2, type: 'cleaning', chair: 0, start: 11 * 60, stage: 1 },
@@ -90,8 +100,12 @@ export class ScheduleDemo {
   protected remove(id: number): void { this.visits.update((l) => l.filter((v) => v.id !== id)); this.sel.set(null); }
   protected slot(e: MouseEvent, chair: number): void {
     const lane = e.currentTarget as HTMLElement, y = e.clientY - lane.getBoundingClientRect().top;
-    const start = Math.floor((FROM + y / PX) / 15) * 15, min = this.typeMin(this.type()), end = start + min;
-    if (end > TO || this.visits().some((v) => v.chair === chair && start < v.start + this.len(v) && v.start < end)) { this.msg.set(this.c().busy); return; }
-    const id = ++this.seq; this.visits.update((l) => [...l, { id, who: id, type: this.type(), chair, start, stage: 0 }]); this.sel.set(id); this.msg.set('');
+    this.book(chair, Math.floor((FROM + y / PX) / 15) * 15);
+  }
+  /** Books the chosen visit type; the form and the clickable lanes both end here. */
+  protected book(chair: number, start: number): void {
+    const min = this.typeMin(this.type()), end = start + min;
+    if (end > TO || this.visits().some((v) => v.chair === chair && start < v.start + this.len(v) && v.start < end)) { this.bad.set(true); this.msg.set(this.c().busy); return; }
+    const id = ++this.seq; this.visits.update((l) => [...l, { id, who: id, type: this.type(), chair, start, stage: 0 }]); this.sel.set(id); this.bad.set(false); this.msg.set(this.c().added);
   }
 }

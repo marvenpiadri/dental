@@ -104,7 +104,7 @@ Requirements:
 - Build on the existing 3D implementation.
 - Do not replace real functionality with placeholders.
 - Verify interaction behavior and persistence where applicable.
-- Test light/dark and responsive behavior.
+- Test light/dark and responsive behavior (desktop and tablet only).
 - Avoid regressions in existing odontogram, jaw and periodontogram functionality.
 
 ### 6. Public website footer redesign and social links

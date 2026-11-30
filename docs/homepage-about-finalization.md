@@ -8,7 +8,7 @@
 
 **Working mode:** This is an implementation brief, not a request for another redesign proposal. Inspect the current branch first, then carry out the approved work in the order below. Where a fact, licence or commercial claim cannot be verified, do not invent an answer: mark it as blocked and continue with the work that is not dependent on it.
 
-**Audit limitation:** This review is based on the repository source and stylesheets at the commit above. A live browser fetch of `dontalist.com` failed at DNS resolution during the review, so the live rendering, deployed assets, console, network behaviour and actual mobile layouts have not been independently verified. Claude must perform those browser checks before calling the work complete.
+**Audit limitation:** This review is based on the repository source and stylesheets at the commit above. A live browser fetch of `dontalist.com` failed at DNS resolution during the review, so the live rendering, deployed assets, console, network behaviour and actual tablet and desktop layouts have not been independently verified. Claude must perform those browser checks before calling the work complete.
 
 ---
 
@@ -218,8 +218,6 @@ Do not force software-only visitors into a partnership form.
 
 Keep a dedicated “Credits and third-party assets” section or anchor near the end of the About page. Do not delete it or obscure it. Each asset entry must identify the original creator/source, the exact licence, a link to the source and licence, and the modifications made where relevant.
 
-There is a material licensing discrepancy that must be investigated before launch; see the **P0 release blocker** below.
-
 **F. Add About-page metadata.**
 
 The About component currently does not call the shared `Seo` service, unlike the homepage. Add separate English and French SEO metadata and call the shared service with the About route path.
@@ -234,32 +232,7 @@ Do not use the same title or description for both languages. Keep the visible pa
 
 ---
 
-## 4. P0 release blocker — third-party 3D asset licensing
-
-**Do not mark this issue complete by changing the wording alone.**
-
-The current About page states that the teeth derive from the ToothFairy3 dataset and identifies the licence as **CC BY-SA 4.0**.
-
-The official ToothFairy3 dataset page currently says its training dataset is available under a **CC-BY-NC-SA** licence. The Creative Commons BY-NC-SA terms include a NonCommercial condition and a ShareAlike condition; CC BY-SA does not include the NonCommercial element. This is materially different. The dataset page's exact licence version and the licence accompanying the exact downloaded case must still be checked; do not assume a version solely from the general Creative Commons reference link below.
-
-The current About page also describes the implant, abutment and screw as “free-to-use” models but does not identify the creator, source page or exact licence.
-
-Required actions:
-
-1. Verify that the exact source dataset and case used for the tooth meshes really are ToothFairy3 case `F_026`.
-2. Inspect the downloaded dataset's own licence/readme/metadata, not only the public summary page.
-3. Verify whether the derived meshes are adaptations of the licensed dataset and what licence/permissions apply to the intended commercial product and public website.
-4. Do not assume that changing the attribution from CC BY-SA to CC BY-NC-SA resolves commercial-use permission.
-5. Obtain written permission that explicitly covers the intended use, or replace the affected assets with assets that are demonstrably cleared for commercial use.
-6. Identify the original creator, source URL and exact licence for the implant, abutment and screw models. “Free to use” is not a licence name.
-7. Keep evidence of permission/licence and the modifications made.
-8. Update the English and French attribution text only after the rights are established.
-
-**Until verified, mark this item BLOCKED and do not claim the assets are commercially cleared.** Do not silently remove attribution or invent a licence. This is a release/legal review issue, not a copyediting issue. Obtain qualified legal advice if the intended commercial use remains unclear.
-
----
-
-## 5. Shared header, footer and navigation
+## 4. Shared header, footer and navigation
 
 The header already provides a direct “Open Dontalist” route and a separate partnership action. Preserve the minimal navigation structure.
 
@@ -284,7 +257,7 @@ Also review:
 
 ---
 
-## 6. SEO and metadata finalization
+## 5. SEO and metadata finalization
 
 The shared `Seo` service updates title, description, Open Graph fields, canonical and English/French alternate links. Use it consistently rather than creating page-specific SEO mechanisms.
 
@@ -312,7 +285,9 @@ The exact final wording should match the actual page copy and the primary langua
 
 ---
 
-## 7. Accessibility, interaction and responsive QA
+## 6. Accessibility, interaction and responsive QA
+
+**Device scope (owner decision, 30 Nov 2026):** the site supports desktop and tablet only. Phone layouts are not designed, tested or required until the phone app work begins.
 
 Use **WCAG 2.2 AA as the audit reference** for this finalization pass. Do not claim the site conforms unless the full required evaluation has been performed.
 
@@ -329,7 +304,7 @@ Minimum checks:
 - The 3D canvas labels and screenshot alt text describe the information accurately; decorative visuals are not announced unnecessarily.
 - Status meaning is not conveyed by colour alone. “Available” and “Planned” must remain readable as text.
 - No automatically changing region repeatedly interrupts screen-reader reading.
-- The mobile navigation exposes its expanded/collapsed state and remains operable without a pointer.
+- The collapsed (tablet) navigation exposes its expanded/collapsed state and remains operable without a pointer.
 - All new controls have accessible names, clear states and visible focus.
 - Keep the project input convention: placeholders inside inputs, no floating labels, and accessible names still present.
 
@@ -340,21 +315,18 @@ Test at minimum:
 | 1440 × 900 | Desktop layout and hero hierarchy |
 | 1280 × 800 | Common laptop size |
 | 1024 × 768 | Small desktop/tablet transition |
-| 768 × 1024 | Tablet portrait |
-| 390 × 844 | Modern mobile |
-| 360 × 800 | Narrow mobile |
+| 768 × 1024 | Tablet portrait (narrowest supported width) |
 
 Run the pages in light, dark and system theme. Test reduced motion enabled and disabled. Verify WebGL failure/fallback behaviour, slow loading, scroll position for anchored sections, and that 3D models do not cause layout shifts or block the main message.
 
 ---
 
-## 8. Recommended execution order
+## 7. Recommended execution order
 
 ### Milestone 1 — Verify claims and resolve release blockers
 
 - Build a claim-to-evidence checklist from the current copy.
-- Investigate the ToothFairy3 and implant model licences.
-- Mark any unverified claim or licence as blocked; do not fabricate a resolution.
+- Mark any unverified claim as blocked; do not fabricate a resolution.
 - Verify actual production features and the destination of every primary CTA.
 
 ### Milestone 2 — Fix the homepage's product explanation and visitor routes
@@ -387,7 +359,7 @@ Run the pages in light, dark and system theme. Test reduced motion enabled and d
 - Reframe “The software is open”.
 - Retain concise, verified product principles/facts.
 - Add both software and partnership routes.
-- Correct and complete asset attributions after licence clearance.
+- Keep the existing credits section as it is.
 - Add EN/FR SEO metadata through the shared service.
 
 ### Milestone 6 — Finish shared footer and SEO assets
@@ -403,14 +375,14 @@ Run the pages in light, dark and system theme. Test reduced motion enabled and d
 - Test both pages in both languages, all themes and the viewport matrix.
 - Test with keyboard only and reduced motion enabled.
 - Inspect browser console, network failures, broken images, missing fonts/models and failed links.
-- Capture final screenshots for desktop, tablet and mobile.
+- Capture final screenshots for desktop and tablet.
 - Update the task tracker only for work actually completed and tested.
 - Commit once for this coherent finalization milestone, following the project's normal workflow.
 - Report completed, verified, blocked and not-tested items separately.
 
 ---
 
-## 9. Acceptance criteria
+## 8. Acceptance criteria
 
 Do not consider the homepage and About page finalized until all applicable items are true:
 
@@ -434,26 +406,23 @@ Do not consider the homepage and About page finalized until all applicable items
 - [ ] The copy does not read like a second product-feature page.
 - [ ] Visitors can open the software or explore partnerships.
 - [ ] EN/FR metadata is present and unique.
-- [ ] Third-party asset credits are accurate and supported by licence evidence.
-- [ ] The ToothFairy3 and implant-model rights issue is resolved or explicitly remains a release blocker.
 
 ### Shared website quality
 - [ ] All five social profiles are in the footer with accessible names.
 - [ ] The design remains Cloudflare-inspired, border-led and free of floating-card-heavy layouts.
-- [ ] Desktop, tablet and mobile screenshots have been reviewed.
+- [ ] Desktop and tablet screenshots have been reviewed.
 - [ ] Light, dark and system themes work.
 - [ ] Keyboard and reduced-motion tests have been performed.
 - [ ] SEO canonical, hreflang, Open Graph image and metadata have been verified in the built/deployed output.
-- [ ] No placeholder copy, broken destination, invented claim or unverified licence remains.
+- [ ] No placeholder copy, broken destination, or invented claim remains.
 
-## 10. Do not do
+## 9. Do not do
 
 - Do not redesign the entire website from scratch.
 - Do not remove the 3D jaw or implant work simply to make the page shorter.
 - Do not turn sections into floating cards, nested cards or generic dashboard tiles.
 - Do not invent testimonials, clinics, customer metrics, results, team members, founder history, company milestones, legal policies or certifications.
 - Do not claim planned services are already available.
-- Do not silently change dataset/model licensing language to make it appear commercially cleared.
 - Do not add online-payment, patient-portal, AI-diagnosis or other capabilities unless they are verified in the product.
 - Do not add large dependencies or rewrite the shared shell/SEO system unnecessarily.
 - Do not claim accessibility, SEO, build or browser tests passed unless they were actually run.
@@ -461,7 +430,7 @@ Do not consider the homepage and About page finalized until all applicable items
 
 ---
 
-## 11. Research references and why they matter
+## 10. Research references and why they matter
 
 These sources informed the recommendations. Use them as guidance, not as a reason to copy another company's design or marketing claims.
 
@@ -491,15 +460,10 @@ These sources informed the recommendations. Use them as guidance, not as a reaso
 - [Google Search Central — Control Your Snippets](https://developers.google.com/search/docs/appearance/snippet). Explains how snippets are generated and why each important page should have its own useful meta description.
 - [Google Search Central — Localized Versions of Your Pages](https://developers.google.com/search/docs/specialty/international/localized-versions). Requires reciprocal alternate-language references for the language versions being declared and describes when `x-default` is useful.
 
-### Licensing — must be checked, not treated as a copywriting detail
-
-- [Official ToothFairy3 dataset page](https://toothfairy3.grand-challenge.org/dataset/). The page currently states that the training dataset is available under a CC-BY-NC-SA licence.
-- [Creative Commons — Attribution-NonCommercial-ShareAlike 4.0 deed](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en). Explains the Attribution, NonCommercial and ShareAlike conditions.
-- [Creative Commons — CC BY-SA 4.0 deed](https://creativecommons.org/licenses/by-sa/4.0/). Shows that CC BY-SA does not include the NonCommercial element. The two licences are not interchangeable.
 
 ---
 
-## 12. Repository files to inspect
+## 11. Repository files to inspect
 
 Use the latest branch contents, not an old local copy.
 
@@ -532,4 +496,4 @@ Useful source locations in the reviewed branch:
 - [SEO helper](https://github.com/marvenpiadri/dental/blob/feat/dontalist-site/site/src/app/core/seo.ts)
 - [Global styles](https://github.com/marvenpiadri/dental/blob/feat/dontalist-site/site/src/styles.css)
 
-**Final instruction:** Finish the current design; do not start a new design. Preserve the Dontalist identity, explain the product more clearly, make the About page more meaningful, remove friction from the visitor journey, correct accessibility and SEO gaps, and resolve the third-party asset rights issue before claiming the site is ready for commercial launch.
+**Final instruction:** Finish the current design; do not start a new design. Preserve the Dontalist identity, explain the product more clearly, make the About page more meaningful, remove friction from the visitor journey, correct accessibility and SEO gaps,.

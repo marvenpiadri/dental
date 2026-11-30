@@ -127,7 +127,7 @@ Every new or modified UI must be verified in both light and dark themes.
 
 ## 11. Responsive design and accessibility
 
-- Verify desktop, tablet and mobile layouts as appropriate.
+- Verify desktop and tablet layouts as appropriate. Phone layouts are out of scope until the phone app work begins (owner decision, 30 Nov 2026).
 - Avoid overflow, cramped controls and broken page structure.
 - Maintain keyboard navigation and visible focus states.
 - Use accessible names and semantic HTML.

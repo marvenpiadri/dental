@@ -12,6 +12,8 @@ import type { JawScene, ToothState } from '../three/jaw-scene';
 export class Jaw {
   readonly step = input(0);
   readonly hero = input(false);
+  /** Slow automatic rotation; the page offers a pause control. */
+  readonly auto = input(true);
   readonly label = input('');
   readonly tooth = input('Tooth');
   readonly names = input.required<Record<ToothState, string>>();
@@ -32,7 +34,7 @@ export class Jaw {
           const { JawScene } = await import('../three/jaw-scene');
           const s = await JawScene.create({ canvas: this.canvas().nativeElement, layer: this.layer().nativeElement, names: this.names(), tooth: this.tooth(), reduced });
           if (gone) { s.dispose(); return; }
-          this.scene = s; s.setStep(this.step(), this.hero(), true);
+          this.scene = s; s.setAuto(this.auto()); s.setStep(this.step(), this.hero(), true);
         } catch { this.failed.set(true); }
       };
       const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); void start(); } }, { rootMargin: '700px' });
@@ -40,5 +42,6 @@ export class Jaw {
       destroy.onDestroy(() => { gone = true; io.disconnect(); this.scene?.dispose(); });
     });
     effect(() => { const s = this.step(), h = this.hero(); this.scene?.setStep(s, h); });
+    effect(() => this.scene?.setAuto(this.auto()));
   }
 }

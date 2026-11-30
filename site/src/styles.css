@@ -45,7 +45,7 @@ img, svg, canvas { display: block; }
 .nav a { text-decoration: none; padding: 6px 0; border-bottom: 1px solid transparent; }
 .nav a:hover, .nav a.is-current { border-bottom-color: currentColor; }
 .bar-end { display: flex; align-items: center; gap: 12px; }
-.open-app { font-size: 15px; font-weight: 500; text-decoration: none; padding: 10px 16px; border: 1px solid var(--rule); border-radius: 2px; }
+.open-app { white-space: nowrap; font-size: 15px; font-weight: 500; text-decoration: none; padding: 10px 16px; border: 1px solid var(--rule); border-radius: 2px; }
 .bar--dark .open-app { border-color: #ffffff55; }
 .open-app:hover { border-color: currentColor; }
 .bar .btn { min-height: 42px; padding: 0 18px; }
@@ -76,6 +76,11 @@ main { min-height: 60vh; }
 .foot a:not(.brand):hover { text-decoration: underline; }
 .foot-h { font-weight: 600; margin-bottom: 12px; }
 .foot-p { color: var(--mute); margin-bottom: 10px; max-width: 34ch; }
+.foot-social { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--rule); }
+.foot-social .foot-h { margin: 0; }
+.foot-social ul { display: flex; flex-wrap: wrap; gap: 8px 24px; list-style: none; margin: 0; padding: 0; }
+.foot-social a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); text-decoration: none; }
+.foot-social a:hover span { text-decoration: underline; text-underline-offset: 4px; }
 .foot-end { display: flex; justify-content: space-between; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--rule); color: var(--mute); font-size: 14px; }
 .foot-end a { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -90,7 +95,13 @@ main { min-height: 60vh; }
 .stage .btn { border-color: #f4f4f5; color: #f4f4f5; }
 .stage .btn--solid { background: #f4f4f5; color: #050506; }
 .stage .btn:hover { background: var(--accent); border-color: var(--accent); color: #050506; }
-.stage-hint { position: absolute; right: var(--gutter); bottom: 28px; z-index: 2; font-size: 13px; color: #9a9aa3; }
+.stage .descriptor { margin-top: 24px; max-width: 40ch; font-size: clamp(1.15rem, 1.8vw, 1.5rem); font-weight: 500; line-height: 1.35; }
+.stage .lead { margin-top: 14px; }
+.stage-hint { position: absolute; right: var(--gutter); bottom: 28px; z-index: 3; display: flex; align-items: center; gap: 14px; font-size: 13px; color: #9a9aa3; }
+.chip { min-height: 36px; padding: 0 14px; border: 1px solid #f4f4f5; border-radius: 2px; background: transparent; color: #f4f4f5; font: 500 13px/1 var(--sans); cursor: pointer; }
+.chip:hover { background: #f4f4f5; color: #050506; }
+.reel-ctl { position: absolute; z-index: 3; right: var(--gutter); top: calc(var(--bar) + 36px); display: flex; align-items: center; gap: 8px; }
+.reel-count { margin-left: 6px; font: 400 13px/1 var(--mono); color: #c8c8cf; }
 
 /* Home: the jaw reel. Normal scrolling; the four views behave like stories (tap the edges, swipe, or let it run). */
 .reel { position: relative; height: min(100svh, 900px); min-height: 640px; overflow: clip; }
@@ -113,10 +124,6 @@ main { min-height: 60vh; }
 .reel-demo { position: absolute; z-index: 2; right: calc(var(--gutter) + 13%); bottom: 76px; font-size: 13px; color: #9a9aa3; }
 .tip { position: absolute; z-index: 3; pointer-events: none; transform: translate(14px, 14px); padding: 6px 10px; background: #050506; border: 1px solid #ffffff33; color: #f4f4f5; font-size: 13px; white-space: nowrap; }
 
-/* "What comes next" bridge at the foot of every chapter */
-.next { display: block; position: relative; z-index: 3; padding: 22px var(--gutter); border-top: 1px solid var(--rule); font-size: 15px; color: var(--mute); text-decoration: none; text-align: right; }
-.next:hover { color: var(--ink); }
-.reel .next, .implant .next { position: absolute; left: 0; right: 0; bottom: 0; border-top-color: #ffffff22; }
 
 /* Home: the implant, taken apart */
 .implant { position: relative; padding-top: calc(var(--bar) + clamp(56px, 10vh, 110px)); background: #000; }
@@ -178,14 +185,7 @@ main { min-height: 60vh; }
 .path-list p { color: var(--mute); flex: 1; }
 .path-list .link { align-self: flex-start; }
 
-/* Home: franchise band and final */
-.band { position: relative; overflow: clip; padding-block: clamp(110px, 20vh, 220px); }
-.band h2 { font-size: clamp(2.8rem, 6.4vw, 6.4rem); max-width: 14ch; }
-.band p { margin-top: 28px; max-width: 48ch; color: #d0d0d6; font-size: 1.15rem; }
-.band .note { margin-top: 14px; font-size: 14px; color: #9a9aa3; }
-.band .btn { margin-top: 36px; border-color: #f4f4f5; color: #f4f4f5; }
-.band .btn:hover { background: var(--accent); border-color: var(--accent); color: #050506; }
-.band-plan { position: absolute; right: -4%; top: 50%; transform: translateY(-50%); width: min(640px, 52vw); color: #ffffff; opacity: .55; }
+/* Home: final */
 .final { padding-block: clamp(100px, 18vh, 200px); text-align: left; }
 .final h2 { font-size: clamp(2.6rem, 6vw, 6rem); max-width: 16ch; }
 .final-cta { margin-top: 44px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
@@ -225,10 +225,15 @@ main { min-height: 60vh; }
   .reel .stage-jaw { position: relative; inset: auto; order: 2; height: min(50svh, 520px); }
   .reel-head { position: static; order: 1; width: auto; padding: 0 var(--gutter); }
   .reel-head p { max-width: 62ch; }
-  .reel-copy { position: static; order: 3; width: auto; max-width: 62ch; padding: 24px var(--gutter) 0; min-height: 170px; }
-  .reel-legend { position: static; order: 4; padding: 12px var(--gutter) 0; grid-auto-flow: column; justify-content: start; gap: 18px; }
-  .reel-demo { position: static; order: 5; padding: 12px var(--gutter) 24px; }
-  .reel .next, .implant .next { position: static; order: 6; }
+  .reel-ctl { position: static; order: 3; padding: 14px var(--gutter) 0; }
+  .reel-copy { position: static; order: 4; width: auto; max-width: 62ch; padding: 24px var(--gutter) 0; min-height: 170px; }
+  .reel-legend { position: static; order: 5; padding: 12px var(--gutter) 0; grid-auto-flow: column; justify-content: start; gap: 18px; }
+  .reel-demo { position: static; order: 6; padding: 12px var(--gutter) 24px; }
   .implant-stage { height: min(70svh, 640px); }
   .cap { width: min(300px, 40vw); }
+}
+
+/* Tablet portrait: the copy sits over the jaw, so a scrim keeps it readable */
+@media (max-width: 900px) {
+  .stage::after { content: ''; position: absolute; inset: 40% 0 0; z-index: 1; pointer-events: none; background: linear-gradient(to bottom, transparent, #060607e6 60%); }
 }

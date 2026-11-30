@@ -10,7 +10,7 @@ These three documents are permanent project rules, not conversation-specific ins
 |---|---|---|
 | [docs/design-system.md](docs/design-system.md) | **All frontend work** (app and site): Cloudflare as visual reference, no floating cards, borders, surfaces, typography, controls, light/dark, responsive, accessibility, mandatory UI review. | Any change to what a user sees. |
 | [docs/implementation.md](docs/implementation.md) | The **broader roadmap**: execution order (S6, S7, S8, #79, 3D/implant, footer, homepage, other pages), what is postponed (self-service profile editing, deployment, live checks, backup drill), verification and tracker/report rules. | Picking or starting any roadmap task. |
-| [docs/homepage-about-finalization.md](docs/homepage-about-finalization.md) | The **specific public-site work**: homepage, About page, shared header/footer/SEO/accessibility, claim verification, the P0 third-party 3D licensing blocker, acceptance criteria. | Any work on `site/`. |
+| [docs/homepage-about-finalization.md](docs/homepage-about-finalization.md) | The **specific public-site work**: homepage, About page, shared header/footer/SEO/accessibility, claim verification, acceptance criteria. | Any work on `site/`. |
 
 Also read the existing notes relevant to the task: `DESIGN.md` (app design and architecture notes), `DENTEUS.md` (calendar contract), `docs/website-launch-checks.md` (site launch checks and verified claims), `docs/product-audit.md`, `docs/odontogram-engine.md`.
 
@@ -22,14 +22,15 @@ Also read the existing notes relevant to the task: `DESIGN.md` (app design and a
 4. **Cards:** `DESIGN.md` already says "grid, not floating cards"; the design system is stricter. Follow the stricter text.
 5. **Scope discipline:** a request limited to one area (for example "homepage and About only") does not start other roadmap tasks, even if they are next in `docs/implementation.md`.
 6. Deployment, live sign-in checks (S1) and the Neon backup drill (#80) stay pending/blocked until the owner has completed Cloudflare access. Never mark them done.
-7. The third-party 3D asset licensing issue (ToothFairy3 tooth meshes; implant, abutment and screw models) is a release blocker. Do not change licence wording to make it look cleared.
+7. **Licensing:** the owner has removed third-party asset licensing investigation from the launch checklist (30 Nov 2026). Do not spend time on it; leave the existing credits text unchanged.
+8. **Devices:** desktop and tablet only. Phone UI is out of scope until the phone app work; do not add or test phone layouts.
 
 ## Working rules
 
 - Work directly in the repository; inspect Git state first and preserve uncommitted changes.
 - Do not invent functionality, data, claims, results, testimonials, legal pages or test outcomes.
 - Do not mark a task completed without implementation and verification. Do not report tests or builds as passing unless they were run.
-- Every UI change is checked in light and dark themes and at desktop/tablet/mobile widths, with keyboard focus and console errors reviewed.
+- Every UI change is checked in light and dark themes and at desktop and tablet widths, with keyboard focus and console errors reviewed.
 - Reuse shared components and design tokens; avoid new dependencies and abstractions.
 - Public copy never names internal technology (database, hosting). Explain user-facing results.
 - English and French are both supported and must stay consistent; Arabic RTL is not planned.

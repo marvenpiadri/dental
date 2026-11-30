@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { API_URL, APP_URL } from '../core/site';
 import { SiteService, pair } from '../core/site-service';
+import { Seo } from '../core/seo';
 
 const PAGE = 15;
 interface Item { id: string; name: string; intro: string | null; city: string; region: string | null; address: string | null; path: string }
@@ -22,6 +23,11 @@ const copy = pair(
     none: 'Aucun cabinet n’est encore listé.', noneP: 'Les cabinets abonnés à Dontalist apparaissent ici.', cta: 'Devenir Dontalist', noMatch: 'Aucun cabinet ne correspond à votre recherche.',
     loading: 'Chargement des cabinets', failed: 'La liste n’a pas pu être chargée.', retry: 'Réessayer',
   },
+);
+
+const seo = pair(
+  { title: 'Clinics Using Dontalist | Dental Clinic Directory', description: 'Dental clinics that use Dontalist, listed with their city, address and public profile page.' },
+  { title: 'Cabinets utilisant Dontalist | Annuaire de cabinets dentaires', description: 'Les cabinets dentaires qui utilisent Dontalist, avec leur ville, leur adresse et leur page de profil public.' },
 );
 
 @Component({
@@ -86,7 +92,8 @@ export class Clinics {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seq = 0;
 
-  constructor() { if (this.browser) void this.load(); }
+  constructor() { inject(Seo).set(() => this.seo(), 'clinics'); if (this.browser) void this.load(); }
+  private readonly seo = this.site.pick(seo);
 
   /** Filtering and paging happen in the database; the page only ever holds one page of results. The latest request wins. */
   protected async load(): Promise<void> {

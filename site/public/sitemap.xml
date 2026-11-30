@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://dontalist.com/en</loc><xhtml:link rel="alternate" hreflang="en" href="https://dontalist.com/en"/><xhtml:link rel="alternate" hreflang="fr" href="https://dontalist.com/fr"/></url>
+  <url><loc>https://dontalist.com/fr</loc><xhtml:link rel="alternate" hreflang="en" href="https://dontalist.com/en"/><xhtml:link rel="alternate" hreflang="fr" href="https://dontalist.com/fr"/></url>
+  <url><loc>https://dontalist.com/en/clinics</loc><xhtml:link rel="alternate" hreflang="en" href="https://dontalist.com/en/clinics"/><xhtml:link rel="alternate" hreflang="fr" href="https://dontalist.com/fr/clinics"/></url>
+  <url><loc>https://dontalist.com/fr/clinics</loc><xhtml:link rel="alternate" hreflang="en" href="https://dontalist.com/en/clinics"/><xhtml:link rel="alternate" hreflang="fr" href="https://dontalist.com/fr/clinics"/></url>
+  <url><loc>https://dontalist.com/en/partnership</loc><xhtml:link rel="alternate" hreflang="en" href="https://dontalist.com/en/partnership"/><xhtml:link rel="alternate" hreflang="fr" href="https://dontalist.com/fr/partnership"/></url>
+  <url><loc>https://dontalist.com/fr/partnership</loc><xhtml:link rel="alternate" hreflang="en" href="https://dontalist.com/en/partnership"/><xhtml:link rel="alternate" hreflang="fr" href="https://dontalist.com/fr/partnership"/></url>
+  <url><loc>https://dontalist.com/en/about</loc><xhtml:link rel="alternate" hreflang="en" href="https://dontalist.com/en/about"/><xhtml:link rel="alternate" hreflang="fr" href="https://dontalist.com/fr/about"/></url>
+  <url><loc>https://dontalist.com/fr/about</loc><xhtml:link rel="alternate" hreflang="en" href="https://dontalist.com/en/about"/><xhtml:link rel="alternate" hreflang="fr" href="https://dontalist.com/fr/about"/></url>
+</urlset>

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { WHATSAPP } from '../core/site';
 import { SiteService, pair } from '../core/site-service';
+import { Seo } from '../core/seo';
 
 /**
  * Four different business relationships, not four price plans. Every claim is sorted into what exists today, what is agreed individually,
@@ -228,6 +229,11 @@ const copy = pair(
   },
 );
 
+const seo = pair(
+  { title: 'Partnership and Franchise | Dontalist', description: 'Four ways to work with Dontalist: independent clinic, co-branded clinic, franchise, or affiliate and commercial partnership. What exists today and what is planned.' },
+  { title: 'Partenariat et franchise | Dontalist', description: 'Quatre façons de travailler avec Dontalist : cabinet indépendant, cabinet co-brandé, franchise, ou partenariat d’affiliation et commercial. Ce qui existe et ce qui est prévu.' },
+);
+
 @Component({
   selector: 'ds-partnership',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -323,11 +329,12 @@ const copy = pair(
     input, select, textarea { font: inherit; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; padding: 10px 0; width: 100%; } textarea { resize: vertical; }
     select { background: var(--bg); } input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-bottom-color: transparent; }
     .trap { position: absolute; left: -9999px; width: 1px; height: 1px; } .act { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; } .status { color: var(--mute); max-width: 44ch; }
-    @media (max-width: 1100px) { .prop .wrap, .inquiry { grid-template-columns: 1fr; gap: 24px; } .inquiry { gap: 32px; } .pillars ul { grid-template-columns: 1fr; } .pillars li:nth-child(even) { padding-left: 0; border-left: 0; } .qa div { grid-template-columns: 1fr; gap: 4px; } }
-    @media (max-width: 640px) { form { grid-template-columns: 1fr; } }`,
+    @media (max-width: 1100px) { .prop .wrap, .inquiry { grid-template-columns: 1fr; gap: 24px; } .inquiry { gap: 32px; } .pillars ul { grid-template-columns: 1fr; } .pillars li:nth-child(even) { padding-left: 0; border-left: 0; } .qa div { grid-template-columns: 1fr; gap: 4px; } }`,
 })
 export class Partnership {
-  protected readonly c = inject(SiteService).pick(copy);
+  private readonly site = inject(SiteService);
+  protected readonly c = this.site.pick(copy);
+  constructor() { inject(Seo).set(this.site.pick(seo), 'partnership'); }
   protected readonly sent = signal(false);
   protected readonly interest = signal('');
 

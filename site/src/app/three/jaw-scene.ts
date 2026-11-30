@@ -40,7 +40,7 @@ export class JawScene {
   private jawU = { up: { value: 1 }, low: { value: 1 } };
   private cur = { az: 0.55, el: 0.32, d: 235, up: 1, low: 1, scan: 1, show: 0, solid: 0, dim: 0, labels: 0 };
   private tgt = { ...this.cur };
-  private step = 0; private hero = false; private userAz = 0; private vel = 0; private dragging = false; private lastX = 0;
+  private autoOn = true; private step = 0; private hero = false; private userAz = 0; private vel = 0; private dragging = false; private lastX = 0;
   private raf = 0; private last = 0; private t = 0; private running = false; private visible = true;
   private tags = new Map<number, HTMLElement>(); private tip!: HTMLElement; private hover: number | null = null; private center!: T.Vector3;
   private cleanup: (() => void)[] = [];
@@ -180,6 +180,8 @@ export class JawScene {
     this.cleanup.push(() => { host.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up); host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave); });
   }
 
+  /** Turns the slow automatic rotation on or off (the visitor's pause control). */
+  setAuto(on: boolean): void { this.autoOn = on; if (on) this.kick(); }
   /** `hero` is the opening composition: the charted mouth turning slowly. Steps 0 to 3 are the story. */
   setStep(step: number, hero = false, jump = false): void {
     this.step = step; this.hero = hero; const v = VIEW[hero ? 2 : step], s = hero ? 2 : step;
@@ -200,7 +202,7 @@ export class JawScene {
     let moving = false;
     for (const key of ['az', 'el', 'd', 'up', 'low', 'scan', 'solid', 'show', 'dim'] as const) { const diff = g[key] - c[key]; if (Math.abs(diff) > 1e-3) { c[key] += diff * k; moving = true; } else c[key] = g[key]; }
     if (!this.dragging) { this.userAz += this.vel; this.vel *= 0.92; }
-    const auto = this.o.reduced || this.dragging ? 0 : this.hero ? 0.12 : this.step === 1 ? 0 : 0.04; this.userAz += auto * dt; if (auto) moving = true;
+    const auto = this.o.reduced || !this.autoOn || this.dragging ? 0 : this.hero ? 0.12 : this.step === 1 ? 0 : 0.04; this.userAz += auto * dt; if (auto) moving = true;
     this.jawU.up.value = c.up; this.jawU.low.value = c.low;
     for (const u of this.ghostU) u.uTime.value = this.t;
     for (const u of this.boneU) u.value = c.scan * (this.step === 0 ? 1 : 0.55);
