@@ -352,7 +352,7 @@ export class DentalStore {
       const byId = new Map([...first.items, ...newest.items].map((e) => [e.id, e]));
       this.patch(id, { examinations: [...byId.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)) });
     };
-    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), this.loadLetters(id), this.loadPrescriptions(id), this.loadPatientRecords(id), ...(billing ? [this.loadBilling(id)] : [])]);
+    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), this.loadLetters(id), this.loadPrescriptions(id), this.loadPatientRecords(id), this.loadVisitsAndQuotes(id), ...(billing ? [this.loadBilling(id)] : [])]);
   }
 
   /** Callers validate first (patient-rules.ts); this only tidies the text and stamps the record. In server mode the server assigns the id and file number. */
@@ -564,10 +564,33 @@ export class DentalStore {
     this.appointments.update((list) => list.map((a) => (a.id === appointmentId ? { ...a, remindedAt: at } : a)));
   }
 
-  /** Same shape as `changePlan`, for the patient's quote versions. */
-  changeProposals(patientId: string, change: (list: PlanProposal[]) => PlanProposal[]): void {
+  /** Server mode: the newest 50 visit notes (clinical) and quote versions (patient file) of one patient. */
+  async loadVisitsAndQuotes(id: string): Promise<void> {
+    const [visits, proposals] = await Promise.all([
+      this.auth.can('clinical.view') ? this.recordsApi.visits(id) : undefined,
+      this.auth.can('patients.view') ? this.recordsApi.proposals(id) : undefined,
+    ]);
+    this.patch(id, { ...(visits ? { visits } : {}), ...(proposals ? { proposals } : {}) });
+  }
+
+  /** Same shape as `changePlan`, for the patient's quote versions. Server mode sends a new quote or an answer, then re-reads so versions are the server's. */
+  changeProposals(patientId: string, change: (list: PlanProposal[]) => PlanProposal[]): void | Promise<void> {
     if (!this.auth.can('clinical.edit')) return;
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, proposals: change(p.proposals ?? []) } : p)));
+    const prev = this.patients().find((p) => p.id === patientId)?.proposals ?? [];
+    if (!this.server) { this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, proposals: change(prev) } : p))); return; }
+    const next = change(prev), had = new Map(prev.map((q) => [q.id, q]));
+    return (async () => {
+      try {
+        await this.enqueue(patientId, async () => {
+          for (const q of next) {
+            const o = had.get(q.id);
+            if (!o) await this.recordsApi.addProposal(patientId, q.lines);
+            else if (o.status === 'proposed' && (q.status === 'accepted' || q.status === 'declined')) await this.recordsApi.decideProposal(q.id, q.status);
+          }
+        });
+      } catch (e) { this.persistenceError.set(apiMessage(e)); }
+      await this.loadVisitsAndQuotes(patientId).catch((e) => this.persistenceError.set(apiMessage(e)));
+    })();
   }
 
   /** Server mode: the newest 50 letters of one patient, for those allowed to see clinical records. */

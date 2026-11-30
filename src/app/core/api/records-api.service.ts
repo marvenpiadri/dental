@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import type { Letter } from '../../denteus/models/dental.models';
+import type { Letter, PlanProposal, PrescriptionLine, VisitNote } from '../../denteus/models/dental.models';
 import { ApiSession } from './api-session.service';
 
 type Dto = Record<string, unknown>;
@@ -10,6 +10,18 @@ export const toLetter = (r: Dto): Letter => ({
   id: String(r['id']), at: String(r['at']), kind: r['kind'] === 'referral' ? 'referral' : 'certificate', text: String(r['text'] ?? ''),
   ...(r['dentistId'] ? { dentistId: String(r['dentistId']) } : {}), ...(r['to'] ? { to: String(r['to']) } : {}),
   ...(typeof r['restDays'] === 'number' ? { restDays: r['restDays'] } : {}),
+});
+
+export const toVisit = (r: Dto): VisitNote => ({
+  id: String(r['id']), at: String(r['at']),
+  ...(r['appointmentId'] ? { appointmentId: String(r['appointmentId']) } : {}), ...(r['dentistId'] ? { dentistId: String(r['dentistId']) } : {}),
+  ...(r['complaint'] ? { complaint: String(r['complaint']) } : {}), ...(r['findings'] ? { findings: String(r['findings']) } : {}), ...(r['care'] ? { care: String(r['care']) } : {}),
+  ...(Array.isArray(r['prescription']) && r['prescription'].length ? { prescription: r['prescription'] as PrescriptionLine[] } : {}),
+  ...(r['voidedAt'] ? { voidedAt: String(r['voidedAt']), voidReason: String(r['voidReason'] ?? '') } : {}),
+});
+export const toProposal = (r: Dto): PlanProposal => ({
+  id: String(r['id']), version: Number(r['version']), at: String(r['at']), lines: (r['lines'] as PlanProposal['lines']) ?? [], total: Number(r['total']), status: r['status'] as PlanProposal['status'],
+  ...(r['decidedAt'] ? { decidedAt: String(r['decidedAt']) } : {}),
 });
 
 /** Letters (certificates and referrals): written once, never edited. Reads the newest 50 only. */
@@ -28,4 +40,16 @@ export class RecordsApi {
     const body: Dto = { kind: l.kind, text: l.text, ...(l.dentistId ? { dentistId: l.dentistId } : {}), ...(l.to ? { to: l.to } : {}), ...(l.restDays !== undefined ? { restDays: l.restDays } : {}) };
     return (await firstValueFrom(this.http.post<{ id: string }>(this.patient(patientId, '/letters'), body))).id;
   }
+
+  /** The newest 50 visit notes. */
+  async visits(patientId: string): Promise<VisitNote[]> {
+    return (await firstValueFrom(this.http.get<{ items: Dto[] }>(this.patient(patientId, '/visits'), { params: new HttpParams().set('limit', '50') }))).items.map(toVisit);
+  }
+  /** The newest 50 quote versions. */
+  async proposals(patientId: string): Promise<PlanProposal[]> {
+    return (await firstValueFrom(this.http.get<{ items: Dto[] }>(this.patient(patientId, '/proposals'), { params: new HttpParams().set('limit', '50') }))).items.map(toProposal);
+  }
+  /** The server numbers the version and marks the open quote superseded. */
+  addProposal(patientId: string, lines: PlanProposal['lines']): Promise<unknown> { return firstValueFrom(this.http.post(this.patient(patientId, '/proposals'), { lines })); }
+  decideProposal(id: string, status: 'accepted' | 'declined'): Promise<unknown> { return firstValueFrom(this.http.post(this.api.url(`/proposals/${encodeURIComponent(id)}/decide`), { status })); }
 }

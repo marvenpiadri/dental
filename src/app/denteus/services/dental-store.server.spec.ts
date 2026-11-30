@@ -215,6 +215,8 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     const rx = ctl.expectOne((r) => r.url === `${P}/prescriptions`); expect(rx.request.params.get('full')).toBe('1'); rx.flush({ items: [{ id: 'rx1', status: 'draft', version: 1, createdAt: 'a', updatedAt: 'a', items: [] }] });
     ctl.expectOne(`${P}/allergies`).flush({ items: [{ id: 'al1', allergyId: 'd1', label: 'Penicillin', active: true, createdAt: 'c', history: [] }] });
     ctl.expectOne(`${P}/medications`).flush({ items: [] });
+    ctl.expectOne((r) => r.url === `${P}/visits`).flush({ items: [{ id: 'vn1', at: '2026-11-03T09:00:00Z', complaint: 'Pain', prescription: [] }], nextCursor: null });
+    ctl.expectOne((r) => r.url === `${P}/proposals`).flush({ items: [{ id: 'q1', version: 2, at: '2026-11-04T09:00:00Z', lines: [{ name: 'Crown', price: 300 }], total: 300, status: 'proposed' }], nextBefore: null });
     await loading;
   };
 
@@ -225,6 +227,19 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     expect(p.odontogram).toEqual(chartDto); expect(p.plan).toEqual([{ id: 'i1', procedure: 'filling', price: 300, status: 'planned', tooth: '11' }]);
     expect(p.examinations).toEqual([{ id: 'e1', patientId: 'p1', date: '2026-11-01', note: 'n', chart: chartDto }]);
     expect(p.letters?.map((l) => l.id)).toEqual(['l1']); expect(p.prescriptions?.[0]).toMatchObject({ id: 'rx1', version: 1 }); expect(p.patientAllergies?.[0].label).toBe('Penicillin'); expect(p.patientMedications).toEqual([]);
+    expect(p.visits?.[0]).toEqual({ id: 'vn1', at: '2026-11-03T09:00:00Z', complaint: 'Pain' }); expect(p.proposals?.[0]).toMatchObject({ id: 'q1', version: 2, total: 300, status: 'proposed' });
+  });
+
+  it('quotes: a new quote is sent as lines only and an answer to the open one is sent, then the list is re-read', async () => {
+    await openFile();
+    const add = store.changeProposals('p1', (l) => [...l, { id: 'tmp', version: 3, at: 'x', lines: [{ name: 'Scaling', price: 150 }], total: 150, status: 'proposed' }]); await tick();
+    const post = ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/proposals`); expect(post.request.body).toEqual({ lines: [{ name: 'Scaling', price: 150 }] }); post.flush({ id: 'q2', version: 3 }, { status: 201, statusText: 'Created' }); await tick();
+    ctl.expectOne((r) => r.url === `${P}/visits`).flush({ items: [], nextCursor: null });
+    ctl.expectOne((r) => r.url === `${P}/proposals`).flush({ items: [{ id: 'q2', version: 3, at: 'a', lines: [{ name: 'Scaling', price: 150 }], total: 150, status: 'proposed' }, { id: 'q1', version: 2, at: 'a', lines: [], total: 300, status: 'superseded' }], nextBefore: null }); await add;
+    expect(store.patientMap().get('p1')?.proposals?.map((q) => q.status)).toEqual(['proposed', 'superseded']);
+    const ans = store.changeProposals('p1', (l) => l.map((q) => (q.id === 'q2' ? { ...q, status: 'accepted' as const } : q))); await tick();
+    const d = ctl.expectOne(`${ROOT}/proposals/q2/decide`); expect(d.request.body).toEqual({ status: 'accepted' }); d.flush(null); await tick();
+    ctl.expectOne((r) => r.url === `${P}/visits`).flush({ items: [], nextCursor: null }); ctl.expectOne((r) => r.url === `${P}/proposals`).flush({ items: [], nextBefore: null }); await ans;
   });
 
   it('saves a patient edit with the medical version it read, keeping the matched text the form does not show', async () => {
@@ -282,6 +297,7 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     ctl.expectOne((r) => r.method === 'GET' && r.url === `${P}/chart`).flush({ chart: chartDto, revs: revsDto });
     ctl.expectOne((r) => r.url === `${P}/letters`).flush({ items: [], nextCursor: null }); ctl.expectOne((r) => r.url === `${P}/prescriptions`).flush({ items: [] });
     ctl.expectOne(`${P}/allergies`).flush({ items: [] }); ctl.expectOne(`${P}/medications`).flush({ items: [] });
+    ctl.expectOne((r) => r.url === `${P}/visits`).flush({ items: [], nextCursor: null }); ctl.expectOne((r) => r.url === `${P}/proposals`).flush({ items: [], nextBefore: null });
     await rec;
     expect(store.patientMap().get('p1')?.plan).toEqual([]); // nothing was added to the plan
   });
