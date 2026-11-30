@@ -16,7 +16,7 @@ const DEFAULT_COLOR = '#2563eb';
 const dropNull = (o: Dto): Dto => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
 const pick = (o: Dto, keys: readonly string[]): Dto => Object.fromEntries(keys.filter((k) => o[k] !== undefined && o[k] !== null).map((k) => [k, o[k]]));
 
-export const toDentist = (r: Dto): Dentist => ({ id: String(r['id']), name: String(r['name']), specialty: String(r['specialty'] ?? ''), color: String(r['color'] ?? DEFAULT_COLOR), ...dropNull({ phone: r['phone'], email: r['email'], registration: r['registration'], hours: r['hours'] }) } as Dentist);
+export const toDentist = (r: Dto, photoUrl: (fileId: string) => string = () => ''): Dentist => ({ ...(r['photoFileId'] ? { photo: photoUrl(String(r['photoFileId'])) } : {}), id: String(r['id']), name: String(r['name']), specialty: String(r['specialty'] ?? ''), color: String(r['color'] ?? DEFAULT_COLOR), ...dropNull({ phone: r['phone'], email: r['email'], registration: r['registration'], hours: r['hours'] }) } as Dentist);
 export const toChair = (r: Dto): Chair => ({ id: String(r['id']), name: String(r['name']), ...dropNull({ color: r['color'] }) } as Chair);
 const dentistBody = (d: Dentist): Dto => ({ name: d.name, specialty: d.specialty || null, color: d.color || null, phone: d.phone || null, email: d.email || null, registration: d.registration || null, hours: d.hours ?? null });
 const chairBody = (c: Chair): Dto => ({ name: c.name, color: c.color || null });
@@ -51,8 +51,12 @@ export class ClinicApi {
     const location: ClinicLocation = { ...(clinic.settings as object), id: clinicId, name: clinic.name, code: 'MAIN', timezone: clinic.timezone, active: true, ...(clinic.currency ? { currency: clinic.currency } : {}) } as ClinicLocation;
     const closureList = closures.items.map(({ from, to, reason }) => ({ from, to, ...(reason ? { reason } : {}) }));
     if (prof.profile || closureList.length) location.profile = { ...(prof.profile ?? { state: 'draft' }), closures: closureList } as ClinicProfile;
-    return { location, dentists: dentists.items.map(toDentist), chairs: chairs.items.map(toChair) };
+    return { location, dentists: dentists.items.map((r) => toDentist(r, this.photoUrl)), chairs: chairs.items.map(toChair) };
   }
+
+  private readonly photoUrl = (fileId: string): string => this.api.url(`/files/${encodeURIComponent(fileId)}/content`);
+  /** The dentists alone, e.g. after a photo changed. */
+  async dentists(): Promise<Dentist[]> { return (await this.get<{ items: Dto[] }>('/dentists')).items.map((r) => toDentist(r, this.photoUrl)); }
 
   private key = (c: { from: string; to: string; reason?: string | null }): string => `${c.from}|${c.to}|${c.reason ?? ''}`;
 

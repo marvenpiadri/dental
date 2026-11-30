@@ -57,6 +57,7 @@ export class DoctorProfileComponent {
     const file = input.files?.[0];
     input.value = '';
     if (!file?.type.startsWith('image/')) return;
+    if (this.store.server) return this.store.setDentistPhoto(d.id, file);
     try {
       const bmp = await createImageBitmap(file);
       const side = Math.min(bmp.width, bmp.height), size = Math.min(256, side);

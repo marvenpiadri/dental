@@ -17,6 +17,7 @@ import { ClinicApi } from '../../core/api/clinic-api.service';
 import { AppointmentApi, isSlotTaken } from '../../core/api/appointment-api.service';
 import { apiMessage } from '../../core/api/api.interceptor';
 import { RecordsApi } from '../../core/api/records-api.service';
+import { FileUploadService } from '../../core/api/file-upload.service';
 import { LibraryApi } from '../../core/api/library-api.service';
 import { RxApi } from '../../core/api/rx-api.service';
 import { BillingApi } from '../../core/api/billing-api.service';
@@ -142,6 +143,7 @@ export class DentalStore {
   private readonly recordsApi = inject(RecordsApi);
   private readonly rxApi = inject(RxApi);
   private readonly libApi = inject(LibraryApi);
+  private readonly uploads = inject(FileUploadService);
   /** Server mode, per patient: the chart as last stored (what a save is compared with), its revisions, the medical record's version, and a queue so one patient's saves never overlap. */
   private readonly serverChart = new Map<string, Record<string, unknown>>();
   private readonly chartRevs = new Map<string, ChartRevs>();
@@ -279,6 +281,12 @@ export class DentalStore {
   }
 
   /** The clinic setup flow calls this when dentists or chairs are created or changed. */
+  /** Server mode: uploads a dentist's photo (the server keeps one, a new file replaces the old) and re-reads the dentists. */
+  async setDentistPhoto(dentistId: string, file: File): Promise<void> {
+    try { await this.uploads.upload('dentist_photo', file, { subjectId: dentistId }); this.dentists.set(await this.clinicApi.dentists()); }
+    catch (e) { this.persistenceError.set(apiMessage(e)); }
+  }
+
   async saveResources(dentists: Dentist[], chairs: Chair[]): Promise<void> {
     if (this.server) {
       dentists = await this.clinicApi.syncDentists(this.dentists(), dentists); // the server assigns the ids of new ones
