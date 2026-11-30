@@ -1,0 +1,38 @@
+# Dontalist (frontend and public site) — Instructions for Claude
+
+This repository holds the Angular clinic app (`src/`, project `calendar-app`) and the public marketing site (`site/`, Angular SSR/prerender, built with `npx ng build site`). The backend is a separate repository (`marvenpiadri/dental-api`, Hono on Cloudflare Workers + Neon PostgreSQL) with its own `CLAUDE.md`. Do not merge the backend into this repository.
+
+## Permanent project documents — read before relevant work
+
+These three documents are permanent project rules, not conversation-specific instructions. They are stored in full, unabridged. Do not summarise or dilute them.
+
+| Document | Governs | Read before |
+|---|---|---|
+| [docs/design-system.md](docs/design-system.md) | **All frontend work** (app and site): Cloudflare as visual reference, no floating cards, borders, surfaces, typography, controls, light/dark, responsive, accessibility, mandatory UI review. | Any change to what a user sees. |
+| [docs/implementation.md](docs/implementation.md) | The **broader roadmap**: execution order (S6, S7, S8, #79, 3D/implant, footer, homepage, other pages), what is postponed (self-service profile editing, deployment, live checks, backup drill), verification and tracker/report rules. | Picking or starting any roadmap task. |
+| [docs/homepage-about-finalization.md](docs/homepage-about-finalization.md) | The **specific public-site work**: homepage, About page, shared header/footer/SEO/accessibility, claim verification, the P0 third-party 3D licensing blocker, acceptance criteria. | Any work on `site/`. |
+
+Also read the existing notes relevant to the task: `DESIGN.md` (app design and architecture notes), `DENTEUS.md` (calendar contract), `docs/website-launch-checks.md` (site launch checks and verified claims), `docs/product-audit.md`, `docs/odontogram-engine.md`.
+
+## Precedence and resolved conflicts
+
+1. The three documents above win over older notes where they explicitly speak to the same point. Unrelated architecture decisions and product constraints stay as they are.
+2. `docs/design-system.md` applies to every frontend change. `docs/implementation.md` decides order and scope of roadmap work. `docs/homepage-about-finalization.md` decides the homepage/About work.
+3. **Form labels:** `DESIGN.md` says "clear labels above fields"; `docs/design-system.md` section 7 says placeholders inside inputs and no floating or overlaying labels. For new or changed UI, use placeholders inside inputs **and** keep an accessible name (`aria-label` or a visually hidden `<label>`). Existing forms are not rewritten unless they are being changed anyway.
+4. **Cards:** `DESIGN.md` already says "grid, not floating cards"; the design system is stricter. Follow the stricter text.
+5. **Scope discipline:** a request limited to one area (for example "homepage and About only") does not start other roadmap tasks, even if they are next in `docs/implementation.md`.
+6. Deployment, live sign-in checks (S1) and the Neon backup drill (#80) stay pending/blocked until the owner has completed Cloudflare access. Never mark them done.
+7. The third-party 3D asset licensing issue (ToothFairy3 tooth meshes; implant, abutment and screw models) is a release blocker. Do not change licence wording to make it look cleared.
+
+## Working rules
+
+- Work directly in the repository; inspect Git state first and preserve uncommitted changes.
+- Do not invent functionality, data, claims, results, testimonials, legal pages or test outcomes.
+- Do not mark a task completed without implementation and verification. Do not report tests or builds as passing unless they were run.
+- Every UI change is checked in light and dark themes and at desktop/tablet/mobile widths, with keyboard focus and console errors reviewed.
+- Reuse shared components and design tokens; avoid new dependencies and abstractions.
+- Public copy never names internal technology (database, hosting). Explain user-facing results.
+- English and French are both supported and must stay consistent; Arabic RTL is not planned.
+- Product constraints: one clinic account is one physical location; payments are recorded manually (no online checkout); the two charts are the odontogram and periodontogram; no CNSS/CNOPS claims or PDFs in V1.
+- Tests: app `npx ng test --watch=false`; build `npx ng build` (app) and `npx ng build site` (site).
+- Commit in coherent milestones. Never commit secrets.
