@@ -80,7 +80,8 @@ export class LettersComponent {
     const days = this.rest().trim() === '' ? undefined : Number(this.rest());
     if (!text || (this.kind() === 'referral' && !this.to().trim()) || (days !== undefined && !(Number.isInteger(days) && days > 0 && days <= 365))) { this.invalid.set(true); return; }
     const id = this.editing();
-    const old = id ? this.letters().find((x) => x.id === id) : undefined;
+    // On the server a letter is written once and never edited, so editing one saves a new letter built from it.
+    const old = id && !this.store.server ? this.letters().find((x) => x.id === id) : undefined;
     const letter: Letter = { id: old?.id ?? crypto.randomUUID(), at: old?.at ?? new Date().toISOString(), kind: this.kind(), dentistId: old?.dentistId ?? this.store.dentists()[0]?.id, text,
       ...(this.kind() === 'referral' ? { to: this.to().trim() } : days ? { restDays: days } : {}) };
     this.edit.emit((list) => (old ? list.map((x) => (x.id === old.id ? letter : x)) : [...list, letter]));

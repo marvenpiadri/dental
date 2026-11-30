@@ -16,6 +16,7 @@ import { PatientApi, PatientQuery, PatientPage } from '../../core/api/patient-ap
 import { ClinicApi } from '../../core/api/clinic-api.service';
 import { AppointmentApi, isSlotTaken } from '../../core/api/appointment-api.service';
 import { apiMessage } from '../../core/api/api.interceptor';
+import { RecordsApi } from '../../core/api/records-api.service';
 import { BillingApi } from '../../core/api/billing-api.service';
 import { ClinicalApi, ChartRevs, applyRevs, diffChart } from '../../core/api/clinical-api.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -136,6 +137,7 @@ export class DentalStore {
   private readonly appointmentApi = inject(AppointmentApi);
   private readonly clinicalApi = inject(ClinicalApi);
   private readonly billingApi = inject(BillingApi);
+  private readonly recordsApi = inject(RecordsApi);
   /** Server mode, per patient: the chart as last stored (what a save is compared with), its revisions, the medical record's version, and a queue so one patient's saves never overlap. */
   private readonly serverChart = new Map<string, Record<string, unknown>>();
   private readonly chartRevs = new Map<string, ChartRevs>();
@@ -346,7 +348,7 @@ export class DentalStore {
       const byId = new Map([...first.items, ...newest.items].map((e) => [e.id, e]));
       this.patch(id, { examinations: [...byId.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)) });
     };
-    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), ...(billing ? [this.loadBilling(id)] : [])]);
+    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), this.loadLetters(id), ...(billing ? [this.loadBilling(id)] : [])]);
   }
 
   /** Callers validate first (patient-rules.ts); this only tidies the text and stamps the record. In server mode the server assigns the id and file number. */
@@ -564,9 +566,23 @@ export class DentalStore {
     this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, proposals: change(p.proposals ?? []) } : p)));
   }
 
-  /** Same shape as `changePlan`, for the patient's letters. Callers only append. */
-  changeLetters(patientId: string, change: (letters: Letter[]) => Letter[]): void {
-    if (!this.auth.can('clinical.edit')) return; // the buttons are hidden too; this keeps every caller honest
+  /** Server mode: the newest 50 letters of one patient, for those allowed to see clinical records. */
+  async loadLetters(id: string): Promise<void> {
+    if (!this.auth.can('clinical.view')) return;
+    this.patch(id, { letters: await this.recordsApi.letters(id) });
+  }
+
+  /** Same shape as `changePlan`, for the patient's letters. Callers only append. In server mode each new letter is sent to the API, then the list is re-read so ids and times are the server's. */
+  changeLetters(patientId: string, change: (letters: Letter[]) => Letter[]): void | Promise<void> {
+    if (!this.auth.can('clinical.create')) return; // the buttons are hidden too; this keeps every caller honest
+    const prev = this.patients().find((p) => p.id === patientId)?.letters ?? [];
+    if (this.server) {
+      const next = change(prev), had = new Set(prev.map((l) => l.id));
+      return (async () => {
+        try { await this.enqueue(patientId, async () => { for (const l of next) if (!had.has(l.id)) await this.recordsApi.addLetter(patientId, l); }); } catch (e) { this.persistenceError.set(apiMessage(e)); }
+        await this.loadLetters(patientId).catch((e) => this.persistenceError.set(apiMessage(e)));
+      })();
+    }
     this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, letters: change(p.letters ?? []) } : p)));
   }
 
