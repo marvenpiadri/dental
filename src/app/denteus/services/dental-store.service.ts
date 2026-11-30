@@ -232,7 +232,7 @@ export class DentalStore {
   private async loadFromServer(): Promise<void> {
     const { location, dentists, chairs } = await this.clinicApi.load(this.api.who()!.clinicId);
     this.locations.set([location]); this.dentists.set(dentists); this.chairs.set(chairs);
-    this.catalog.set((await this.database.loadSetting<CatalogEntry[]>('catalog')) ?? defaultCatalog());
+    await this.loadCatalog();
     this.hiddenPages.set((await this.database.loadSetting<string[]>('hiddenPages')) ?? []);
     this.view3d.set((await this.database.loadSetting<boolean>('view3d')) ?? true);
     this.prefs.set(normalizePrefs(await this.database.loadSetting<unknown>('prefs')));
@@ -268,9 +268,20 @@ export class DentalStore {
     return custom ? custom.replace(/\{(\w+)\}/g, (all, k: string) => vars[k] ?? all) : fallback;
   }
 
+  /** Server mode: the clinic's price list; until it saves one, the built-in default prices apply. */
+  private catalogStored = false; // false while the default prices are only shown, so the first save writes them all
+  private async loadCatalog(): Promise<void> {
+    try { const list = await this.clinicApi.catalog(); this.catalogStored = list.length > 0; this.catalog.set(list.length ? list : defaultCatalog()); } catch (e) { this.persistenceError.set(apiMessage(e)); }
+  }
+
+  /** Server mode sends the entries that changed and removes the ones dropped; a refusal is thrown to the caller after the list is read again. */
   async saveCatalog(entries: CatalogEntry[]): Promise<void> {
-    await this.database.saveSetting('catalog', entries);
-    this.catalog.set(entries);
+    if (!this.server) { await this.database.saveSetting('catalog', entries); this.catalog.set(entries); return; }
+    const had = new Map((this.catalogStored ? this.catalog() : []).map((e) => [e.id, e]));
+    try {
+      for (const e of entries) { const o = had.get(e.id); if (!o || o.price !== e.price || o.name !== e.name) await this.clinicApi.saveCatalogEntry(e); }
+      for (const o of had.values()) if (!entries.some((e) => e.id === o.id)) await this.clinicApi.removeCatalogEntry(o.id).catch(() => undefined);
+    } finally { await this.loadCatalog(); }
   }
 
   /** The clinic setup flow calls this when a site is created or changed. */

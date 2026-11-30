@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import type { Chair, ClinicLocation, ClinicProfile, Dentist } from '../../denteus/models/dental.models';
+import type { CatalogEntry, Chair, ClinicLocation, ClinicProfile, Dentist } from '../../denteus/models/dental.models';
 import { ApiSession } from './api-session.service';
 
 interface ClinicDto { name: string; timezone: string; currency: string | null; settings: Record<string, unknown>; version: number }
@@ -55,6 +55,11 @@ export class ClinicApi {
   }
 
   private readonly photoUrl = (fileId: string): string => this.api.url(`/files/${encodeURIComponent(fileId)}/content`);
+  /** The clinic's price list (at most 300 entries). */
+  async catalog(): Promise<CatalogEntry[]> { return (await this.get<{ items: Dto[] }>('/catalog')).items.map((r) => ({ id: String(r['id']), price: Number(r['price']), ...(r['name'] ? { name: String(r['name']) } : {}) })); }
+  saveCatalogEntry(e: CatalogEntry): Promise<unknown> { return firstValueFrom(this.http.put(this.api.url(`/catalog/${encodeURIComponent(e.id)}`), { price: e.price, ...(e.name ? { name: e.name } : {}) })); }
+  removeCatalogEntry(id: string): Promise<unknown> { return firstValueFrom(this.http.delete(this.api.url(`/catalog/${encodeURIComponent(id)}`))); }
+
   /** The dentists alone, e.g. after a photo changed. */
   async dentists(): Promise<Dentist[]> { return (await this.get<{ items: Dto[] }>('/dentists')).items.map((r) => toDentist(r, this.photoUrl)); }
 

@@ -102,6 +102,8 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     ctl.expectOne((r) => r.url === `${ROOT}/clinic/closures`).flush({ items: [{ id: 'cl1', from: '2026-12-25', to: '2026-12-25', reason: 'Holiday' }] });
     ctl.expectOne(`${ROOT}/dentists`).flush({ items: [{ id: 'd1', name: 'Dr A', specialty: null, color: null, phone: null }] });
     ctl.expectOne(`${ROOT}/chairs`).flush({ items: [{ id: 'c1', name: 'Chair 1', color: null }] });
+    await new Promise((r) => setTimeout(r));
+    ctl.expectOne(`${ROOT}/catalog`).flush({ items: [] });
     await loading;
     TestBed.inject(AuthService); vi.spyOn(TestBed.inject(AuthService), 'can').mockReturnValue(true);
   });
@@ -240,6 +242,19 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     const ans = store.changeProposals('p1', (l) => l.map((q) => (q.id === 'q2' ? { ...q, status: 'accepted' as const } : q))); await tick();
     const d = ctl.expectOne(`${ROOT}/proposals/q2/decide`); expect(d.request.body).toEqual({ status: 'accepted' }); d.flush(null); await tick();
     ctl.expectOne((r) => r.url === `${P}/visits`).flush({ items: [], nextCursor: null }); ctl.expectOne((r) => r.url === `${P}/proposals`).flush({ items: [], nextBefore: null }); await ans;
+  });
+
+  it('price list: the first save writes every entry; later saves send only what changed or was dropped', async () => {
+    const R = 'https://api.example.test/v1/catalog';
+    const first = store.saveCatalog([{ id: 'filling', price: 200 }, { id: 'crown', price: 900, name: 'Crown' }]); await tick();
+    const f = ctl.expectOne((r) => r.method === 'PUT' && r.url === `${R}/filling`); expect(f.request.body).toEqual({ price: 200 }); f.flush(null); await tick();
+    const c = ctl.expectOne((r) => r.method === 'PUT' && r.url === `${R}/crown`); expect(c.request.body).toEqual({ price: 900, name: 'Crown' }); c.flush(null); await tick();
+    ctl.expectOne((r) => r.method === 'GET' && r.url === R).flush({ items: [{ id: 'filling', price: 200 }, { id: 'crown', price: 900, name: 'Crown' }] }); await first;
+    const next = store.saveCatalog([{ id: 'crown', price: 950, name: 'Crown' }]); await tick();
+    ctl.expectOne((r) => r.method === 'PUT' && r.url === `${R}/crown`).flush(null); await tick();
+    ctl.expectOne((r) => r.method === 'DELETE' && r.url === `${R}/filling`).flush(null); await tick();
+    ctl.expectOne((r) => r.method === 'GET' && r.url === R).flush({ items: [{ id: 'crown', price: 950, name: 'Crown' }] }); await next;
+    expect(store.catalog()).toEqual([{ id: 'crown', price: 950, name: 'Crown' }]);
   });
 
   it('saves a patient edit with the medical version it read, keeping the matched text the form does not show', async () => {
