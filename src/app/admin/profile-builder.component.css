@@ -34,3 +34,5 @@ textarea.input { resize: vertical; font: inherit; }
 .state { margin: 0; font-size: 14px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .steps { position: static; grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; } .grid2, .link-row { grid-template-columns: 1fr; } .hours li { grid-template-columns: 1fr; } }
+:host-context([data-theme='dark']) .status[data-status='live'] strong, :host-context([data-theme='dark']) .ok { color: #8fe0b4; }
+:host-context([data-theme='dark']) .blockers { border-color: #6e2a2a; background: #3a1616; color: #f2a5a5; }

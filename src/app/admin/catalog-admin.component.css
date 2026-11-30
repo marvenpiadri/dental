@@ -10,3 +10,5 @@ tr.off { color: var(--app-muted); } .id { display: block; font-weight: 400; font
 .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; background: var(--app-subtle); border: 1px solid var(--app-line); } .sub-active { background: #e6f6ee; border-color: #b9e3cd; color: #0a5c36; }
 .row-actions { display: flex; gap: 8px; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) { .grid3 { grid-template-columns: 1fr; } }
+:host-context([data-theme='dark']) .ok { color: #8fe0b4; }
+:host-context([data-theme='dark']) .sub-active { background: #12301f; border-color: #1f5a3a; color: #8fe0b4; }
