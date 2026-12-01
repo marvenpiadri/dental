@@ -81,7 +81,8 @@ const CATEGORIES = [
 export class ClinicSetupComponent {
   readonly section = input<string>();
   /** Screens the signed-in role may open. */
-  protected readonly visible = computed(() => SECTIONS.filter((x) => this.auth.can(x.need)));
+  /** Server mode has no backup tab: the browser holds no clinic data there, so there is nothing to export or restore. */
+  protected readonly visible = computed(() => SECTIONS.filter((x) => this.auth.can(x.need) && !(this.store.server && x.id === 'backup')));
   /** Categories with at least one allowed screen, each with those screens. */
   protected readonly categories = computed(() => CATEGORIES.map((c) => ({ ...c, items: this.visible().filter((x) => (c.subs as readonly string[]).includes(x.id)) })).filter((c) => c.items.length));
   /** The open screen; undefined shows the index, and a link to a screen the role can't use does too. */

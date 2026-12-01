@@ -58,7 +58,7 @@ export class TodayComponent {
     });
     afterNextRender(() => {
       this.now.set(new Date());
-      void this.database.loadSetting<string>('lastBackup').then((v) => this.lastBackup.set(v ?? null));
+      if (!this.store.server) void this.database.loadSetting<string>('lastBackup').then((v) => this.lastBackup.set(v ?? null));
       const timer = setInterval(() => this.now.set(new Date()), 30_000);
       destroyRef.onDestroy(() => clearInterval(timer));
     });
