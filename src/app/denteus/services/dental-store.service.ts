@@ -371,7 +371,7 @@ export class DentalStore {
       const byId = new Map([...first.items, ...newest.items].map((e) => [e.id, e]));
       this.patch(id, { examinations: [...byId.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)) });
     };
-    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), this.loadLetters(id), this.loadPrescriptions(id), this.loadPatientRecords(id), this.loadVisitsAndQuotes(id), ...(billing ? [this.loadBilling(id)] : [])]);
+    await Promise.allSettled([this.loadMedical(id), chart(), plan(), exams(), this.loadLetters(id), this.loadPrescriptions(id), this.loadPatientRecords(id), this.loadVisitsAndQuotes(id), this.loadInsurances(id), this.loadMessages(id), ...(billing ? [this.loadBilling(id)] : [])]);
   }
 
   /** Callers validate first (patient-rules.ts); this only tidies the text and stamps the record. In server mode the server assigns the id and file number. */
@@ -693,10 +693,31 @@ export class DentalStore {
     }));
   }
 
-  /** Replaces a patient's insurance records. Only people who may edit patients can. */
-  changeInsurance(patientId: string, change: (list: PatientInsurance[]) => PatientInsurance[]): void {
+  /** Server mode: who covers the patient. */
+  async loadInsurances(id: string): Promise<void> {
+    if (!this.auth.can('patients.view')) return;
+    this.patch(id, { insurances: await this.recordsApi.insurances(id) });
+  }
+
+  /**
+   * Replaces a patient's insurance records. Only people who may edit patients can.
+   * Server mode adds new ones and removes dropped ones; an edited entry is the old one removed and a new one added, then the list is read again.
+   */
+  changeInsurance(patientId: string, change: (list: PatientInsurance[]) => PatientInsurance[]): void | Promise<void> {
     if (!this.auth.can('patients.edit')) return;
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, insurances: change(p.insurances ?? []) } : p)));
+    const prev = this.patients().find((p) => p.id === patientId)?.insurances ?? [];
+    if (!this.server) { this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, insurances: change(prev) } : p))); return; }
+    const next = change(prev), had = new Map(prev.map((i) => [i.id, i]));
+    return (async () => {
+      try {
+        await this.enqueue(patientId, async () => {
+          for (const n of next) { const o = had.get(n.id); if (!o || JSON.stringify(n) !== JSON.stringify(o)) await this.recordsApi.addInsurance(patientId, n); }
+          // the new entry is added before the old one goes, so a refused save never loses cover
+          for (const o of prev) { const n = next.find((x) => x.id === o.id); if (!n || JSON.stringify(n) !== JSON.stringify(o)) await this.recordsApi.removeInsurance(o.id); }
+        });
+      } catch (e) { this.persistenceError.set(apiMessage(e)); }
+      await this.loadInsurances(patientId).catch((e) => this.persistenceError.set(apiMessage(e)));
+    })();
   }
 
   /** Server mode: the newest 100 prescriptions of one patient, for those allowed to see clinical records. */
@@ -740,8 +761,20 @@ export class DentalStore {
     })();
   }
 
+  /** Server mode: the newest 50 messages prepared for one patient. */
+  async loadMessages(id: string): Promise<void> {
+    if (!this.auth.can('patients.view')) return;
+    this.patch(id, { messages: await this.recordsApi.messages(id) });
+  }
+
   /** Records that a WhatsApp message was prepared for the patient; for a visit reminder it also marks the visit as reminded. */
   logMessage(patientId: string, kind: Message['kind'], text: string, appointmentId?: string): void {
+    if (this.server) {
+      if (appointmentId) this.markReminded(appointmentId);
+      void this.enqueue(patientId, () => this.recordsApi.addMessage(patientId, kind, text, appointmentId))
+        .catch((e) => this.persistenceError.set(apiMessage(e))).then(() => this.loadMessages(patientId)).catch((e) => this.persistenceError.set(apiMessage(e)));
+      return;
+    }
     const msg: Message = { id: crypto.randomUUID(), at: new Date().toISOString(), kind, text, status: 'prepared', ...(appointmentId ? { appointmentId } : {}) };
     this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, messages: [...(p.messages ?? []), msg] } : p)));
     if (appointmentId) this.markReminded(appointmentId);
@@ -757,6 +790,7 @@ export class DentalStore {
   setWhatsappConsent(patientId: string, value: 'granted' | 'declined' | undefined): void {
     if (!this.auth.can('patients.edit')) return; // the buttons are hidden too; this keeps every caller honest
     const at = value ? new Date().toISOString() : undefined;
+    if (this.server) void this.enqueue(patientId, () => this.patientApi.setConsent(patientId, value)).catch((e) => { this.persistenceError.set(apiMessage(e)); void this.loadPatientFile(patientId); });
     this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, whatsappConsent: value, whatsappConsentAt: at } : p)));
   }
 

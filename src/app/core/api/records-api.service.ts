@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import type { PatientInsurance } from '../../denteus/regional/insurance';
+import type { Message } from '../../denteus/models/dental.models';
 import type { Letter, PlanProposal, PrescriptionLine, VisitNote } from '../../denteus/models/dental.models';
 import { ApiSession } from './api-session.service';
 
@@ -52,4 +54,25 @@ export class RecordsApi {
   /** The server numbers the version and marks the open quote superseded. */
   addProposal(patientId: string, lines: PlanProposal['lines']): Promise<unknown> { return firstValueFrom(this.http.post(this.patient(patientId, '/proposals'), { lines })); }
   decideProposal(id: string, status: 'accepted' | 'declined'): Promise<unknown> { return firstValueFrom(this.http.post(this.api.url(`/proposals/${encodeURIComponent(id)}/decide`), { status })); }
+
+  async insurances(patientId: string): Promise<PatientInsurance[]> {
+    return (await firstValueFrom(this.http.get<{ items: Dto[] }>(this.patient(patientId, '/insurances')))).items.map((r) => ({
+      id: String(r['id']), providerId: String(r['providerId']), providerName: String(r['providerName']), number: String(r['number']), addedAt: String(r['addedAt']),
+      ...(r['policy'] ? { policy: String(r['policy']) } : {}), ...(r['notes'] ? { notes: String(r['notes']) } : {}),
+    }));
+  }
+  addInsurance(patientId: string, i: PatientInsurance): Promise<unknown> {
+    return firstValueFrom(this.http.post(this.patient(patientId, '/insurances'), { providerId: i.providerId, providerName: i.providerName, number: i.number, ...(i.policy ? { policy: i.policy } : {}), ...(i.notes ? { notes: i.notes } : {}) }));
+  }
+  removeInsurance(id: string): Promise<unknown> { return firstValueFrom(this.http.delete(this.api.url(`/insurances/${encodeURIComponent(id)}`))); }
+
+  /** The newest 50 messages prepared for the patient, oldest first. */
+  async messages(patientId: string): Promise<Message[]> {
+    const r = await firstValueFrom(this.http.get<{ items: Dto[] }>(this.patient(patientId, '/messages'), { params: new HttpParams().set('limit', '50') }));
+    return r.items.map((m) => ({ id: String(m['id']), at: String(m['at']), kind: m['kind'] as Message['kind'], text: String(m['text']), status: m['status'] as Message['status'], ...(m['appointmentId'] ? { appointmentId: String(m['appointmentId']) } : {}), ...(m['externalId'] ? { externalId: String(m['externalId']) } : {}) })).reverse();
+  }
+  /** The server marks a visit reminder's appointment as reminded in the same step. */
+  addMessage(patientId: string, kind: Message['kind'], text: string, appointmentId?: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(this.patient(patientId, '/messages'), { kind, text, ...(appointmentId ? { appointmentId } : {}) }));
+  }
 }

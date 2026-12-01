@@ -49,6 +49,9 @@ export class PatientApi {
   async update(id: string, input: PatientInput): Promise<void> {
     await firstValueFrom(this.http.patch(this.api.url(`/patients/${encodeURIComponent(id)}`), toBody(input)));
   }
+  async setConsent(id: string, value: 'granted' | 'declined' | undefined): Promise<void> {
+    await firstValueFrom(this.http.patch(this.api.url(`/patients/${encodeURIComponent(id)}`), { whatsappConsent: value ?? null }));
+  }
   async archive(id: string, on: boolean): Promise<void> {
     await firstValueFrom(this.http.post(this.api.url(`/patients/${encodeURIComponent(id)}/${on ? 'archive' : 'unarchive'}`), {}));
   }
