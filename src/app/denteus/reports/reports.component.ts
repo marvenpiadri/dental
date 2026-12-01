@@ -1,11 +1,12 @@
 import { RouterLink } from '@angular/router';
-import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { I18n, Key } from '../../core/i18n/i18n.service';
 import { PAYMENT_METHODS, PaymentMethod } from '../models/dental.models';
 import { DentalStore } from '../services/dental-store.service';
 import { paymentsCsv } from './payments-csv';
 import { PracticeStore } from '../practice/practice-store.service';
-import { Period, buildReport, expensesByCategory, expensesIn, overdueInvoices, receivables } from './report-rules';
+import { ReportsApi } from '../../core/api/reports-api.service';
+import { Overdue, Owed, Period, Report, buildReport, expensesByCategory, expensesIn, overdueInvoices, periodRange, receivables } from './report-rules';
 
 const PERIOD_KEY: Record<Period, Key> = { today: 'reports.today', month: 'reports.month', '30d': 'reports.30d', year: 'reports.year' };
 const METHOD_KEY: Record<PaymentMethod, Key> = { cash: 'pay.cash', card: 'pay.card', transfer: 'pay.transfer', cheque: 'pay.cheque', other: 'pay.other' };
@@ -22,10 +23,13 @@ const METHOD_KEY: Record<PaymentMethod, Key> = { cash: 'pay.cash', card: 'pay.ca
 export class ReportsComponent {
   protected readonly store = inject(DentalStore);
   protected readonly i18n = inject(I18n);
-  protected readonly overdue = computed(() => { const now = this.now(); return now ? overdueInvoices(this.store.patients(), now, this.store.currency()) : null; });
+  private readonly reportsApi = inject(ReportsApi);
+  /** Server mode: what the backend summed for the chosen period (null until it answers). */
+  private readonly remote = signal<{ report: Report | null; owed: Owed | null; overdue: Overdue | null }>({ report: null, owed: null, overdue: null });
+  protected readonly overdue = computed(() => { if (this.store.server) return this.remote().overdue; const now = this.now(); return now ? overdueInvoices(this.store.patients(), now, this.store.currency()) : null; });
   protected expKey = (c: string): Key => `exp.${c}` as Key;
   protected readonly spentBy = computed(() => { const now = this.now(); return now && this.practice.loaded() ? expensesByCategory(this.practice.expenses(), this.period(), now) : []; });
-  protected readonly owed = computed(() => receivables(this.store.patients(), this.store.currency()));
+  protected readonly owed = computed(() => (this.store.server ? this.remote().owed : receivables(this.store.patients(), this.store.currency())));
   private readonly practice = inject(PracticeStore);
   /** Money spent in the period (Practice → Expenses); null until the practice data has loaded. */
   protected readonly spent = computed(() => { const now = this.now(); return now && this.practice.loaded() ? expensesIn(this.practice.expenses(), this.period(), now) : null; });
@@ -41,10 +45,19 @@ export class ReportsComponent {
 
   constructor() {
     afterNextRender(() => { this.now.set(new Date()); void this.practice.init(); });
+    effect(() => {
+      const now = this.now();
+      if (!this.store.server || !now || !this.store.loaded()) return;
+      const { from, to } = periodRange(this.period(), now), dentists = this.store.dentists();
+      void Promise.all([this.reportsApi.summary(from, to, dentists), this.reportsApi.receivables(), this.reportsApi.overdue()])
+        .then(([report, owed, overdue]) => this.remote.set({ report, owed, overdue }))
+        .catch(() => this.store.loadFailed.set(true));
+    });
   }
 
   protected readonly report = computed(() => {
     const now = this.now();
+    if (this.store.server) return this.remote().report;
     if (!now || !this.store.loaded()) return null;
     return buildReport({ patients: this.store.patients(), appointments: this.store.appointments(), dentists: this.store.dentists() }, this.period(), now, this.store.currency());
   });

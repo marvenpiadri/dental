@@ -29,6 +29,11 @@ export interface Report {
   series: { at: Date; amount: number }[];
 }
 
+/** The part of a patient the report lists show; the server returns only these. */
+export type PatientRef = Pick<Patient, 'id' | 'fullName'>;
+export type Owed = ReturnType<typeof receivables>;
+export type Overdue = ReturnType<typeof overdueInvoices>;
+
 const within = (value: Date, range: { from: Date; to: Date }) => value >= range.from && value < range.to;
 
 /** Money counts only in `currency` (the clinic's current one): payments made in another currency stay on file but are never added in. */
@@ -88,7 +93,7 @@ export function expensesIn(expenses: readonly { day: string; amount: number }[],
 }
 
 /** What patients owe right now (a snapshot, not tied to the period): total and the biggest balances first. Prepaid patients owe nothing. */
-export function receivables(patients: readonly Patient[], currency = LEGACY_CURRENCY, top = 5): { total: number; owing: number; top: { patient: Patient; due: number }[] } {
+export function receivables(patients: readonly Patient[], currency = LEGACY_CURRENCY, top = 5): { total: number; owing: number; top: { patient: PatientRef; due: number }[] } {
   const rows = patients
     .filter((p) => !p.archivedAt)
     .map((patient) => ({ patient, due: balance(planInCurrency(patient.plan ?? [], currency), inCurrency(patient.payments ?? [], currency), refundedTotal(inCurrency(patient.invoices ?? [], currency))).due }))
@@ -98,7 +103,7 @@ export function receivables(patients: readonly Patient[], currency = LEGACY_CURR
 }
 
 /** Standing invoices past their due day with money still owed, oldest due first. Only invoices issued with a payment term have a due day. */
-export function overdueInvoices(patients: readonly Patient[], now: Date, currency = LEGACY_CURRENCY, top = 5): { count: number; total: number; top: { patient: Patient; number: string; dueOn: string; remaining: number }[] } {
+export function overdueInvoices(patients: readonly Patient[], now: Date, currency = LEGACY_CURRENCY, top = 5): { count: number; total: number; top: { patient: PatientRef; number: string; dueOn: string; remaining: number }[] } {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const rows = patients.filter((p) => !p.archivedAt).flatMap((patient) => (patient.invoices ?? [])
     .filter((i) => i.kind === 'invoice' && i.dueOn && i.dueOn < today && (i.currency ?? LEGACY_CURRENCY) === currency)
