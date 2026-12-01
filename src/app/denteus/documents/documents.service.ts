@@ -1,5 +1,6 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { I18n, Key } from '../../core/i18n/i18n.service';
+import type { ClinicLocation } from '../models/dental.models';
 import { DentalStore } from '../services/dental-store.service';
 import { ClinicDatabase } from '../services/clinic-database.service';
 import { WISDOM_TEETH, isBlankTooth, newChart, readChart } from '../odontogram/engine/chart';
@@ -18,16 +19,25 @@ export class Documents {
   readonly defaults = signal<Partial<Record<DocKind, string>>>({});
   readonly all = computed(() => [...PRESETS, ...this.custom()]);
 
-  constructor() { void this.load(); }
+  /** Server mode: the settings arrive with the clinic, after this service exists, so it re-reads whenever they change. */
+  constructor() { if (this.store.server) effect(() => { void this.load(); }); else void this.load(); }
 
   private async load(): Promise<void> {
-    const list = await this.db.loadSetting<unknown[]>('docTemplates').catch(() => undefined);
+    const loc = this.store.locations()[0];
+    const list = this.store.server ? loc?.docTemplates : await this.db.loadSetting<unknown[]>('docTemplates').catch(() => undefined);
     this.custom.set((Array.isArray(list) ? list : []).map(normalizeTemplate).filter((t): t is DocTemplate => !!t));
-    const d = await this.db.loadSetting<Record<string, string>>('docDefaults').catch(() => undefined);
+    const d = this.store.server ? loc?.docDefaults : await this.db.loadSetting<Record<string, string>>('docDefaults').catch(() => undefined);
     const defaults = Object.fromEntries(Object.entries(d ?? {}).filter(([k]) => DOC_KINDS.includes(k as DocKind)));
     this.defaults.set(defaults);
     // Drop retired document kinds from saved clinic preferences as well as from the UI.
-    if (d && Object.keys(defaults).length !== Object.keys(d).length) await this.db.saveSetting('docDefaults', defaults);
+    if (d && Object.keys(defaults).length !== Object.keys(d).length) await this.put('docDefaults', defaults);
+  }
+
+  /** Server mode keeps these with the clinic settings (a refused save throws, so the screen can say so); otherwise in this browser. */
+  private async put(key: 'docTemplates' | 'docDefaults', value: unknown): Promise<void> {
+    if (!this.store.server) { await this.db.saveSetting(key, value); return; }
+    const locations = this.store.locations();
+    if (locations[0]) await this.store.saveLocations([{ ...locations[0], [key]: value } as ClinicLocation, ...locations.slice(1)]);
   }
 
   /** The template a document of this kind prints with; Minimal when none was chosen or the chosen one was deleted. */
@@ -53,13 +63,13 @@ export class Documents {
     const kept = this.custom().filter((x) => x.id !== t.id);
     const next = [...kept, { ...t, builtin: undefined }];
     this.custom.set(next);
-    await this.db.saveSetting('docTemplates', next);
+    await this.put('docTemplates', next);
   }
 
   async remove(id: string): Promise<void> {
     const next = this.custom().filter((x) => x.id !== id);
     this.custom.set(next);
-    await this.db.saveSetting('docTemplates', next);
+    await this.put('docTemplates', next);
     if (Object.values(this.defaults()).includes(id)) await this.setDefaults(Object.fromEntries(Object.entries(this.defaults()).filter(([, v]) => v !== id)));
   }
 
@@ -67,7 +77,7 @@ export class Documents {
 
   private async setDefaults(d: Partial<Record<DocKind, string>>): Promise<void> {
     this.defaults.set(d);
-    await this.db.saveSetting('docDefaults', d);
+    await this.put('docDefaults', d);
   }
 
   /** The chart picture for a document, or nothing when this template does not carry it or the patient has no readable chart. */
