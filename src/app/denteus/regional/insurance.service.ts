@@ -20,7 +20,7 @@ export class InsuranceCatalog {
   /** Loads what the country has (an empty reference list elsewhere) and the clinic's own providers. Safe to call again. */
   async ensure(): Promise<void> {
     if (!this.browser) return;
-    const stored = await this.db.loadSetting<unknown>('insuranceProviders').catch(() => undefined);
+    const stored = this.store.server ? this.store.locations()[0]?.customProviders : await this.db.loadSetting<unknown>('insuranceProviders').catch(() => undefined);
     this.custom.set(Array.isArray(stored) ? parseCatalog({ entries: stored }).map((p) => ({ ...p, custom: true })) : []);
     const code = this.store.locations()[0]?.countryCode?.toUpperCase();
     const file = code === 'MA' ? 'MA' : null; // shortcut: Morocco is the only catalogue in this release; add codes here as other countries are written
@@ -38,8 +38,13 @@ export class InsuranceCatalog {
     if (problem) return problem;
     const p: InsuranceProvider = { id: crypto.randomUUID(), name: name.trim().slice(0, 120), kind: 'other', custom: true };
     const next = [...this.custom(), p];
+    const stored = next.map(({ custom: _c, ...x }) => x);
+    if (this.store.server) {
+      const loc = this.store.locations()[0];
+      if (!loc) return 'denied';
+      try { await this.store.saveLocations([{ ...loc, customProviders: stored }, ...this.store.locations().slice(1)]); } catch { return 'denied'; } // the server wants settings.edit
+    } else await this.db.saveSetting('insuranceProviders', stored);
     this.custom.set(next);
-    await this.db.saveSetting('insuranceProviders', next.map(({ custom: _c, ...x }) => x));
     return p;
   }
 }

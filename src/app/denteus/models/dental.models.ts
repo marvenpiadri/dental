@@ -31,6 +31,8 @@ export interface ClinicLocation {
   payerTypes?: PayerType[];
   /** Named insurers, mutuals and employers the clinic deals with. */
   payers?: Payer[];
+  /** Insurers this clinic added to the reference list (kept with the clinic settings). */
+  customProviders?: { id: string; name: string; kind: string; short?: string; aliases?: string[] }[];
   /** Printed on invoices: the registered business name, tax number (ICE in Morocco), bank details and a footer note. */
   legalName?: string;
   taxId?: string;
