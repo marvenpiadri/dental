@@ -230,3 +230,10 @@ At the end, report:
 8. Exact blockers.
 
 Keep the report factual. Continue executing unblocked work instead of stopping to produce a plan.
+
+## Status — 2 Dec 2026
+
+Done and merged to `main` (both repositories): S6, S7, S8 (no IndexedDB, no local mode, no TiDB Worker prototype; the only browser storage left is two display preferences), #92 implants (odontogram, periodontogram; the backend stores the exact implant tooth the app writes, tested on real PostgreSQL), footer, homepage and About.
+
+Pending / blocked on Cloudflare access and a deployment: deploy the API Worker and apply the migrations (incl. 0016), set `PUBLIC_API_URL` and the other secrets on both Workers, S1 live sign-in checks, #80 Neon backup drill, #79 benchmark (needs the deployed service), the public clinic page backed by the live API, and a first end-to-end browser pass against the real backend.
+Postponed by decision: self-service clinic profile editing and uploads.
