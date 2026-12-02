@@ -1,5 +1,5 @@
 /* same dialog chrome and form controls as the generic event editor */
-@import '../../../calendar/components/event-editor/event-editor.component.css';
+@import './editor-base.css';
 
 .dialog.wide {
   width: min(560px, 100%);
