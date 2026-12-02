@@ -1,4 +1,4 @@
-import type { Env } from './worker/env';
+import type { Env } from './env.server';
 import { PublicLookup, parseClinic } from './app/denteus/rules/public-record';
 
 /** Public clinic pages come from the backend's public API (no sign-in, no private fields). A backend that does not answer throws: the caller returns 503 so a page is never cached or de-indexed as a 404 by mistake. */

@@ -5,7 +5,7 @@ import { PAYMENT_METHODS, PaymentMethod } from '../models/dental.models';
 import { DentalStore } from '../services/dental-store.service';
 import { PracticeStore } from '../practice/practice-store.service';
 import { ReportsApi } from '../../core/api/reports-api.service';
-import { Overdue, Owed, Period, Report, expensesByCategory, expensesIn, overdueInvoices, periodRange, receivables } from './report-rules';
+import { Overdue, Owed, Period, Report, expensesByCategory, expensesIn, periodRange } from './report-rules';
 
 const PERIOD_KEY: Record<Period, Key> = { today: 'reports.today', month: 'reports.month', '30d': 'reports.30d', year: 'reports.year' };
 const METHOD_KEY: Record<PaymentMethod, Key> = { cash: 'pay.cash', card: 'pay.card', transfer: 'pay.transfer', cheque: 'pay.cheque', other: 'pay.other' };
