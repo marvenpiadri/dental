@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 import { AllergyDef } from '../models/dental.models';
-import { DentalStore } from '../services/dental-store.service';
 import { displayName, norm } from './med-library';
 import { RxLibrary } from './rx-library.service';
 
-/** Setup > Allergies: the clinic's allergy master list. Hide, delete when unused, merge duplicates. */
+/** Setup > Allergies: the clinic's allergy master list. Hide entries; the server keeps the records that point at them. */
 @Component({
   selector: 'den-allergy-library',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,7 +44,6 @@ import { RxLibrary } from './rx-library.service';
               <span role="cell" class="acts">
                 @if (lib.canEdit) {
                   <button type="button" class="btn" (click)="editExisting(r.a)">{{ t('lib.edit') }}</button>
-                  @if (!server) { <button type="button" class="btn" (click)="startMerge(r.a)">{{ t('lib.alg.merge') }}</button> }
                   <button type="button" class="btn" [disabled]="r.patients + r.templates > 0" [title]="r.patients + r.templates > 0 ? t('lib.blocked') : ''" (click)="remove(r.a)">{{ t('lib.delete') }}</button>
                 }
               </span>
@@ -54,21 +52,6 @@ import { RxLibrary } from './rx-library.service';
           @if (!rows().length) { <p class="hint pad">{{ t('lib.empty') }}</p> }
         </div>
 
-        @if (merge(); as m) {
-          <section class="detail" role="alertdialog" aria-labelledby="mg-title">
-            <h3 id="mg-title">{{ t('lib.alg.merge') }} “{{ m.from.name }}”</h3>
-            <label class="field"><span class="label">{{ t('lib.alg.mergeInto') }}</span>
-              <select class="input" (change)="mergeTo.set($any($event.target).value)">
-                <option value="" [selected]="!mergeTo()">—</option>
-                @for (o of mergeTargets(); track o.id) { <option [value]="o.id" [selected]="mergeTo() === o.id">{{ o.name }}</option> }
-              </select></label>
-            @if (target(); as to) {
-              <p class="warn">{{ t('lib.alg.mergeWarn', { from: m.from.name, to: to.name }) }}</p>
-              <div class="row"><button type="button" class="btn btn--primary" (click)="confirmMerge()">{{ t('lib.alg.mergeGo', { n: m.count }) }}</button><button type="button" class="btn" (click)="merge.set(null)">{{ t('lib.cancel') }}</button></div>
-            } @else { <div class="row"><button type="button" class="btn" (click)="merge.set(null)">{{ t('lib.cancel') }}</button></div> }
-          </section>
-        }
-        @if (note()) { <p class="hint" role="status">{{ note() }}</p> }
       </div>
     </section>
   `,
@@ -86,18 +69,12 @@ import { RxLibrary } from './rx-library.service';
 })
 export class AllergyLibraryComponent {
   protected readonly lib = inject(RxLibrary);
-  private readonly store = inject(DentalStore);
-  /** Merging needs every patient record, so it is offered only without the server. */
-  protected readonly server = this.store.server;
   private readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   protected readonly query = signal('');
   protected readonly showHidden = signal(false);
   protected readonly edit = signal<AllergyDef | null>(null);
   protected readonly error = signal<'name' | 'duplicate' | null>(null);
-  protected readonly merge = signal<{ from: AllergyDef; count: number } | null>(null);
-  protected readonly mergeTo = signal('');
-  protected readonly note = signal('');
 
   protected readonly meds = computed(() => this.lib.medications().filter((m) => !m.hidden).map((m) => ({ id: m.id, label: displayName(this.lib.medications(), m) })).sort((a, b) => a.label.localeCompare(b.label)));
   protected readonly rows = computed(() => {
@@ -109,8 +86,6 @@ export class AllergyLibraryComponent {
       return { a, med: m ? displayName(all, m) : '', patients: d.patients.length, templates: d.templates.length };
     });
   });
-  protected readonly mergeTargets = computed(() => this.lib.allergies().filter((a) => a.id !== this.merge()?.from.id).sort((a, b) => a.name.localeCompare(b.name)));
-  protected readonly target = computed(() => this.lib.allergies().find((a) => a.id === this.mergeTo()));
 
   protected add(): void { this.error.set(null); this.edit.set({ id: crypto.randomUUID(), name: '' }); }
   protected editExisting(a: AllergyDef): void { this.error.set(null); this.edit.set({ ...a }); }
@@ -123,12 +98,4 @@ export class AllergyLibraryComponent {
     if (!problem) this.edit.set(null);
   }
   protected async remove(a: AllergyDef): Promise<void> { if (confirm(this.t('lib.confirmDelete', { name: a.name }))) await this.lib.deleteAllergy(a.id); }
-  protected startMerge(a: AllergyDef): void { this.mergeTo.set(''); this.note.set(''); this.merge.set({ from: a, count: this.lib.allergyDeps(a.id).patients.length }); }
-  protected async confirmMerge(): Promise<void> {
-    const m = this.merge();
-    if (!m || !this.mergeTo()) return;
-    const moved = await this.lib.mergeAllergy(m.from.id, this.mergeTo());
-    this.merge.set(null);
-    this.note.set(this.t('lib.alg.merged', { n: moved }));
-  }
 }

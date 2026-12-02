@@ -62,15 +62,15 @@ export class PatientFormComponent {
       untracked(() => this.values.update((v) => (v.country || v.city ? v : { ...v, country: clinic.countryCode ?? '', city: clinic.city ?? '' })));
     });
     // Fill the form once the record has loaded; never again, so the user's typing isn't overwritten.
-    // Server mode: the medical history comes from its own call, so wait for it; saving a form filled before it arrived would erase it.
+    // The medical history comes from its own call, so wait for it; saving a form filled before it arrived would erase it.
     effect(() => {
       const id = this.id();
-      if (!id || !this.store.server || !this.store.loaded()) return;
+      if (!id || !this.store.loaded()) return;
       untracked(() => void this.store.ensurePatient(id).then(() => this.store.loadMedical(id)).then(() => this.medicalReady.set(true)).catch((e) => this.store.persistenceError.set(apiMessage(e))));
     });
     effect(() => {
       const patient = this.existing();
-      if (!patient || this.loadedFor === patient.id || (this.store.server && !this.medicalReady())) return;
+      if (!patient || this.loadedFor === patient.id || !this.medicalReady()) return;
       untracked(() => {
         this.loadedFor = patient.id;
         this.values.set({
@@ -125,7 +125,6 @@ export class PatientFormComponent {
     try {
       const input = this.toInput();
       const saved = await (this.id() ? this.store.updatePatient(this.id()!, input) : this.store.addPatient(input));
-      await this.store.flushPersistence();
       if (saved) await this.router.navigate(['/patients', saved.id]);
     } catch {
       this.saveFailed.set(true);

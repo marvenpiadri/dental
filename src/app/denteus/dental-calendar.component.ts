@@ -133,11 +133,11 @@ export class DentalCalendarComponent implements OnInit {
 
     // Server mode: ask only for the dates on screen (and the waiting list once), again whenever the view or the day changes.
     effect(() => {
-      if (!this.dental.server || !this.dental.loaded()) return;
+      if (!this.dental.loaded()) return;
       const { from, to } = visibleRange(this.cal.view(), this.cal.focusDate(), this.cal.weekStartsOn());
       untracked(() => void this.dental.loadAppointments(from, to).catch(() => this.cal.notify(this.t('er.loadFailed'))));
     });
-    effect(() => { if (this.dental.server && this.dental.loaded()) untracked(() => void this.dental.loadWaiting().catch(() => undefined)); });
+    effect(() => { if (this.dental.loaded()) untracked(() => void this.dental.loadWaiting().catch(() => undefined)); });
 
     effect(() => {
       if (this.groupBy() === 'chair') {

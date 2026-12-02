@@ -34,6 +34,10 @@ export interface ClinicLocation {
   /** Insurers this clinic added to the reference list (kept with the clinic settings). */
   /** Saved document templates and which one each kind of document prints with (kept with the clinic settings in server mode). */
   docTemplates?: unknown[];
+  /** Workspace settings kept with the clinic: preferences (normalized on read), custom WhatsApp wording, pages hidden from the menu. */
+  prefs?: unknown;
+  waTemplates?: Record<string, string>;
+  hiddenPages?: string[];
   docDefaults?: Record<string, string>;
   customProviders?: { id: string; name: string; kind: string; short?: string; aliases?: string[] }[];
   /** Printed on invoices: the registered business name, tax number (ICE in Morocco), bank details and a footer note. */

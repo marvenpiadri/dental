@@ -5,12 +5,10 @@ import { ClinicPrefs, DEFAULT_PREFS, normalizePrefs } from '../setup/prefs-rules
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { addMinutes, formatTime, newId } from '../../calendar/utils/date.utils';
-import { ClinicData } from './backup';
 import { parseHours } from '../rules/opening-hours';
 import { I18n } from '../../core/i18n/i18n.service';
 import { STATUS_LABEL } from '../utils/domain-keys';
 import { AuthService } from '../../core/auth/auth.service';
-import { ClinicDatabase } from './clinic-database.service';
 import { ApiSession } from '../../core/api/api-session.service';
 import { PatientApi, PatientQuery, PatientPage } from '../../core/api/patient-api.service';
 import { ClinicApi } from '../../core/api/clinic-api.service';
@@ -91,6 +89,9 @@ const fail = (code: 'conflict' | 'invalid' | 'forbidden' | 'not-found', message:
 /** A patient's structured allergy and medication records, plus which pieces of the old free text have been confirmed as records. */
 export interface MedicalRecords { allergies: PatientAllergy[]; medications: PatientMedication[]; legacyMatched?: string[] }
 
+const VIEW3D_KEY = 'dontalist.view3d';
+const readView3d = (): boolean => { try { return localStorage.getItem(VIEW3D_KEY) !== 'false'; } catch { return true; } };
+
 /**
  * Holds the clinic's data and applies every change to it.
  *
@@ -124,15 +125,14 @@ export class DentalStore {
   readonly dentistMap = computed(() => new Map(this.dentists().map((d) => [d.id, d])));
   readonly chairMap = computed(() => new Map(this.chairs().map((c) => [c.id, c])));
 
-  /** True once the clinic records have been read from the browser database. Pages show a skeleton until then. */
+  /** True once the clinic records have been read from the server. Pages show a skeleton until then. */
   readonly loaded = signal(false);
-  /** True when the browser database could not be opened (private mode, blocked storage). Pages explain it instead of staying empty. */
+  /** True when the clinic could not be read from the server. Pages explain it instead of staying empty. */
   readonly loadFailed = signal(false);
 
   private ready = false;
   private initialization: Promise<void> | null = null;
   private persistQueue: Promise<void> = Promise.resolve();
-  private readonly database = inject(ClinicDatabase);
   private readonly auth = inject(AuthService);
   private readonly api = inject(ApiSession);
   private readonly patientApi = inject(PatientApi);
@@ -154,8 +154,6 @@ export class DentalStore {
     this.queues.set(patientId, run);
     return run;
   }
-  /** True when patients live on the server: the `patients` signal is then only a cache of the pages the screens asked for, never saved to this browser. */
-  readonly server = this.api.enabled;
   private readonly i18n = inject(I18n);
   private readonly t = this.i18n.t;
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -166,31 +164,21 @@ export class DentalStore {
 
   constructor() {
     effect(() => this.i18n.currency.set(this.currency()));
-    // Server mode: the clinic loads when someone signs in, and everything is dropped when they sign out (another person may sign in next).
+    // The clinic loads when someone signs in, and everything is dropped when they sign out (another person may sign in next).
     effect(() => {
-      if (!this.server) return;
       if (this.api.signedIn()) untracked(() => void this.init().catch(() => undefined));
       else untracked(() => this.reset());
-    });
-    effect(() => {
-      const patients = this.patients();
-      const appointments = this.appointments();
-      if (!this.ready || this.server) return; // server mode keeps nothing in this browser
-      this.persistQueue = this.persistQueue
-        .then(() => this.database.saveSchedulingSnapshot(patients, appointments))
-        .then(() => this.persistenceError.set(null))
-        .catch(() => this.persistenceError.set('Changes could not be saved to this browser. Check available storage and try again.'));
     });
   }
 
   /**
-   * Loads clinic records from IndexedDB. A new installation starts empty rather than inventing patients or appointments.
-   * Runs once however many pages ask (a second load would overwrite unsaved state), and never on the server,
-   * which has no IndexedDB: the server renders the empty frame and the browser fills it.
+   * Loads the clinic from the API once someone is signed in. A new clinic starts empty rather than inventing patients or appointments.
+   * Runs once however many pages ask (a second load would overwrite unsaved state), and never while the page is rendered on the server:
+   * that renders the empty frame and the browser fills it.
    */
   init(): Promise<void> {
     if (!this.isBrowser) return Promise.resolve();
-    if (this.server && !this.api.signedIn()) return Promise.resolve(); // nothing to read before sign-in; the sign-in effect calls this again
+    if (!this.api.signedIn()) return Promise.resolve(); // nothing to read before sign-in; the sign-in effect calls this again
     return (this.initialization ??= this.load().catch((error) => {
       this.initialization = null; // let the next page retry
       this.loadFailed.set(true);
@@ -205,60 +193,44 @@ export class DentalStore {
     this.loaded.set(false); this.loadFailed.set(false);
   }
 
-  private async load(): Promise<void> {
-    if (this.server) return this.loadFromServer();
-    const [locations, resources] = await Promise.all([
-      this.database.loadLocations(),
-      this.database.loadResources(),
-    ]);
-    this.locations.set(locations.map((l) => (l.name === 'Dentaleus' ? { ...l, name: 'Dontalist' } : l))); // the old default name, from before the product was named
-    this.dentists.set(resources.dentists);
-    this.chairs.set(resources.chairs);
-    this.catalog.set((await this.database.loadSetting<CatalogEntry[]>('catalog')) ?? defaultCatalog());
-
-    this.hiddenPages.set((await this.database.loadSetting<string[]>('hiddenPages')) ?? []);
-    this.view3d.set((await this.database.loadSetting<boolean>('view3d')) ?? true);
-    this.prefs.set(normalizePrefs(await this.database.loadSetting<unknown>('prefs')));
-    this.waTemplates.set((await this.database.loadSetting<Partial<Record<Message['kind'], string>>>('waTemplates')) ?? {});
-
-    const saved = await this.database.loadSchedulingSnapshot();
-    this.patients.set(saved.patients);
-    this.appointments.set(saved.appointments);
-    this.ready = true;
-    this.loaded.set(true);
-  }
-
   /** Clinic, dentists and chairs come from the server; patients and appointments are loaded in pages and date ranges by the screens that show them. Prices, wording and page settings move in stage S7 and stay in this browser until then. */
-  private async loadFromServer(): Promise<void> {
+  private async load(): Promise<void> {
     const { location, dentists, chairs } = await this.clinicApi.load(this.api.who()!.clinicId);
     this.locations.set([location]); this.dentists.set(dentists); this.chairs.set(chairs);
     await this.loadCatalog();
-    this.hiddenPages.set((await this.database.loadSetting<string[]>('hiddenPages')) ?? []);
-    this.view3d.set((await this.database.loadSetting<boolean>('view3d')) ?? true);
-    this.prefs.set(normalizePrefs(await this.database.loadSetting<unknown>('prefs')));
-    this.waTemplates.set((await this.database.loadSetting<Partial<Record<Message['kind'], string>>>('waTemplates')) ?? {});
+    this.hiddenPages.set(location.hiddenPages ?? []);
+    this.view3d.set(readView3d());
+    this.prefs.set(normalizePrefs(location.prefs));
+    this.waTemplates.set((location.waTemplates ?? {}) as Partial<Record<Message['kind'], string>>);
     this.ready = true;
     this.loaded.set(true);
   }
 
+  /** A display choice of this person's browser (it is not clinic data), so it never goes to the server. */
   async saveView3d(on: boolean): Promise<void> {
-    await this.database.saveSetting('view3d', on);
+    try { localStorage.setItem(VIEW3D_KEY, String(on)); } catch { /* private mode: the choice lasts until the page reloads */ }
     this.view3d.set(on);
   }
 
+  /** Saves one workspace setting with the clinic settings; a refusal (no settings.edit, a conflict) is thrown and the screen keeps what it had. */
+  private async saveSetting(key: 'hiddenPages' | 'prefs' | 'waTemplates', value: unknown): Promise<void> {
+    const [first, ...rest] = this.locations();
+    if (first) await this.saveLocations([{ ...first, [key]: value } as ClinicLocation, ...rest]);
+  }
+
   async saveHiddenPages(ids: string[]): Promise<void> {
-    await this.database.saveSetting('hiddenPages', ids);
+    await this.saveSetting('hiddenPages', ids);
     this.hiddenPages.set(ids);
   }
 
   async savePrefs(patch: Partial<ClinicPrefs>): Promise<void> {
     const next = normalizePrefs({ ...this.prefs(), ...patch });
-    await this.database.saveSetting('prefs', next);
+    await this.saveSetting('prefs', next);
     this.prefs.set(next);
   }
 
   async saveWaTemplates(templates: Partial<Record<Message['kind'], string>>): Promise<void> {
-    await this.database.saveSetting('waTemplates', templates);
+    await this.saveSetting('waTemplates', templates);
     this.waTemplates.set(templates);
   }
 
@@ -276,7 +248,6 @@ export class DentalStore {
 
   /** Server mode sends the entries that changed and removes the ones dropped; a refusal is thrown to the caller after the list is read again. */
   async saveCatalog(entries: CatalogEntry[]): Promise<void> {
-    if (!this.server) { await this.database.saveSetting('catalog', entries); this.catalog.set(entries); return; }
     const had = new Map((this.catalogStored ? this.catalog() : []).map((e) => [e.id, e]));
     try {
       for (const e of entries) { const o = had.get(e.id); if (!o || o.price !== e.price || o.name !== e.name) await this.clinicApi.saveCatalogEntry(e); }
@@ -286,8 +257,7 @@ export class DentalStore {
 
   /** The clinic setup flow calls this when a site is created or changed. */
   async saveLocations(locations: ClinicLocation[]): Promise<void> {
-    if (this.server) await this.clinicApi.saveLocation(locations[0], this.locations()[0], this.auth.can('profile.edit')); // one account = one clinic
-    else await this.database.saveLocations(locations);
+    await this.clinicApi.saveLocation(locations[0], this.locations()[0], this.auth.can('profile.edit')); // one account = one clinic
     this.locations.set(locations);
   }
 
@@ -299,34 +269,10 @@ export class DentalStore {
   }
 
   async saveResources(dentists: Dentist[], chairs: Chair[]): Promise<void> {
-    if (this.server) {
-      dentists = await this.clinicApi.syncDentists(this.dentists(), dentists); // the server assigns the ids of new ones
-      chairs = await this.clinicApi.syncChairs(this.chairs(), chairs);
-    } else await this.database.saveResources(dentists, chairs);
+    dentists = await this.clinicApi.syncDentists(this.dentists(), dentists); // the server assigns the ids of new ones
+    chairs = await this.clinicApi.syncChairs(this.chairs(), chairs);
     this.dentists.set(dentists);
     this.chairs.set(chairs);
-  }
-
-  /** Everything the clinic has, as the data a backup file holds. */
-  snapshot(): ClinicData {
-    return { locations: this.locations(), dentists: this.dentists(), chairs: this.chairs(), patients: this.patients(), appointments: this.appointments(), catalog: this.catalog() };
-  }
-
-  /** Replaces everything in this browser with a restored backup. Written to IndexedDB first, so a failure leaves the screen as it was. */
-  async restore(data: ClinicData): Promise<void> {
-    await this.saveLocations(data.locations);
-    await this.saveResources(data.dentists, data.chairs);
-    await this.saveCatalog(data.catalog);
-    await this.database.saveSchedulingSnapshot(data.patients, data.appointments);
-    this.patients.set(data.patients);
-    this.appointments.set(data.appointments);
-  }
-
-  /** Wait for queued IndexedDB writes to finish. */
-  async flushPersistence(): Promise<void> {
-    await this.persistQueue;
-    const error = this.persistenceError();
-    if (error) throw new Error(error);
   }
 
   /* ------------------------------- patients ------------------------------- */
@@ -346,7 +292,7 @@ export class DentalStore {
 
   /** Server mode: makes sure one patient's core record is in the cache (a profile opened from a link). Returns false when it does not exist. */
   async ensurePatient(id: string): Promise<boolean> {
-    if (!this.server || this.patientMap().has(id)) return true;
+    if (this.patientMap().has(id)) return true;
     try { this.cache([await this.patientApi.get(id)]); return true; } catch { return false; }
   }
 
@@ -377,9 +323,7 @@ export class DentalStore {
   /** Callers validate first (patient-rules.ts); this only tidies the text and stamps the record. In server mode the server assigns the id and file number. */
   async addPatient(input: PatientInput): Promise<Patient> {
     const clean = tidy(input);
-    const patient: Patient = this.server
-      ? { ...clean, ...(await this.createOnServer(clean)), createdAt: new Date().toISOString() }
-      : { ...clean, id: newId(), number: nextPatientNumber(this.patients()), createdAt: new Date().toISOString() };
+    const patient: Patient = { ...clean, ...(await this.createOnServer(clean)), createdAt: new Date().toISOString() };
     this.patients.update((list) => [...list, patient]);
     return patient;
   }
@@ -392,29 +336,17 @@ export class DentalStore {
 
   /** Folds one patient file into another: records, appointments and attached files move to `keepId`, then `dropId` is removed. Cannot be undone. In server mode the server decides what may move and throws when it refuses. */
   async mergePatients(keepId: string, dropId: string): Promise<boolean> {
-    if (this.server) {
-      if (keepId === dropId) return false;
-      await this.patientApi.merge(dropId, keepId);
-      this.appointments.update((list) => list.map((a) => (a.patientId === dropId ? { ...a, patientId: keepId } : a)));
-      this.patients.update((list) => list.filter((p) => p.id !== dropId));
-      this.cache([await this.patientApi.get(keepId)]);
-      return true;
-    }
-    const keep = this.patientMap().get(keepId), drop = this.patientMap().get(dropId);
-    if (!keep || !drop || keepId === dropId) return false;
-    for (const d of await this.database.listDocuments(dropId)) await this.database.addDocument({ ...d, patientId: keepId });
-    const merged = mergePatientRecords(keep, drop, new Date());
+    if (keepId === dropId) return false;
+    await this.patientApi.merge(dropId, keepId);
     this.appointments.update((list) => list.map((a) => (a.patientId === dropId ? { ...a, patientId: keepId } : a)));
-    this.patients.update((list) => list.filter((p) => p.id !== dropId).map((p) => (p.id === keepId ? merged : p)));
+    this.patients.update((list) => list.filter((p) => p.id !== dropId));
+    this.cache([await this.patientApi.get(keepId)]);
     return true;
   }
 
   /** Puts a patient on, or takes them off, the waiting list. */
   setWaiting(patientId: string, waiting: boolean): void | Promise<void> {
-    if (this.server) {
-      return (waiting ? this.patientApi.setWaiting(patientId) : this.patientApi.clearWaiting(patientId)).then(() => this.applyWaiting(patientId, waiting));
-    }
-    this.applyWaiting(patientId, waiting);
+    return (waiting ? this.patientApi.setWaiting(patientId) : this.patientApi.clearWaiting(patientId)).then(() => this.applyWaiting(patientId, waiting));
   }
 
   private applyWaiting(patientId: string, waiting: boolean): void {
@@ -428,13 +360,11 @@ export class DentalStore {
   async updatePatient(id: string, input: PatientInput): Promise<Patient | null> {
     const current = this.patientMap().get(id);
     if (!current) return null;
-    if (this.server) {
-      const clean = tidy(input);
-      await this.patientApi.update(id, clean);
-      const kept = current.medical?.legacyMatched; // the form does not edit it; the server record keeps it
-      const medical = { ...(clean.medical ?? {}), ...(kept?.length ? { legacyMatched: kept } : {}) };
-      if (JSON.stringify(medical) !== JSON.stringify(current.medical ?? {})) this.medicalVersions.set(id, await this.clinicalApi.saveMedical(id, medical, this.medicalVersions.get(id) ?? 0));
-    }
+    const clean = tidy(input);
+    await this.patientApi.update(id, clean);
+    const kept = current.medical?.legacyMatched; // the form does not edit it; the server record keeps it
+    const medical = { ...(clean.medical ?? {}), ...(kept?.length ? { legacyMatched: kept } : {}) };
+    if (JSON.stringify(medical) !== JSON.stringify(current.medical ?? {})) this.medicalVersions.set(id, await this.clinicalApi.saveMedical(id, medical, this.medicalVersions.get(id) ?? 0));
     const patient: Patient = { ...tidy(input), id, number: current.number, createdAt: current.createdAt, odontogram: current.odontogram, examinations: current.examinations, chartRecoveries: current.chartRecoveries, plan: current.plan, payments: current.payments, invoices: current.invoices, letters: current.letters, prescriptions: current.prescriptions, patientAllergies: current.patientAllergies, insurances: current.insurances, patientMedications: current.patientMedications, archivedAt: current.archivedAt, messages: current.messages, whatsappConsent: current.whatsappConsent, whatsappConsentAt: current.whatsappConsentAt, visits: current.visits, proposals: current.proposals, waiting: current.waiting, photo: current.photo }; // the form doesn't edit these, so keep them
     const matched = current.medical?.legacyMatched; // the patient form does not edit this, so keep it
     if (matched?.length) patient.medical = { ...patient.medical, legacyMatched: matched };
@@ -482,8 +412,7 @@ export class DentalStore {
   /** Records (or clears, with `null`) one tooth's condition on the patient's chart. */
   /** Saves the working chart's payload on the patient. */
   setOdontogram(patientId: string, odontogram: unknown): void | Promise<void> {
-    if (this.server) return this.enqueue(patientId, () => this.saveChartNow(patientId, odontogram as Record<string, unknown>)).catch((e) => this.persistenceError.set(apiMessage(e)));
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, odontogram } : p)));
+    return this.enqueue(patientId, () => this.saveChartNow(patientId, odontogram as Record<string, unknown>)).catch((e) => this.persistenceError.set(apiMessage(e)));
   }
 
   /** Keeps the damaged original untouched in `chartRecoveries`, then saves the repaired chart as the working one. */
@@ -499,8 +428,7 @@ export class DentalStore {
   /** Edits a patient's treatment plan: `change` receives the current list and returns the new one. */
   changePlan(patientId: string, change: (plan: TreatmentItem[]) => TreatmentItem[]): void | Promise<void> {
     if (!this.auth.can('clinical.edit')) return; // the buttons are hidden too; this keeps every caller honest
-    if (this.server) return this.enqueue(patientId, () => this.syncPlan(patientId, change)).catch((e) => this.persistenceError.set(apiMessage(e)));
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, plan: change(p.plan ?? []) } : p)));
+    return this.enqueue(patientId, () => this.syncPlan(patientId, change)).catch((e) => this.persistenceError.set(apiMessage(e)));
   }
 
   /** Server mode: sends the difference between the plan on screen and the new one: items are added (the server gives them their id), edited, marked done, or removed. On a refusal the plan is re-read from the server so the screen never shows work that was not saved. */
@@ -557,13 +485,6 @@ export class DentalStore {
    */
   async recordProcedure(w: { patientId: string; items: TreatmentItem[]; before: Record<string, unknown>; after: Record<string, unknown>; date: string; name: string; baselineNote: string }): Promise<void> {
     const id = w.patientId;
-    if (!this.server) {
-      this.changePlan(id, (plan) => [...plan, ...w.items]);
-      this.setOdontogram(id, w.after);
-      if (!this.patientMap().get(id)?.examinations?.length) this.addExamination(id, { patientId: id, id: crypto.randomUUID(), date: w.date, note: w.baselineNote, chart: structuredClone(w.before) as unknown as Examination['chart'] });
-      this.addExamination(id, { patientId: id, id: crypto.randomUUID(), date: w.date, note: w.name, chart: structuredClone(w.after) as unknown as Examination['chart'] });
-      return;
-    }
     return this.enqueue(id, async () => {
       try {
         if (!this.serverChart.has(id)) await this.saveChartNow(id, w.before);
@@ -596,7 +517,6 @@ export class DentalStore {
   changeProposals(patientId: string, change: (list: PlanProposal[]) => PlanProposal[]): void | Promise<void> {
     if (!this.auth.can('clinical.edit')) return;
     const prev = this.patients().find((p) => p.id === patientId)?.proposals ?? [];
-    if (!this.server) { this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, proposals: change(prev) } : p))); return; }
     const next = change(prev), had = new Map(prev.map((q) => [q.id, q]));
     return (async () => {
       try {
@@ -622,14 +542,11 @@ export class DentalStore {
   changeLetters(patientId: string, change: (letters: Letter[]) => Letter[]): void | Promise<void> {
     if (!this.auth.can('clinical.create')) return; // the buttons are hidden too; this keeps every caller honest
     const prev = this.patients().find((p) => p.id === patientId)?.letters ?? [];
-    if (this.server) {
-      const next = change(prev), had = new Set(prev.map((l) => l.id));
-      return (async () => {
+    const next = change(prev), had = new Set(prev.map((l) => l.id));
+    return (async () => {
         try { await this.enqueue(patientId, async () => { for (const l of next) if (!had.has(l.id)) await this.recordsApi.addLetter(patientId, l); }); } catch (e) { this.persistenceError.set(apiMessage(e)); }
         await this.loadLetters(patientId).catch((e) => this.persistenceError.set(apiMessage(e)));
-      })();
-    }
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, letters: change(p.letters ?? []) } : p)));
+    })();
   }
 
   /** Server mode: the patient's current allergies and medications (removed ones stay on the server, out of the list). */
@@ -646,51 +563,43 @@ export class DentalStore {
   changeMedical(patientId: string, change: (r: MedicalRecords) => MedicalRecords): void | Promise<void> {
     if (!this.auth.can('clinical.edit')) return;
     const cur = this.patients().find((p) => p.id === patientId);
-    if (this.server) {
-      const pa = cur?.patientAllergies ?? [], pm = cur?.patientMedications ?? [];
-      const r = change({ allergies: pa, medications: pm, legacyMatched: cur?.medical?.legacyMatched ?? [] });
-      const note = (h: { history: { note?: string }[] }) => h.history.at(-1)?.note;
-      const rxIds = new Set((cur?.prescriptions ?? []).map((x) => x.id));
-      return (async () => {
-        try {
-          await this.enqueue(patientId, async () => {
-            for (const a of r.allergies) {
-              const o = pa.find((x) => x.id === a.id);
-              if (!o) { await this.libApi.addAllergy(patientId, a); continue; }
-              if (a.removedAt && !o.removedAt) { await this.libApi.removeAllergy(a.id); continue; }
-              const d: Record<string, unknown> = {};
-              if (a.reaction !== o.reaction) d['reaction'] = a.reaction ?? '';
-              if (a.reactionDate !== o.reactionDate) d['reactionDate'] = a.reactionDate ?? '';
-              if (a.active !== o.active) d['active'] = a.active;
-              if (Object.keys(d).length) await this.libApi.patchAllergy(a.id, { ...d, ...(note(a) ? { note: note(a) } : {}) });
-            }
-            for (const m of r.medications) {
-              const o = pm.find((x) => x.id === m.id);
-              if (!o) { await this.libApi.addMedication(patientId, m, rxIds.has(m.prescriptionId ?? '')); continue; }
-              if (m.removedAt && !o.removedAt) { await this.libApi.removeMedication(m.id); continue; }
-              const d: Record<string, unknown> = {};
-              if (m.notes !== o.notes) d['notes'] = m.notes ?? '';
-              if (m.start !== o.start) d['start'] = m.start ?? '';
-              if (m.stop !== o.stop) d['stop'] = m.stop ?? '';
-              if (m.active !== o.active) d['active'] = m.active;
-              if (Object.keys(d).length) await this.libApi.patchMedication(m.id, { ...d, ...(note(m) ? { note: note(m) } : {}) });
-            }
-            const matched = r.legacyMatched ?? [];
-            if (JSON.stringify(matched) !== JSON.stringify(cur?.medical?.legacyMatched ?? [])) {
-              this.medicalVersions.set(patientId, await this.clinicalApi.saveMedical(patientId, { ...cur?.medical, legacyMatched: matched }, this.medicalVersions.get(patientId) ?? 0));
-              this.patch(patientId, { medical: { ...cur?.medical, legacyMatched: matched } });
-            }
-          });
-        } catch (e) { this.persistenceError.set(apiMessage(e)); }
-        await this.loadPatientRecords(patientId).catch((e) => this.persistenceError.set(apiMessage(e)));
-      })();
-    }
-    this.patients.update((list) => list.map((p) => {
-      if (p.id !== patientId) return p;
-      const r = change({ allergies: p.patientAllergies ?? [], medications: p.patientMedications ?? [], legacyMatched: p.medical?.legacyMatched ?? [] });
-      const matched = r.legacyMatched ?? [];
-      return { ...p, patientAllergies: r.allergies, patientMedications: r.medications, ...(matched.length ? { medical: { ...p.medical, legacyMatched: matched } } : {}) };
-    }));
+    const pa = cur?.patientAllergies ?? [], pm = cur?.patientMedications ?? [];
+    const r = change({ allergies: pa, medications: pm, legacyMatched: cur?.medical?.legacyMatched ?? [] });
+    const note = (h: { history: { note?: string }[] }) => h.history.at(-1)?.note;
+    const rxIds = new Set((cur?.prescriptions ?? []).map((x) => x.id));
+    return (async () => {
+      try {
+        await this.enqueue(patientId, async () => {
+          for (const a of r.allergies) {
+            const o = pa.find((x) => x.id === a.id);
+            if (!o) { await this.libApi.addAllergy(patientId, a); continue; }
+            if (a.removedAt && !o.removedAt) { await this.libApi.removeAllergy(a.id); continue; }
+            const d: Record<string, unknown> = {};
+            if (a.reaction !== o.reaction) d['reaction'] = a.reaction ?? '';
+            if (a.reactionDate !== o.reactionDate) d['reactionDate'] = a.reactionDate ?? '';
+            if (a.active !== o.active) d['active'] = a.active;
+            if (Object.keys(d).length) await this.libApi.patchAllergy(a.id, { ...d, ...(note(a) ? { note: note(a) } : {}) });
+          }
+          for (const m of r.medications) {
+            const o = pm.find((x) => x.id === m.id);
+            if (!o) { await this.libApi.addMedication(patientId, m, rxIds.has(m.prescriptionId ?? '')); continue; }
+            if (m.removedAt && !o.removedAt) { await this.libApi.removeMedication(m.id); continue; }
+            const d: Record<string, unknown> = {};
+            if (m.notes !== o.notes) d['notes'] = m.notes ?? '';
+            if (m.start !== o.start) d['start'] = m.start ?? '';
+            if (m.stop !== o.stop) d['stop'] = m.stop ?? '';
+            if (m.active !== o.active) d['active'] = m.active;
+            if (Object.keys(d).length) await this.libApi.patchMedication(m.id, { ...d, ...(note(m) ? { note: note(m) } : {}) });
+          }
+          const matched = r.legacyMatched ?? [];
+          if (JSON.stringify(matched) !== JSON.stringify(cur?.medical?.legacyMatched ?? [])) {
+            this.medicalVersions.set(patientId, await this.clinicalApi.saveMedical(patientId, { ...cur?.medical, legacyMatched: matched }, this.medicalVersions.get(patientId) ?? 0));
+            this.patch(patientId, { medical: { ...cur?.medical, legacyMatched: matched } });
+          }
+        });
+      } catch (e) { this.persistenceError.set(apiMessage(e)); }
+      await this.loadPatientRecords(patientId).catch((e) => this.persistenceError.set(apiMessage(e)));
+    })();
   }
 
   /** Server mode: who covers the patient. */
@@ -706,7 +615,6 @@ export class DentalStore {
   changeInsurance(patientId: string, change: (list: PatientInsurance[]) => PatientInsurance[]): void | Promise<void> {
     if (!this.auth.can('patients.edit')) return;
     const prev = this.patients().find((p) => p.id === patientId)?.insurances ?? [];
-    if (!this.server) { this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, insurances: change(prev) } : p))); return; }
     const next = change(prev), had = new Map(prev.map((i) => [i.id, i]));
     return (async () => {
       try {
@@ -733,7 +641,6 @@ export class DentalStore {
    */
   changePrescriptions(patientId: string, change: (list: Prescription[]) => Prescription[]): void | Promise<string | undefined> {
     if (!this.auth.can('clinical.edit')) return;
-    if (!this.server) { this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, prescriptions: change(p.prescriptions ?? []) } : p))); return; }
     const prev = this.patients().find((p) => p.id === patientId)?.prescriptions ?? [], next = change(prev), before = new Map(prev.map((p) => [p.id, p]));
     return (async () => {
       let issued: string | undefined;
@@ -769,28 +676,22 @@ export class DentalStore {
 
   /** Records that a WhatsApp message was prepared for the patient; for a visit reminder it also marks the visit as reminded. */
   logMessage(patientId: string, kind: Message['kind'], text: string, appointmentId?: string): void {
-    if (this.server) {
-      if (appointmentId) this.markReminded(appointmentId);
-      void this.enqueue(patientId, () => this.recordsApi.addMessage(patientId, kind, text, appointmentId))
-        .catch((e) => this.persistenceError.set(apiMessage(e))).then(() => this.loadMessages(patientId)).catch((e) => this.persistenceError.set(apiMessage(e)));
-      return;
-    }
-    const msg: Message = { id: crypto.randomUUID(), at: new Date().toISOString(), kind, text, status: 'prepared', ...(appointmentId ? { appointmentId } : {}) };
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, messages: [...(p.messages ?? []), msg] } : p)));
     if (appointmentId) this.markReminded(appointmentId);
+    void this.enqueue(patientId, () => this.recordsApi.addMessage(patientId, kind, text, appointmentId))
+      .catch((e) => this.persistenceError.set(apiMessage(e))).then(() => this.loadMessages(patientId)).catch((e) => this.persistenceError.set(apiMessage(e)));
   }
 
   /** Archiving hides a patient without deleting anything; restoring brings them back. */
   async setArchived(patientId: string, on: boolean): Promise<void> {
     if (!this.auth.can('patients.manage')) return; // the buttons are hidden too; this keeps every caller honest
-    if (this.server) await this.patientApi.archive(patientId, on);
+    await this.patientApi.archive(patientId, on);
     this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, archivedAt: on ? new Date().toISOString() : undefined } : p)));
   }
 
   setWhatsappConsent(patientId: string, value: 'granted' | 'declined' | undefined): void {
     if (!this.auth.can('patients.edit')) return; // the buttons are hidden too; this keeps every caller honest
     const at = value ? new Date().toISOString() : undefined;
-    if (this.server) void this.enqueue(patientId, () => this.patientApi.setConsent(patientId, value)).catch((e) => { this.persistenceError.set(apiMessage(e)); void this.loadPatientFile(patientId); });
+    void this.enqueue(patientId, () => this.patientApi.setConsent(patientId, value)).catch((e) => { this.persistenceError.set(apiMessage(e)); void this.loadPatientFile(patientId); });
     this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, whatsappConsent: value, whatsappConsentAt: at } : p)));
   }
 
@@ -798,8 +699,7 @@ export class DentalStore {
   addExamination(patientId: string, exam: Examination): void {
     if (!this.auth.can('clinical.create')) return; // the buttons are hidden too; this keeps every caller honest
     if (exam.patientId !== patientId) return;
-    if (this.server) { void this.enqueue(patientId, () => this.addExaminationNow(patientId, exam.date, exam.note ?? '', exam.examiner)).catch((e) => this.persistenceError.set(apiMessage(e))); return; }
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, examinations: [...(p.examinations ?? []), exam] } : p)));
+    void this.enqueue(patientId, () => this.addExaminationNow(patientId, exam.date, exam.note ?? '', exam.examiner)).catch((e) => this.persistenceError.set(apiMessage(e)));
   }
 
   /** Same shape as `changePlan`, for the patient's visit notes. */
@@ -824,35 +724,29 @@ export class DentalStore {
   changePayments(patientId: string, change: (payments: Payment[]) => Payment[]): void | Promise<void> {
     if (!this.auth.can('billing.create')) return; // the buttons are hidden too; this keeps every caller honest
     const prev = this.patients().find((p) => p.id === patientId)?.payments ?? [];
-    if (this.server) {
-      const next = change(prev), had = new Map(prev.map((p) => [p.id, p]));
-      return this.syncBilling(patientId, async () => {
-        for (const p of next) {
-          const old = had.get(p.id);
-          if (!old) await this.billingApi.pay(patientId, p);
-          else if (p.voidedAt && !old.voidedAt) await this.billingApi.void(p.id, p.voidReason ?? '');
-        }
-      });
-    }
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, payments: change(p.payments ?? []) } : p)));
+    const next = change(prev), had = new Map(prev.map((p) => [p.id, p]));
+    return this.syncBilling(patientId, async () => {
+      for (const p of next) {
+        const old = had.get(p.id);
+        if (!old) await this.billingApi.pay(patientId, p);
+        else if (p.voidedAt && !old.voidedAt) await this.billingApi.void(p.id, p.voidReason ?? '');
+      }
+    });
   }
 
   /** Same shape as `changePlan`, for the patient's invoices. Callers only ever append (issue), add a credit note (cancel) or add a refund to one. */
   changeInvoices(patientId: string, change: (invoices: Invoice[]) => Invoice[]): void | Promise<void> {
     if (!this.auth.can('billing.create')) return; // the buttons are hidden too; this keeps every caller honest
     const prev = this.patients().find((p) => p.id === patientId)?.invoices ?? [];
-    if (this.server) {
-      const next = change(prev), had = new Map(prev.map((i) => [i.id, i]));
-      return this.syncBilling(patientId, async () => {
-        for (const i of next) {
-          const old = had.get(i.id);
-          if (!old && i.kind === 'invoice') await this.billingApi.issue(patientId, i);
-          else if (!old && i.cancelsId) await this.billingApi.cancel(i.cancelsId, next.find((x) => x.id === i.cancelsId)?.cancelReason ?? '');
-          else if (old) for (const r of i.refunds ?? []) if (!old.refunds?.some((x) => x.id === r.id)) await this.billingApi.refund(i.id, r);
-        }
-      });
-    }
-    this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, invoices: change(p.invoices ?? []) } : p)));
+    const next = change(prev), had = new Map(prev.map((i) => [i.id, i]));
+    return this.syncBilling(patientId, async () => {
+      for (const i of next) {
+        const old = had.get(i.id);
+        if (!old && i.kind === 'invoice') await this.billingApi.issue(patientId, i);
+        else if (!old && i.cancelsId) await this.billingApi.cancel(i.cancelsId, next.find((x) => x.id === i.cancelsId)?.cancelReason ?? '');
+        else if (old) for (const r of i.refunds ?? []) if (!old.refunds?.some((x) => x.id === r.id)) await this.billingApi.refund(i.id, r);
+      }
+    });
   }
 
   /* ----------------------------- appointments ----------------------------- */
@@ -901,12 +795,10 @@ export class DentalStore {
     const now = new Date();
     const status: AppointmentStatus = draft.status === 'confirmed' ? 'confirmed' : 'scheduled';
     let id = newId();
-    if (this.server) {
-      try { id = await this.appointmentApi.create({ patientId: draft.patientId, dentistId: draft.dentistId, chairId: draft.chairId, type: draft.type, status, start: candidate.start, end: candidate.end, reason: draft.reason.trim() || undefined, note: draft.note.trim() || undefined }); } catch (e) { return this.refused(e); }
-    }
+    try { id = await this.appointmentApi.create({ patientId: draft.patientId, dentistId: draft.dentistId, chairId: draft.chairId, type: draft.type, status, start: candidate.start, end: candidate.end, reason: draft.reason.trim() || undefined, note: draft.note.trim() || undefined }); } catch (e) { return this.refused(e); }
     const appointment: Appointment = {
       id,
-      ...(this.server ? { version: 1 } : {}),
+      version: 1,
       patientId: draft.patientId,
       dentistId: draft.dentistId,
       chairId: draft.chairId,
@@ -934,9 +826,7 @@ export class DentalStore {
     // once the visit is under way or over, only the free-text fields may change
     if (!isMovable(current.status)) {
       let version = current.version;
-      if (this.server) {
-        try { version = await this.appointmentApi.edit(id, current.version ?? 0, { reason: draft.reason.trim(), note: draft.note.trim() }); } catch (e) { return this.refused(e); }
-      }
+      try { version = await this.appointmentApi.edit(id, current.version ?? 0, { reason: draft.reason.trim(), note: draft.note.trim() }); } catch (e) { return this.refused(e); }
       const next: Appointment = { ...current, reason: draft.reason.trim() || undefined, note: draft.note.trim() || undefined, ...(version === undefined ? {} : { version }) };
       this.replace(next);
       return { ok: true, value: next };
@@ -948,13 +838,11 @@ export class DentalStore {
     if (problem) return problem;
 
     let version = current.version;
-    if (this.server) {
-      try {
-        const reason = draft.reason.trim(), note = draft.note.trim();
-        if (draft.patientId !== current.patientId || draft.type !== current.type || reason !== (current.reason ?? '') || note !== (current.note ?? '')) version = await this.appointmentApi.edit(id, version ?? 0, { patientId: draft.patientId, type: draft.type, reason, note });
-        if (candidate.start.getTime() !== current.start.getTime() || candidate.end.getTime() !== current.end.getTime() || draft.dentistId !== current.dentistId || draft.chairId !== current.chairId) version = await this.appointmentApi.reschedule(id, version ?? 0, { start: candidate.start, end: candidate.end, dentistId: draft.dentistId, chairId: draft.chairId });
-      } catch (e) { return this.refused(e); }
-    }
+    try {
+      const reason = draft.reason.trim(), note = draft.note.trim();
+      if (draft.patientId !== current.patientId || draft.type !== current.type || reason !== (current.reason ?? '') || note !== (current.note ?? '')) version = await this.appointmentApi.edit(id, version ?? 0, { patientId: draft.patientId, type: draft.type, reason, note });
+      if (candidate.start.getTime() !== current.start.getTime() || candidate.end.getTime() !== current.end.getTime() || draft.dentistId !== current.dentistId || draft.chairId !== current.chairId) version = await this.appointmentApi.reschedule(id, version ?? 0, { start: candidate.start, end: candidate.end, dentistId: draft.dentistId, chairId: draft.chairId });
+    } catch (e) { return this.refused(e); }
     let next: Appointment = {
       ...current,
       ...(version === undefined ? {} : { version }),
@@ -998,9 +886,7 @@ export class DentalStore {
     if (problem) return problem;
 
     let version = current.version;
-    if (this.server) {
-      try { version = await this.appointmentApi.reschedule(id, version ?? 0, { start: change.start, end: change.end, dentistId, chairId }); } catch (e) { return this.refused(e); }
-    }
+    try { version = await this.appointmentApi.reschedule(id, version ?? 0, { start: change.start, end: change.end, dentistId, chairId }); } catch (e) { return this.refused(e); }
     const next = { ...this.withSchedule(current, change.start, change.end, dentistId, chairId), ...(version === undefined ? {} : { version }) };
     this.replace(next);
     return { ok: true, value: next };
@@ -1029,9 +915,7 @@ export class DentalStore {
       if (problem) return problem;
     }
     let version = current.version;
-    if (this.server) {
-      try { version = await this.appointmentApi.setStatus(id, to, version); } catch (e) { return this.refused(e); }
-    }
+    try { version = await this.appointmentApi.setStatus(id, to, version); } catch (e) { return this.refused(e); }
     const now = new Date();
     const next: Appointment = {
       ...current,
@@ -1083,7 +967,7 @@ export class DentalStore {
     if (timing) return fail('invalid', this.t(timing.key, { n: timing.n ?? 0 }));
     if (!this.dentistMap().has(candidate.dentistId)) return fail('invalid', this.t('er.dentist'));
     if (!this.chairMap().has(candidate.chairId)) return fail('invalid', this.t('er.chair'));
-    if (!this.server && !this.patientMap().has(candidate.patientId)) return fail('invalid', this.t('er.select')); // server mode: the cache is partial, the server checks
+    // the cache is partial, so the server checks that the patient exists
 
     const details = this.describeConflicts(candidate);
     if (details.length) return fail('conflict', details.join(' '), details);

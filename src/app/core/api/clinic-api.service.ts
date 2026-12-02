@@ -8,7 +8,7 @@ interface ClinicDto { name: string; timezone: string; currency: string | null; s
 type Dto = Record<string, unknown>;
 
 /** The keys the server keeps in the clinic settings document (the rest of the location is the clinic row). */
-const SETTINGS = ['legalName', 'taxId', 'bank', 'invoiceNote', 'paymentDays', 'address', 'phone', 'email', 'website', 'countryCode', 'city', 'postalCode', 'hours', 'payerTypes', 'payers', 'customProviders', 'docTemplates', 'docDefaults', 'logo'] as const;
+const SETTINGS = ['legalName', 'taxId', 'bank', 'invoiceNote', 'paymentDays', 'address', 'phone', 'email', 'website', 'countryCode', 'city', 'postalCode', 'hours', 'payerTypes', 'payers', 'customProviders', 'docTemplates', 'docDefaults', 'prefs', 'waTemplates', 'hiddenPages', 'logo'] as const;
 /** The profile keys the server accepts; `closures` live in their own table. */
 const PROFILE = ['state', 'displayName', 'intro', 'description', 'cover', 'gallery', 'whatsapp', 'website', 'instagram', 'facebook', 'countryCode', 'country', 'region', 'city', 'lat', 'lng', 'placeId', 'slug', 'previousSlugs', 'languages', 'services', 'specialties', 'publishedAt'] as const;
 const DEFAULT_COLOR = '#2563eb';

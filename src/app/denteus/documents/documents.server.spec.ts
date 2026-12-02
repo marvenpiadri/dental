@@ -1,6 +1,5 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ClinicDatabase } from '../services/clinic-database.service';
 import { DentalStore } from '../services/dental-store.service';
 import { Documents } from './documents.service';
 import { PRESETS } from './doc-engine';
@@ -11,7 +10,6 @@ describe('Documents in server mode', () => {
     const saved: any[] = [];
     TestBed.configureTestingModule({ providers: [
       { provide: DentalStore, useValue: { server: true, locations, saveLocations: async (l: unknown[]) => { saved.push(l); locations.set(l); } } },
-      { provide: ClinicDatabase, useValue: { loadSetting: () => { throw new Error('browser storage must not be read'); }, saveSetting: () => { throw new Error('browser storage must not be written'); } } },
     ] });
     const docs = TestBed.inject(Documents);
     TestBed.tick();

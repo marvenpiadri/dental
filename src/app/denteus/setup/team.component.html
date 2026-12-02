@@ -49,29 +49,20 @@
               <span class="grow muted">{{ m.suspendedReason }}</span>
               <button type="button" class="btn" (click)="reactivate(m)">{{ t('team.reactivate') }}</button>
             }
-            <button type="button" class="btn btn--icon" [attr.aria-label]="t('setup.remove', { name: m.name })" (click)="remove(m)"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
           </div>
         </div>
       }
     </div>
   }
-  @if (!auth.locked() || (auth.can('team.create') && assignable().length)) {
-    <form class="row" (submit)="$event.preventDefault(); add(name.value, job2.value, role2.value, pin.value); name.value = ''; job2.value = ''; pin.value = ''">
+  @if (auth.can('team.create') && assignable().length) {
+    <form class="row" (submit)="$event.preventDefault(); add(name.value, job2.value, role2.value, mail.value, pw.value, [name, job2, mail, pw])">
       <input class="input" #name [attr.aria-label]="t('team.name')" [placeholder]="t('team.name')" />
       <input class="input" #job2 [attr.aria-label]="t('team.job')" [placeholder]="t('team.job')" maxlength="60" />
       <select class="input role" #role2 [attr.aria-label]="t('team.role')">@for (r of assignable(); track r) { <option [value]="r">{{ t(roleKey[r]) }}</option> }</select>
-      <input class="input pin" #pin type="password" inputmode="numeric" maxlength="8" autocomplete="off" [attr.aria-label]="t('team.pin')" [placeholder]="t('team.pin')" />
+      <input class="input" #mail type="email" autocomplete="off" maxlength="254" required [attr.aria-label]="t('auth.email')" [placeholder]="t('auth.email')" />
+      <input class="input pin" #pw type="password" autocomplete="new-password" minlength="12" maxlength="200" required [attr.aria-label]="t('team.pin')" [placeholder]="t('team.pin')" />
       <button type="submit" class="btn"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ t('team.add') }}</button>
     </form>
   }
   @if (problem(); as p) { <p class="error-text intro" role="alert">{{ t(p) }}</p> }
 </section>
-
-@if (recent().length) {
-  <section class="card" aria-labelledby="log-title">
-    <header class="card-head"><h2 class="card-title" id="log-title"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>{{ t('team.log') }}</h2></header>
-    <ol class="log">
-      @for (e of recent(); track e.at) { <li><time [attr.datetime]="e.at">{{ e.at.slice(0, 16).replace('T', ' ') }}</time> {{ e.by }} · {{ t(eventKey[e.action]) }}: <strong>{{ e.target }}</strong>@if (e.detail) { <span class="muted"> ({{ e.detail }})</span> }</li> }
-    </ol>
-  </section>
-}

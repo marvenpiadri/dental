@@ -108,11 +108,11 @@ export class PatientProfileComponent {
   protected readonly merging = signal(false);
   protected readonly mergeFrom = signal('');
   private readonly patientApi = inject(PatientApi);
-  /** A profile opened from a link may not be in the cache yet (server mode). */
+  /** A profile opened from a link may not be in the cache yet. */
   private readonly checked = signal(false);
   private readonly fetchIfMissing = effect(() => {
     const id = this.id();
-    if (!this.store.server || !this.store.loaded()) return;
+    if (!this.store.loaded()) return;
     untracked(() => {
       void this.store.ensurePatient(id).then(() => this.checked.set(true));
       void this.store.loadPatientAppointments(id).catch(() => undefined); // the newest 50 visits; the rest stay on the server
@@ -121,17 +121,17 @@ export class PatientProfileComponent {
   });
   /** Shown when the server refuses or cannot be reached (archive, restore, merge). */
   protected readonly actionError = signal('');
-  /** Server mode: the files that look like this one, from the server (at most 10); local mode lists the cached patients. */
+  /** The files that look like this one, from the server (at most 10). */
   private readonly duplicates = signal<Patient[]>([]);
   protected async startMerge(): Promise<void> {
     this.merging.set(true);
-    if (this.store.server) this.duplicates.set(await this.patientApi.duplicates(this.id()).catch(() => []));
+    this.duplicates.set(await this.patientApi.duplicates(this.id()).catch(() => []));
   }
   protected async archive(on: boolean): Promise<void> {
     this.askArchive.set(false); this.actionError.set('');
     try { await this.store.setArchived(this.id(), on); } catch (e) { this.actionError.set(apiMessage(e)); }
   }
-  protected readonly mergeChoices = computed(() => this.store.server ? this.duplicates() : this.store.patients().filter((x) => x.id !== this.id() && !x.archivedAt).sort((a, b) => a.fullName.localeCompare(b.fullName)).slice(0, 200));
+  protected readonly mergeChoices = computed(() => this.duplicates());
   protected async merge(): Promise<void> {
     const other = this.mergeFrom();
     this.actionError.set('');
@@ -171,7 +171,7 @@ export class PatientProfileComponent {
   private readonly now = new Date();
 
   protected readonly patient = computed(() => this.store.patientMap().get(this.id()) ?? null);
-  protected readonly missing = computed(() => this.store.loaded() && !this.patient() && (!this.store.server || this.checked()));
+  protected readonly missing = computed(() => this.store.loaded() && !this.patient() && this.checked());
 
   protected readonly appointments = computed(() => this.store.appointments().filter((a) => a.patientId === this.id()));
 

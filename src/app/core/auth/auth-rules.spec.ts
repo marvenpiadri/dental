@@ -1,4 +1,4 @@
-import { ROLES, canManageRole, can, canRemove, checkPin, defaultsOf, diffFromRole, effective, keepsAnOwner, makeStaff, validPin, Permission } from './auth-rules';
+import { ROLES, canManageRole, can, defaultsOf, diffFromRole, effective, Permission } from './auth-rules';
 
 const who = (role: (typeof ROLES)[number], extra: Permission[] = [], removed: Permission[] = []) => ({ role, extra, removed });
 
@@ -54,32 +54,6 @@ describe('managing people', () => {
     expect(canManageRole(who('admin'), 'dentist')).toBe(true);
     expect(canManageRole(who('dentist'), 'reception')).toBe(false);
     expect(canManageRole(who('owner'), 'owner')).toBe(true);
-  });
-  it('keeps one active owner', async () => {
-    const o = await makeStaff('A', 'owner', '1111');
-    const d = await makeStaff('B', 'dentist', '2222');
-    expect(canRemove([o, d], o.id)).toBe(false);
-    expect(canRemove([o, d], d.id)).toBe(true);
-    expect(canRemove([o, { ...o, id: 'x' }, d], o.id)).toBe(true);
-    expect(canRemove([o, { ...o, id: 'x', suspendedAt: 'now' }], o.id)).toBe(false);
-    expect(keepsAnOwner([o, d], o.id, { role: 'admin' })).toBe(false);
-    expect(keepsAnOwner([o, d], o.id, { role: 'owner' })).toBe(true);
-  });
-});
-
-describe('pins', () => {
-  it('accepts 4 to 8 digit PINs only', () => {
-    expect(['1234', '12345678'].every(validPin)).toBe(true);
-    expect(['123', '123456789', '12a4', ''].some(validPin)).toBe(false);
-  });
-  it('checks a PIN without storing it, and refuses suspended people', async () => {
-    const s = await makeStaff(' Sara ', 'dentist', '4321', ' Orthodontist ');
-    expect(s.name).toBe('Sara');
-    expect(s.jobTitle).toBe('Orthodontist');
-    expect(JSON.stringify(s)).not.toContain('4321');
-    expect(await checkPin(s, '4321')).toBe(true);
-    expect(await checkPin(s, '1234')).toBe(false);
-    expect(await checkPin({ ...s, suspendedAt: 'now' }, '4321')).toBe(false);
   });
 });
 

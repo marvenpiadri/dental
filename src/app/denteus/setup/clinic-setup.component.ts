@@ -21,19 +21,8 @@ import { I18n } from '../../core/i18n/i18n.service';
 import { fromMin, type OpeningHours } from '../rules/opening-hours';
 import { CatalogEntry, Chair, Dentist } from '../models/dental.models';
 import { parsePrice, procedureName } from '../patients/treatment-rules';
-import { PracticeStore } from '../practice/practice-store.service';
-import { ClinicDatabase } from '../services/clinic-database.service';
-import { BackupDocument, BackupSettings, SETTING_KEYS, BackupResult, makeBackup, parseBackup } from '../services/backup';
 import { PROFILE_PAGES } from '../patients/profile-pages';
 import { DentalStore } from '../services/dental-store.service';
-import { localIsoDay } from '../utils/appointment-labels';
-
-const toDataUrl = (blob: Blob): Promise<string> => new Promise((done, fail) => {
-  const reader = new FileReader();
-  reader.onload = () => done(reader.result as string);
-  reader.onerror = () => fail(reader.error);
-  reader.readAsDataURL(blob);
-});
 
 const PALETTE = ['#2563eb', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#84cc16'];
 
@@ -51,7 +40,6 @@ const SECTIONS = [
   { id: 'documents', icon: 'fa-file-lines', key: 'set.documents', need: 'settings.view' },
   { id: 'messaging', icon: 'fa-brands fa-whatsapp', key: 'set.messaging', need: 'settings.view' },
   { id: 'workspace', icon: 'fa-sliders', key: 'set.workspace', need: 'settings.view' },
-  { id: 'backup', icon: 'fa-database', key: 'setup.backup', need: 'settings.view' },
 ] as const satisfies readonly { id: string; icon: string; key: Key; need: Permission }[];
 type SectionId = (typeof SECTIONS)[number]['id'];
 
@@ -66,7 +54,6 @@ const CATEGORIES = [
   { id: 'clinical', icon: 'fa-pills', subs: ['medications', 'allergies', 'prescribing', 'documents'] },
   { id: 'notifications', icon: 'fa-bell', subs: ['messaging'] },
   { id: 'appearance', icon: 'fa-sliders', subs: ['workspace'] },
-  { id: 'data', icon: 'fa-database', subs: ['backup'] },
 ] as const satisfies readonly { id: string; icon: string; subs: readonly SectionId[] }[];
 
 /** Who treats and where: the dentists and chairs the calendar books against. Every change saves at once. */
@@ -81,8 +68,7 @@ const CATEGORIES = [
 export class ClinicSetupComponent {
   readonly section = input<string>();
   /** Screens the signed-in role may open. */
-  /** Server mode has no backup tab: the browser holds no clinic data there, so there is nothing to export or restore. */
-  protected readonly visible = computed(() => SECTIONS.filter((x) => this.auth.can(x.need) && !(this.store.server && x.id === 'backup')));
+  protected readonly visible = computed(() => SECTIONS.filter((x) => this.auth.can(x.need)));
   /** Categories with at least one allowed screen, each with those screens. */
   protected readonly categories = computed(() => CATEGORIES.map((c) => ({ ...c, items: this.visible().filter((x) => (c.subs as readonly string[]).includes(x.id)) })).filter((c) => c.items.length));
   /** The open screen; undefined shows the index, and a link to a screen the role can't use does too. */
@@ -128,15 +114,8 @@ export class ClinicSetupComponent {
 
   protected readonly auth = inject(AuthService);
 
-  private readonly practice = inject(PracticeStore);
-  private readonly database = inject(ClinicDatabase);
   protected readonly failed = signal(false);
   protected readonly blocked = signal<string | null>(null);
-
-  /** A backup the user picked, waiting for their confirmation before it replaces the clinic. */
-  protected readonly pending = signal<Extract<BackupResult, { ok: true }> | null>(null);
-  protected readonly importProblem = signal<string | null>(null);
-  protected readonly restored = signal(false);
 
   /** Ids that appointments point to: removing them would orphan those visits. */
   private readonly used = computed(() => {
@@ -208,50 +187,6 @@ export class ClinicSetupComponent {
   protected removeChair(c: Chair): void {
     if (this.refuse(c.id, c.name)) return;
     void this.save(this.store.dentists(), this.store.chairs().filter((x) => x.id !== c.id));
-  }
-
-  protected async exportBackup(): Promise<void> {
-    const now = new Date();
-    const documents = await Promise.all((await this.database.allDocuments()).map(async ({ blob, ...doc }): Promise<BackupDocument> => ({ ...doc, data: await toDataUrl(blob) })));
-    const settings: BackupSettings = {};
-    for (const k of SETTING_KEYS) { const v = await this.database.loadSetting(k); if (v !== undefined) settings[k] = v; }
-    const data = { ...this.store.snapshot(), practice: await this.practice.snapshot(), documents, settings };
-    const url = URL.createObjectURL(new Blob([makeBackup(data, now)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `dontalist-backup-${localIsoDay(now)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    await this.database.saveSetting('lastBackup', localIsoDay(now)); // only says a file was made; the person must keep it
-  }
-
-  protected async chooseBackup(input: HTMLInputElement): Promise<void> {
-    const file = input.files?.[0];
-    input.value = ''; // picking the same file again must fire a new change
-    this.pending.set(null);
-    this.restored.set(false);
-    this.importProblem.set(null);
-    if (!file) return;
-    const result = parseBackup(await file.text());
-    if (result.ok) this.pending.set(result);
-    else this.importProblem.set(`setup.backup.error.${result.reason}`);
-  }
-
-  protected async confirmRestore(): Promise<void> {
-    const backup = this.pending();
-    if (!backup) return;
-    try {
-      await this.store.restore(backup.data);
-      // backups from before these existed leave them as they are
-      if (backup.data.practice) await this.practice.restore(backup.data.practice);
-      if (backup.data.documents) await this.database.replaceDocuments(await Promise.all(backup.data.documents.map(async ({ data, ...doc }) => ({ ...doc, blob: await (await fetch(data)).blob() }))));
-      for (const [k, v] of Object.entries(backup.data.settings ?? {})) await this.database.saveSetting(k, v);
-      this.restored.set(true);
-      this.pending.set(null);
-      if (backup.data.settings) setTimeout(() => location.reload(), 1500); // preferences, templates and staff are read at start-up
-    } catch {
-      this.importProblem.set('setup.backup.error.save');
-    }
   }
 
   private refuse(id: string, name: string): boolean {

@@ -5,7 +5,6 @@ import { API_CONFIG } from '../../core/api/api-config';
 import { apiInterceptor } from '../../core/api/api.interceptor';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiSession } from '../../core/api/api-session.service';
-import { ClinicDatabase } from './clinic-database.service';
 import { DentalStore } from './dental-store.service';
 
 const API = 'https://api.example.test/v1/patients';
@@ -21,7 +20,6 @@ describe('DentalStore patients in server mode (unit, mock HTTP)', () => {
   const tick = () => new Promise((r) => setTimeout(r));
 
   it('uses the server for patients, and asks for one page only', async () => {
-    expect(store.server).toBe(true);
     const p = store.loadPatients({ q: 'ann' });
     ctl.expectOne((r) => r.url === API && r.params.get('q') === 'ann').flush({ items: [{ id: 'a', fullName: 'Ann', phone: '06', number: 'P-0001' }], nextCursor: 'n' });
     expect((await p).nextCursor).toBe('n');
@@ -89,7 +87,6 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [
       { provide: API_CONFIG, useValue: { url: 'https://api.example.test' } }, provideHttpClient(withInterceptors([apiInterceptor])), provideHttpClientTesting(),
-      { provide: ClinicDatabase, useValue: { loadSetting: async () => null, saveSetting: async () => undefined } },
     ] });
     ctl = TestBed.inject(HttpTestingController);
     const session = TestBed.inject(ApiSession);

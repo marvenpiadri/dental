@@ -1,7 +1,6 @@
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
-import { ClinicDatabase } from '../services/clinic-database.service';
 import { DentalStore } from '../services/dental-store.service';
 import { InsuranceProvider, customProblem, parseCatalog } from './insurance';
 
@@ -9,7 +8,6 @@ import { InsuranceProvider, customProblem, parseCatalog } from './insurance';
 @Injectable({ providedIn: 'root' })
 export class InsuranceCatalog {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly db = inject(ClinicDatabase);
   private readonly store = inject(DentalStore);
   private readonly auth = inject(AuthService);
   private readonly reference = signal<InsuranceProvider[]>([]);
@@ -20,7 +18,7 @@ export class InsuranceCatalog {
   /** Loads what the country has (an empty reference list elsewhere) and the clinic's own providers. Safe to call again. */
   async ensure(): Promise<void> {
     if (!this.browser) return;
-    const stored = this.store.server ? this.store.locations()[0]?.customProviders : await this.db.loadSetting<unknown>('insuranceProviders').catch(() => undefined);
+    const stored = this.store.locations()[0]?.customProviders;
     this.custom.set(Array.isArray(stored) ? parseCatalog({ entries: stored }).map((p) => ({ ...p, custom: true })) : []);
     const code = this.store.locations()[0]?.countryCode?.toUpperCase();
     const file = code === 'MA' ? 'MA' : null; // shortcut: Morocco is the only catalogue in this release; add codes here as other countries are written
@@ -39,11 +37,9 @@ export class InsuranceCatalog {
     const p: InsuranceProvider = { id: crypto.randomUUID(), name: name.trim().slice(0, 120), kind: 'other', custom: true };
     const next = [...this.custom(), p];
     const stored = next.map(({ custom: _c, ...x }) => x);
-    if (this.store.server) {
-      const loc = this.store.locations()[0];
-      if (!loc) return 'denied';
-      try { await this.store.saveLocations([{ ...loc, customProviders: stored }, ...this.store.locations().slice(1)]); } catch { return 'denied'; } // the server wants settings.edit
-    } else await this.db.saveSetting('insuranceProviders', stored);
+    const loc = this.store.locations()[0];
+    if (!loc) return 'denied';
+    try { await this.store.saveLocations([{ ...loc, customProviders: stored }, ...this.store.locations().slice(1)]); } catch { return 'denied'; } // the server wants settings.edit
     this.custom.set(next);
     return p;
   }

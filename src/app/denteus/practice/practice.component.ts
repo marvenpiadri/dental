@@ -5,7 +5,6 @@ import { DentalStore } from '../services/dental-store.service';
 import { FilesApi } from '../../core/api/files-api.service';
 import { localIsoDay } from '../utils/appointment-labels';
 import { AuthService } from '../../core/auth/auth.service';
-import { ClinicDatabase } from '../services/clinic-database.service';
 import { fileProblem, ACCEPTED } from '../patients/document-rules';
 import { Documents } from '../documents/documents.service';
 import { ReorderGroup, orderText, reorderGroups, EXPENSE_CATEGORIES, ExpenseCategory, Equipment, nextService, serviceState, LAB_STATUSES, LabOrder, LabStatus, changeLabStatus, labNeedsNote, MOVE_KINDS, MoveKind, StockItem, expiresSoon, implantsInLot, isExpired, isLate, isLow, monthTotal, movementsFor, sortTasks, wholeNumber } from './practice-rules';
@@ -38,34 +37,18 @@ export class PracticeComponent {
   protected readonly invalid = signal(false);
   protected readonly categories = EXPENSE_CATEGORIES;
   private readonly docs = inject(Documents);
-  private readonly db = inject(ClinicDatabase);
   private readonly files = inject(FilesApi);
-  private readonly server = this.store.server;
   protected readonly accept = ACCEPTED;
   /** Files attached to open lab orders, by order id. Loaded for the open orders only (at most 30), never all documents. */
   protected readonly labFiles = signal<Record<string, { id: string; name: string; url: string }[]>>({});
   protected readonly labFileProblem = signal(false);
-  private labFileUrls: string[] = [];
   private readonly labFilesLoader = effect(() => { this.orders(); void this.loadLabFiles(); });
 
   private async loadLabFiles(): Promise<void> {
     const open = this.orders().filter((o) => o.status !== 'fitted' && o.status !== 'cancelled').slice(0, 30);
     const out: Record<string, { id: string; name: string; url: string }[]> = {};
-    for (const u of this.labFileUrls) URL.revokeObjectURL(u);
-    this.labFileUrls = [];
-    if (this.server) {
-      for (const o of open) {
-        try { const list = await this.files.labFiles(o.id); if (list.length) out[o.id] = list.map((f) => ({ id: f.id, name: f.name, url: this.files.contentUrl(f.id) })); } catch { this.labFileProblem.set(true); }
-      }
-      this.labFiles.set(out);
-      return;
-    }
-    for (const patientId of new Set(open.map((o) => o.patientId))) {
-      for (const d of await this.db.listDocuments(patientId)) {
-        if (!d.labOrderId || !open.some((o) => o.id === d.labOrderId)) continue;
-        const url = URL.createObjectURL(d.blob); this.labFileUrls.push(url);
-        (out[d.labOrderId] ??= []).push({ id: d.id, name: d.name, url });
-      }
+    for (const o of open) {
+      try { const list = await this.files.labFiles(o.id); if (list.length) out[o.id] = list.map((f) => ({ id: f.id, name: f.name, url: this.files.contentUrl(f.id) })); } catch { this.labFileProblem.set(true); }
     }
     this.labFiles.set(out);
   }
@@ -76,7 +59,7 @@ export class PracticeComponent {
     this.labFileProblem.set(false);
     if (!file) return;
     if (fileProblem(file)) { this.labFileProblem.set(true); return; }
-    try { if (this.server) await this.files.uploadLab(o.id, file); else await this.db.addDocument({ id: crypto.randomUUID(), patientId: o.patientId, name: file.name, type: file.type, size: file.size, addedAt: new Date().toISOString(), tooth: o.tooth, labOrderId: o.id, blob: file }); }
+    try { await this.files.uploadLab(o.id, file); }
     catch { this.labFileProblem.set(true); return; }
     await this.loadLabFiles();
   }

@@ -2,9 +2,7 @@ import { Injectable, WritableSignal, inject, signal } from '@angular/core';
 import { apiMessage } from '../../core/api/api.interceptor';
 import { ApiSession } from '../../core/api/api-session.service';
 import { PracticeApi } from '../../core/api/practice-api.service';
-import { ClinicDatabase } from '../services/clinic-database.service';
 import { DentalStore } from '../services/dental-store.service';
-import { PRACTICE_KEYS, PracticeData } from '../services/backup';
 import { Equipment, Expense, ImplantRecord, LabOrder, MoveKind, SterilizationCycle, StockItem, StockMovement, Task, recordMovement } from './practice-rules';
 
 /**
@@ -14,7 +12,6 @@ import { Equipment, Expense, ImplantRecord, LabOrder, MoveKind, SterilizationCyc
  */
 @Injectable({ providedIn: 'root' })
 export class PracticeStore {
-  private readonly db = inject(ClinicDatabase);
   private readonly session = inject(ApiSession);
   private readonly rest = inject(PracticeApi);
   private readonly dental = inject(DentalStore);
@@ -32,16 +29,7 @@ export class PracticeStore {
 
   init(): Promise<void> {
     this.loading ??= (async () => {
-      if (this.session.enabled) { await this.loadAll(); this.loaded.set(true); return; }
-      const read = async <T>(key: string): Promise<T[]> => (await this.db.loadSetting<T[]>(key).catch(() => undefined)) ?? [];
-      this.expenses.set(await read<Expense>('expenses'));
-      this.stock.set(await read<StockItem>('stock'));
-      this.stockMoves.set(await read<StockMovement>('stockMoves'));
-      this.lab.set(await read<LabOrder>('lab'));
-      this.tasks.set(await read<Task>('tasks'));
-      this.implants.set(await read<ImplantRecord>('implants'));
-      this.cycles.set(await read<SterilizationCycle>('steril'));
-      this.equipment.set(await read<Equipment>('equipment'));
+      await this.loadAll();
       this.loaded.set(true);
     })();
     return this.loading;
@@ -65,12 +53,10 @@ export class PracticeStore {
 
   /** Server mode: the newest movements of one item, for its history panel. */
   async loadMoves(itemId: string): Promise<void> {
-    if (!this.session.enabled) return;
     try { const m = (await this.rest.stockMoves(itemId)).reverse(); this.stockMoves.update((l) => [...l.filter((x) => x.itemId !== itemId), ...m]); } catch (e) { this.dental.persistenceError.set(apiMessage(e)); }
   }
   /** Server mode: a lab order's full status history (the list carries none). */
   async loadLabHistory(id: string): Promise<void> {
-    if (!this.session.enabled) return;
     try { const o = await this.rest.labOrder(id); this.lab.update((l) => l.map((x) => (x.id === id ? { ...x, history: o.history } : x))); } catch (e) { this.dental.persistenceError.set(apiMessage(e)); }
   }
 
@@ -94,21 +80,6 @@ export class PracticeStore {
     } }), reload: () => this.loadAll('equipment') },
   };
 
-  private readonly lists = { expenses: this.expenses, stock: this.stock, stockMoves: this.stockMoves, lab: this.lab, tasks: this.tasks, implants: this.implants, steril: this.cycles, equipment: this.equipment } as unknown as Record<(typeof PRACTICE_KEYS)[number], WritableSignal<unknown[]>>;
-
-  /** For backups: what is in the lists now (loads them first, so an early export isn't empty). */
-  async snapshot(): Promise<PracticeData> {
-    await this.init();
-    return Object.fromEntries(PRACTICE_KEYS.map((k) => [k, this.lists[k]()])) as PracticeData;
-  }
-
-  /** Replaces the lists with a backup's. Saved first, shown after, like the rest of a restore. */
-  async restore(data: PracticeData): Promise<void> {
-    await this.init();
-    for (const key of PRACTICE_KEYS) await this.db.saveSetting(key, data[key]);
-    for (const key of PRACTICE_KEYS) this.lists[key].set(data[key]);
-  }
-
   changeExpenses(change: (list: Expense[]) => Expense[]): void { this.apply(this.expenses, 'expenses', change); }
   changeStock(change: (list: StockItem[]) => StockItem[]): void { this.apply(this.stock, 'stock', change); }
   /**
@@ -118,23 +89,18 @@ export class PracticeStore {
   moveStock(itemId: string, input: { kind: MoveKind; amount: number; reason?: string; day: string; by: string }): ReturnType<typeof recordMovement> | undefined {
     const item = this.stock().find((s) => s.id === itemId);
     if (!item) return undefined;
-    const server = this.session.enabled;
     // Server mode holds no full ledger here, so the balance counts as explained (no invented opening line); the server writes the real ledger.
-    const known = server ? [{ id: '', itemId, day: input.day, kind: 'opening' as const, change: item.qty, after: item.qty, by: '' }] : this.stockMoves();
+    const known = [{ id: '', itemId, day: input.day, kind: 'opening' as const, change: item.qty, after: item.qty, by: '' }];
     const result = recordMovement(item, known, { ...input, newId: () => crypto.randomUUID() });
-    if (result.ok && server) {
+    if (result.ok) {
       this.stock.update((list) => list.map((s) => (s.id === itemId ? result.item : s)));
       this.queue(async () => { await this.rest.moveStock(itemId, input); await this.loadMoves(itemId); }, 'stock');
-    } else if (result.ok) {
-      this.apply(this.stock, 'stock', (list) => list.map((s) => (s.id === itemId ? result.item : s)));
-      this.apply(this.stockMoves, 'stockMoves', (list) => [...list, ...result.moves]);
     }
     return result;
   }
   /** A new item; any starting quantity is an `opening` movement so the ledger adds up from the first day. */
   addStockItem(item: StockItem, day: string, by: string): void {
     this.apply(this.stock, 'stock', (list) => [...list, item]);
-    if (item.qty > 0 && !this.session.enabled) this.apply(this.stockMoves, 'stockMoves', (list) => [...list, { id: crypto.randomUUID(), itemId: item.id, day, kind: 'opening', change: item.qty, after: item.qty, by } as StockMovement]);
   }
   changeLab(change: (list: LabOrder[]) => LabOrder[]): void { this.apply(this.lab, 'lab', change); }
 
@@ -146,7 +112,6 @@ export class PracticeStore {
   private apply<T>(list: WritableSignal<T[]>, key: string, change: (v: T[]) => T[]): void {
     const prev = list(), next = change(prev);
     list.set(next);
-    if (!this.session.enabled) { void this.db.saveSetting(key, next); return; }
     this.queue(async () => { await this.sync[key].run(prev as never[], next as never[]); }, key);
   }
 

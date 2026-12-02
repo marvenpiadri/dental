@@ -7,8 +7,6 @@ import { RouterLink } from '@angular/router';
 import { isSameDay } from '../../calendar/utils/date.utils';
 import { I18n } from '../../core/i18n/i18n.service';
 import { Appointment } from '../models/dental.models';
-import { ClinicDatabase } from '../services/clinic-database.service';
-import { backupStale } from '../services/backup';
 import { DentalStore } from '../services/dental-store.service';
 import { STATUS_KEY, STATUS_TONE, isActive, localIsoDay, typeKey, waitingMinutes } from '../utils/appointment-labels';
 import { initials } from '../patients/patient-rules';
@@ -36,10 +34,7 @@ export class TodayComponent {
   protected readonly typeKey = typeKey;
   protected readonly initials = initials;
   protected readonly isoDay = localIsoDay;
-  private readonly database = inject(ClinicDatabase);
-  private readonly lastBackup = signal<string | null | undefined>(undefined); // undefined: not read yet
   /** Everything lives in this browser, so say so once a week passes without a downloaded copy. */
-  protected readonly needsBackup = computed(() => { const n = this.now(), last = this.lastBackup(); return !!n && last !== undefined && this.auth.can('settings.view') && this.store.patients().length > 0 && backupStale(last, localIsoDay(n)); });
 
   /**
    * The clock starts empty on the server and is set in the browser: the server's "now" is not the
@@ -52,13 +47,12 @@ export class TodayComponent {
     // Server mode: today and the reminder window (tomorrow by default) plus the waiting list, not the whole schedule.
     effect(() => {
       const now = this.now();
-      if (!this.store.server || !this.store.loaded() || !now) return;
+      if (!this.store.loaded() || !now) return;
       const from = new Date(now.getFullYear(), now.getMonth(), now.getDate()), days = 2 + this.store.prefs().reminderDays;
       untracked(() => { void this.store.loadAppointments(from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + days)).catch(() => undefined); void this.store.loadWaiting().catch(() => undefined); });
     });
     afterNextRender(() => {
       this.now.set(new Date());
-      if (!this.store.server) void this.database.loadSetting<string>('lastBackup').then((v) => this.lastBackup.set(v ?? null));
       const timer = setInterval(() => this.now.set(new Date()), 30_000);
       destroyRef.onDestroy(() => clearInterval(timer));
     });
