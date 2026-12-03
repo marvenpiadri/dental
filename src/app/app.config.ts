@@ -20,7 +20,7 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useExisting: PageTitle },
     // Replays clicks made before the page finished hydrating, so a fast receptionist never loses one.
     provideClientHydration(withEventReplay()),
-    // Offline use: the data is local (IndexedDB), so caching the app shell is all it takes. Disabled in dev so edits show up.
+    // Caches the app shell for fast reloads (clinic data always comes from the server). Disabled in dev so edits show up.
     provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy: 'registerWhenStable:30000' }),
   ],
 };

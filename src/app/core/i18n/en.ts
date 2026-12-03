@@ -770,7 +770,7 @@ export const en = {
   'practice.trace.empty': 'No implants recorded.',
   'practice.trace.cycles.empty': 'No cycles recorded.',
   'nav.signout': 'Sign out',
-  'auth.title': 'Who is using Dontalist?',
+  'auth.title': 'Sign in to Dontalist',
   'auth.email': 'Email',
   'auth.password': 'Password',
   'auth.wrongLogin': 'Wrong email or password.',
