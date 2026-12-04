@@ -4,7 +4,7 @@ import { publicClinic } from './denteus/public/public-route';
 
 /** Every page is lazy: the first load carries the shell only. `titleKey` is translated by PageTitle. */
 export const routes: Routes = [
-  // The marketing pages live in the separate public site; the app opens straight into the day (sign-in shows first when signed out).
+  // The marketing pages live in the separate public site: the Worker sends signed-out visitors of / to it (src/server.ts); signed-in staff land on the day.
   { path: '', pathMatch: 'full', redirectTo: 'today' },
   { path: 'partnerships', redirectTo: 'today' },
   { path: 'admin', data: { titleKey: 'admin.title' }, loadComponent: () => import('./admin/admin.component').then((m) => m.AdminComponent) },

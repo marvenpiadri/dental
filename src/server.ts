@@ -50,6 +50,11 @@ export default {
     const url = new URL(req.url);
     try {
       if (url.pathname === '/api/maps-link') return await mapsLink(req, env, url);
+      // The app's front door is the public home page; only a signed-in person goes straight to the day. Skipped when the home page would be this same origin (no loop).
+      if (url.pathname === '/' && req.method === 'GET') {
+        const home = siteOrigin(env);
+        if (home !== url.origin && !(await signedIn(req, env))) return Response.redirect(`${home}/`, 302);
+      }
       const direct = await serverRoute(req, env, url);
       if (direct) return direct;
 
