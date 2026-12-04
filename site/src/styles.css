@@ -106,12 +106,6 @@ main { min-height: 60vh; }
 /* Home: the jaw reel. Normal scrolling; the four views behave like stories (tap the edges, swipe, or let it run). */
 .reel { position: relative; height: min(100svh, 900px); min-height: 640px; overflow: clip; }
 .reel .stage-jaw { inset: 0; }
-.segs { position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); top: calc(var(--bar) + 14px); display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.segs li { flex: 1; height: 3px; background: #ffffff33; border-radius: 2px; overflow: hidden; }
-.segs i { display: block; height: 100%; background: #f4f4f5; }
-.tap { position: absolute; z-index: 2; top: 0; bottom: 0; width: 13%; border: 0; background: transparent; cursor: pointer; padding: 0; }
-.tap--prev { left: 0; cursor: w-resize; } .tap--next { right: 0; cursor: e-resize; }
-.tap:focus-visible { outline-offset: -4px; }
 .reel-head { position: absolute; z-index: 2; left: var(--gutter); top: calc(var(--bar) + 48px); width: min(430px, 31vw); pointer-events: none; }
 .reel-head h2 { font-size: clamp(1.9rem, 3vw, 3rem); }
 .reel-head p { margin-top: 16px; color: #c8c8cf; font-size: 15px; }

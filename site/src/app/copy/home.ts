@@ -13,7 +13,7 @@ export const home = pair(
       h2: 'An odontogram with real teeth in it.',
       lead: 'Most dental charts are drawings. Dontalist’s is a 3D model: every tooth is its own anatomical mesh that you can rotate, select and chart, in the browser, with nothing to install.',
       demo: 'Demonstration chart, not a patient',
-      prev: 'Previous', following: 'Next', pause: 'Pause', play: 'Play', controls: 'Chart tour controls',
+      prev: 'Previous', following: 'Next', controls: 'Chart tour controls',
       steps: [
         { id: 'scan', h: 'Built from real anatomy', p: 'Each of the 32 permanent teeth has its own shape, taken from a real anatomical scan: crown, root and pulp chamber. They sit in the jaw where they sit in a mouth.' },
         { id: 'know', h: 'Every tooth has an address', p: 'Teeth are stored by FDI number, so a finding always points at one tooth. Show the chart in FDI, Universal or Palmer numbering; the record underneath never changes.' },
@@ -113,7 +113,7 @@ export const home = pair(
       h2: 'Un odontogramme avec de vraies dents.',
       lead: 'La plupart des schémas dentaires sont des dessins. Celui de Dontalist est un modèle 3D : chaque dent est un maillage anatomique que l’on tourne, sélectionne et renseigne, dans le navigateur, sans rien installer.',
       demo: 'Schéma de démonstration, pas un patient',
-      prev: 'Précédent', following: 'Suivant', pause: 'Pause', play: 'Lecture', controls: 'Commandes de la visite du schéma',
+      prev: 'Précédent', following: 'Suivant', controls: 'Commandes de la visite du schéma',
       steps: [
         { id: 'scan', h: 'Construit sur une vraie anatomie', p: 'Chacune des 32 dents permanentes a sa propre forme, issue d’un scan anatomique réel : couronne, racine et chambre pulpaire. Elles sont placées dans la mâchoire comme dans une bouche.' },
         { id: 'know', h: 'Chaque dent a son adresse', p: 'Les dents sont enregistrées par numéro FDI : une observation désigne toujours une seule dent. Affichez le schéma en numérotation FDI, universelle ou Palmer ; le dossier, lui, ne change pas.' },

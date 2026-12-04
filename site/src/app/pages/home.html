@@ -15,24 +15,18 @@
   </div>
 </section>
 
-<section class="reel dark-zone" id="engine" #reel aria-labelledby="reel-h" tabindex="-1" (keydown)="key($event)" (pointerenter)="hold(true)" (pointerleave)="hold(false)" (focusin)="focusIn($event)">
-  <ds-jaw class="stage-jaw" [step]="step()" [names]="c().reel.legend" [tooth]="c().reel.tooth" [label]="c().reel.demo" [auto]="playing()" />
-  <ol class="segs" aria-hidden="true">
-    @for (s of c().reel.steps; track s.id; let i = $index) { <li><i [style.width.%]="i < step() ? 100 : i === step() ? progress() * 100 : 0"></i></li> }
-  </ol>
+<section class="reel dark-zone" id="engine" #reel aria-labelledby="reel-h" tabindex="-1" (keydown)="key($event)">
+  <ds-jaw class="stage-jaw" [step]="step()" [names]="c().reel.legend" [tooth]="c().reel.tooth" [label]="c().reel.demo" [auto]="false" />
   <div class="reel-head">
     <h2 id="reel-h">{{ c().reel.h2 }}</h2>
     <p>{{ c().reel.lead }}</p>
   </div>
-  <button type="button" class="tap tap--prev" tabindex="-1" aria-hidden="true" (click)="go(step() - 1)"></button>
-  <button type="button" class="tap tap--next" tabindex="-1" aria-hidden="true" (click)="go(step() + 1)"></button>
   <div class="reel-ctl" role="group" [attr.aria-label]="c().reel.controls">
     <button type="button" class="chip" [attr.aria-label]="c().reel.prev" (click)="go(step() - 1)">←</button>
-    <button type="button" class="chip" [attr.aria-pressed]="!playing()" (click)="toggle()">{{ playing() ? c().reel.pause : c().reel.play }}</button>
     <button type="button" class="chip" [attr.aria-label]="c().reel.following" (click)="go(step() + 1)">→</button>
     <span class="reel-count">{{ step() + 1 }} / {{ c().reel.steps.length }}</span>
   </div>
-  <div class="reel-copy" [attr.aria-live]="playing() ? 'off' : 'polite'" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event)">
+  <div class="reel-copy" aria-live="polite" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event)">
     <h3>{{ c().reel.steps[step()].h }}</h3>
     <p>{{ c().reel.steps[step()].p }}</p>
   </div>

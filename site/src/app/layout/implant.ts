@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, effect, inject, input, signal, viewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { MatSliderModule } from '@angular/material/slider';
 import type { ImplantScene } from '../three/implant-scene';
 
 /** A single-tooth implant you can pull apart and turn. three.js and the 2 MB model load only in the browser, when it is near the screen. */
 @Component({
   selector: 'ds-implant',
+  imports: [MatSliderModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<canvas #c role="img" [attr.aria-label]="label()"></canvas>
     <ul class="parts" role="group" [attr.aria-label]="allLabel()">
@@ -12,13 +14,16 @@ import type { ImplantScene } from '../three/implant-scene';
       @for (p of parts(); track p.h; let i = $index) { <li><button type="button" [attr.aria-pressed]="sel() === i" (click)="pick(i)">{{ p.h }}</button></li> }
     </ul>
     <p class="cap" aria-live="polite">@if (sel() >= 0) { <b>{{ parts()[sel()].h }}</b> {{ parts()[sel()].p }} } @else { {{ hint() }} }</p>
-    <label class="cut"><span>{{ together() }}</span><input type="range" min="0" max="100" step="1" [value]="amount()" (input)="onAmount($event)" [attr.aria-label]="together() + ' / ' + apart()" /><span>{{ apart() }}</span></label>
+    <div class="cut"><span>{{ together() }}</span>
+      <mat-slider class="amount" min="0" max="100" step="1" [attr.aria-label]="together() + ' / ' + apart()"><input matSliderThumb [value]="amount()" (valueChange)="onAmount($event)" [attr.aria-label]="together() + ' / ' + apart()" /></mat-slider>
+      <span>{{ apart() }}</span></div>
     @if (failed()) { <p class="mfail">{{ label() }}</p> }`,
   styles: `:host { display: block; position: relative; touch-action: pan-y; cursor: grab; } canvas { width: 100%; height: 100%; display: block; } :host(:active) { cursor: grabbing; }
     .parts { position: absolute; right: var(--gutter); top: 50%; transform: translateY(-50%); list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; justify-items: end; }
     .parts button { font: 500 15px/1 var(--sans); color: #a8a8b0; background: transparent; border: 0; border-right: 2px solid transparent; padding: 10px 14px; cursor: pointer; } .parts button:hover { color: #f4f4f5; } .parts button[aria-pressed='true'] { color: #f4f4f5; border-right-color: #00e5ff; }
     .cap { position: absolute; left: var(--gutter); bottom: 72px; width: min(360px, 34vw); color: #c8c8cf; font-size: 15px; } .cap b { display: block; color: #f4f4f5; font: 330 clamp(1.6rem, 2.4vw, 2.2rem)/1.05 var(--display); letter-spacing: -.04em; margin-bottom: 8px; }
-    .cut { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font: 500 13px/1 var(--sans); color: #f4f4f5; } .cut input { width: min(300px, 40vw); accent-color: #00e5ff; } .mfail { position: absolute; inset: auto 0 0; text-align: center; opacity: .7; }`,
+    .cut { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font: 500 13px/1 var(--sans); color: #f4f4f5; } .cut .amount { width: min(300px, 40vw); --mat-slider-active-track-color: #00e5ff; --mat-slider-inactive-track-color: #3a3a44; --mat-slider-handle-color: #00e5ff; --mat-slider-hover-handle-color: #00e5ff; --mat-slider-focus-handle-color: #00e5ff; --mat-slider-ripple-color: #00e5ff; --mat-slider-hover-state-layer-color: rgba(0, 229, 255, .16); --mat-slider-focus-state-layer-color: rgba(0, 229, 255, .26);
+      --mat-slider-active-track-height: 4px; --mat-slider-inactive-track-height: 4px; --mat-slider-handle-height: 20px; --mat-slider-handle-width: 20px; --mat-slider-active-track-shape: 999px; --mat-slider-inactive-track-shape: 999px; --mat-slider-handle-shape: 50%; margin: 0; } .mfail { position: absolute; inset: auto 0 0; text-align: center; opacity: .7; }`,
 })
 export class Implant {
   readonly label = input('');
@@ -57,6 +62,6 @@ export class Implant {
   }
   /** The parts come apart once when the model first appears; after that the slider belongs to the visitor. */
   private open(): void { const t0 = performance.now(); const step = (now: number) => { if (this.touched) return; const k = Math.min(1, (now - t0) / 2600), e = k * k * (3 - 2 * k); this.amount.set(Math.round(e * 100)); this.scene?.setExplode(e); if (k < 1) requestAnimationFrame(step); }; setTimeout(() => requestAnimationFrame(step), 700); }
-  protected onAmount(e: Event): void { this.touched = true; const v = +(e.target as HTMLInputElement).value; this.amount.set(v); this.scene?.setExplode(v / 100); }
+  protected onAmount(v: number): void { if (v === this.amount()) return; this.touched = true; this.amount.set(v); this.scene?.setExplode(v / 100); }
   protected pick(i: number): void { this.sel.set(i); }
 }
