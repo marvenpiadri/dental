@@ -59,6 +59,7 @@
               "allowedHosts": [
                 "dontalist.com",
                 "www.dontalist.com",
+                "app.dontalist.com",
                 "localhost",
                 "*.workers.dev"
               ]
