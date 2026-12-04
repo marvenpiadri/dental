@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { I18n } from '../i18n/i18n.service';
 import { Key } from '../i18n/i18n.service';
@@ -55,6 +56,7 @@ export const ROLE_KEY: Record<Role, Key> = { owner: 'team.role.owner', admin: 't
 export class SignInComponent {
   protected readonly t = inject(I18n).t;
   private readonly api = inject(ApiSession);
+  private readonly router = inject(Router);
   protected readonly problem = signal('');
   protected readonly busy = signal(false);
   protected readonly mode = signal<'in' | 'up'>('in');
@@ -69,7 +71,7 @@ export class SignInComponent {
 
   protected async login(email: string, password: string): Promise<void> {
     this.busy.set(true); this.problem.set('');
-    try { await this.api.login(email, password); }
+    try { await this.api.login(email, password); if (this.router.url.startsWith('/login')) await this.router.navigateByUrl('/today'); }
     catch (e) { this.problem.set(apiMessage(e, this.t('auth.wrongLogin'))); }
     finally { this.busy.set(false); }
   }

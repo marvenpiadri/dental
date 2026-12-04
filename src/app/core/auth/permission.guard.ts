@@ -14,3 +14,11 @@ export const permissionGuard: CanActivateFn = async (route) => {
   if ((!needed || auth.can(needed)) && (!anyOf || auth.canAny(...anyOf))) return true;
   return router.parseUrl(auth.can('appointments.view') ? '/today' : auth.can('patients.view') ? '/patients' : '/reports');
 };
+
+/** /login: signed out shows the sign-in screen (it covers the app); someone already signed in goes to the day. */
+export const loginGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.init();
+  return auth.user() ? router.parseUrl('/today') : true;
+};

@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
-import { permissionGuard } from './core/auth/permission.guard';
+import { loginGuard, permissionGuard } from './core/auth/permission.guard';
 import { publicClinic } from './denteus/public/public-route';
 
 /** Every page is lazy: the first load carries the shell only. `titleKey` is translated by PageTitle. */
 export const routes: Routes = [
   // The marketing pages live in the separate public site: the Worker sends signed-out visitors of / to it (src/server.ts); signed-in staff land on the day.
   { path: '', pathMatch: 'full', redirectTo: 'today' },
-  { path: 'login', redirectTo: 'today' }, // the public site's Sign in button; signed-out visitors see the sign-in screen there
+  { path: 'login', canActivate: [loginGuard], children: [] }, // the public site's Sign in button; the sign-in screen covers the app
   { path: 'partnerships', redirectTo: 'today' },
   { path: 'admin', data: { titleKey: 'admin.title' }, loadComponent: () => import('./admin/admin.component').then((m) => m.AdminComponent) },
   {
