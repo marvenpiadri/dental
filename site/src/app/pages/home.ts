@@ -17,7 +17,7 @@ const REEL_MS = 8000;
 export class Home {
   protected readonly site = inject(SiteService);
   protected readonly c = this.site.pick(home);
-  protected readonly appUrl = APP_URL;
+  protected readonly appUrl = `${APP_URL}/login`;
   protected readonly step = signal(0);
   /** 0..1 progress of the current story card; the reel moves on by itself while it is on screen and not being touched. */
   protected readonly progress = signal(0);

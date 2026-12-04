@@ -1,4 +1,5 @@
-// Dontalist site Worker: serves Angular SSR (public site and clinic pages) and the static assets. Clinic data lives in the separate dental-api service.
+// Dontalist frontend Worker (the only one besides the API). By hostname: dontalist.com and www serve the public site's prerendered pages (built by `ng build site`, copied into the assets under /_site by `npm run build`);
+// every other host (app.dontalist.com) is the CRM (Angular SSR). Custom domains are attached in the Cloudflare dashboard. Clinic data lives in the separate dental-api service.
 // Secrets are NOT in this file. Set them with `wrangler secret put` (production) or .dev.vars (local, git-ignored):
 //   PUBLIC_API_URL          the API's address, no trailing slash (public clinic pages, sitemap, sign-in check)
 //   GOOGLE_MAPS_SERVER_KEY  optional; address lookup for pasted Maps links

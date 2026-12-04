@@ -75,6 +75,6 @@ export class About {
   private readonly site = inject(SiteService);
   protected readonly c = this.site.pick(copy);
   protected readonly lang = this.site.lang;
-  protected readonly appUrl = APP_URL;
+  protected readonly appUrl = `${APP_URL}/login`;
   constructor() { inject(Seo).set(() => this.c().seo, 'about'); }
 }

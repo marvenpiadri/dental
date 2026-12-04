@@ -4,12 +4,12 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "build": "ng build && ng build site && node tools/merge-site.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "build:worker": "ng build",
     "dev:worker": "ng build --configuration development && wrangler dev",
-    "deploy:check": "ng build && wrangler deploy --dry-run",
+    "deploy:check": "npm run build && wrangler deploy --dry-run",
     "e2e": "node e2e/smoke.mjs"
   },
   "private": true,

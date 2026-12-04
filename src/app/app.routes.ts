@@ -6,6 +6,7 @@ import { publicClinic } from './denteus/public/public-route';
 export const routes: Routes = [
   // The marketing pages live in the separate public site: the Worker sends signed-out visitors of / to it (src/server.ts); signed-in staff land on the day.
   { path: '', pathMatch: 'full', redirectTo: 'today' },
+  { path: 'login', redirectTo: 'today' }, // the public site's Sign in button; signed-out visitors see the sign-in screen there
   { path: 'partnerships', redirectTo: 'today' },
   { path: 'admin', data: { titleKey: 'admin.title' }, loadComponent: () => import('./admin/admin.component').then((m) => m.AdminComponent) },
   {

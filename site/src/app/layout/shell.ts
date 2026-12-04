@@ -24,7 +24,7 @@ export class Shell {
   protected readonly site = inject(SiteService);
   protected readonly themeService = inject(ThemeService);
   protected readonly t = this.site.pick(shell);
-  protected readonly appUrl = APP_URL;
+  protected readonly appUrl = `${APP_URL}/login`;
   protected readonly nav = NAV;
   protected readonly socials = SOCIALS;
   protected readonly menuOpen = signal(false);

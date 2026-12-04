@@ -13,6 +13,23 @@ const json = (body: unknown, status = 200): Response => new Response(JSON.string
 
 const text = (body: string, type: string, extra: HeadersInit = {}): Response => new Response(body, { headers: { 'Content-Type': `${type}; charset=utf-8`, ...extra } });
 
+/** dontalist.com and www show the public site (prerendered by `ng build site`, copied to /_site/ by `npm run build`); every other host is the CRM. */
+const isSiteHost = (host: string, env: Env): boolean => { const h = new URL(siteOrigin(env)).host; return host === h || host === `www.${h}`; };
+
+async function siteAsset(req: Request, env: Env, url: URL): Promise<Response> {
+  const get = async (path: string): Promise<Response> => {
+    const res = await env.ASSETS.fetch(new Request(new URL(`/_site${path}`, url), req));
+    const to = res.headers.get('location');
+    if (!to) return res;
+    const out = new Response(res.body, res); // the asset service redirects (trailing slash); hide the /_site prefix from visitors
+    out.headers.set('location', to.replace('/_site/', '/').replace(/\/_site$/, '/'));
+    return out;
+  };
+  const res = await get(url.pathname);
+  // Unknown page paths fall back to the site's client shell (it sends them home); a missing file stays a 404.
+  return res.status === 404 && !/\.[a-z0-9]+$/i.test(url.pathname) ? get('/index.csr') : res;
+}
+
 async function serverRoute(req: Request, env: Env, url: URL): Promise<Response | null> {
   if (req.method !== 'GET' && req.method !== 'HEAD') return null;
   if (url.pathname === '/healthz') return json({ status: 'ok' });
@@ -49,6 +66,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     try {
+      if (isSiteHost(url.hostname, env)) return await siteAsset(req, env, url);
       if (url.pathname === '/api/maps-link') return await mapsLink(req, env, url);
       // The app's front door is the public home page; only a signed-in person goes straight to the day. Skipped when the home page would be this same origin (no loop).
       if (url.pathname === '/' && req.method === 'GET') {
