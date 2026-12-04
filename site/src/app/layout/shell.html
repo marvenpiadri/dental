@@ -61,7 +61,7 @@
     <span class="foot-h">{{ t().footer.follow }}</span>
     <ul>
       @for (so of socials; track so.id) {
-        <li><a [href]="so.url" target="_blank" rel="noopener" [attr.aria-label]="so.name + ' (@dontalist), ' + t().footer.newTab"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path [attr.d]="so.d"/></svg><span>{{ so.name }}</span></a></li>
+        <li><a [href]="so.url" target="_blank" rel="noopener" [attr.aria-label]="so.name + ' (@dontalist), ' + t().footer.newTab"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path [attr.d]="so.d"/></svg></a></li>
       }
     </ul>
   </nav>
