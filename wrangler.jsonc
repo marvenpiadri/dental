@@ -11,7 +11,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "dist/calendar-app/browser",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Public-site pages must reach the Worker first so it can tell dontalist.com from app.dontalist.com; the CRM's own files are still served directly.
+    "run_worker_first": ["/", "/en", "/en/*", "/fr", "/fr/*", "/ngsw-worker.js"]
   },
   "vars": {
     "ENVIRONMENT": "production",

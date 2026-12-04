@@ -2,6 +2,7 @@ import { AngularAppEngine } from '@angular/ssr';
 import type { Env, SsrContext } from './env.server';
 import { loadPublicClinic, loadSitemap, siteOrigin } from './public-source.server';
 import { importLink, rateLimited } from './maps-link.server';
+import { isSiteHost, siteAsset } from './site-host.server';
 
 /**
  * Cloudflare Worker entry. One Worker serves the small server-only routes below and Angular SSR (the API is a separate service);
@@ -12,23 +13,6 @@ const APP_PREFIXES = ['/today', '/calendar', '/patients', '/practice', '/reports
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 const text = (body: string, type: string, extra: HeadersInit = {}): Response => new Response(body, { headers: { 'Content-Type': `${type}; charset=utf-8`, ...extra } });
-
-/** dontalist.com and www show the public site (prerendered by `ng build site`, copied to /_site/ by `npm run build`); every other host is the CRM. */
-const isSiteHost = (host: string, env: Env): boolean => { const h = new URL(siteOrigin(env)).host; return host === h || host === `www.${h}`; };
-
-async function siteAsset(req: Request, env: Env, url: URL): Promise<Response> {
-  const get = async (path: string): Promise<Response> => {
-    const res = await env.ASSETS.fetch(new Request(new URL(`/_site${path}`, url), req));
-    const to = res.headers.get('location');
-    if (!to) return res;
-    const out = new Response(res.body, res); // the asset service redirects (trailing slash); hide the /_site prefix from visitors
-    out.headers.set('location', to.replace('/_site/', '/').replace(/\/_site$/, '/'));
-    return out;
-  };
-  const res = await get(url.pathname);
-  // Unknown page paths fall back to the site's client shell (it sends them home); a missing file stays a 404.
-  return res.status === 404 && !/\.[a-z0-9]+$/i.test(url.pathname) ? get('/index.csr') : res;
-}
 
 async function serverRoute(req: Request, env: Env, url: URL): Promise<Response | null> {
   if (req.method !== 'GET' && req.method !== 'HEAD') return null;
@@ -66,7 +50,8 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     try {
-      if (isSiteHost(url.hostname, env)) return await siteAsset(req, env, url);
+      if (isSiteHost(url.hostname, env)) return await siteAsset(req, env.ASSETS, url);
+      if (url.pathname === '/ngsw-worker.js') return await env.ASSETS.fetch(req); // listed in run_worker_first (see site-host.server.ts); the CRM host gets its own file
       if (url.pathname === '/api/maps-link') return await mapsLink(req, env, url);
       // The app's front door is the public home page; only a signed-in person goes straight to the day. Skipped when the home page would be this same origin (no loop).
       if (url.pathname === '/' && req.method === 'GET') {
