@@ -1,6 +1,6 @@
 import { AngularAppEngine } from '@angular/ssr';
 import type { Env, SsrContext } from './env.server';
-import { loadPublicClinic, loadSitemap, siteOrigin } from './public-source.server';
+import { apiOrigin, loadPublicClinic, loadSitemap, siteOrigin } from './public-source.server';
 import { importLink, rateLimited } from './maps-link.server';
 import { isSiteHost, siteAsset } from './site-host.server';
 
@@ -32,7 +32,7 @@ async function serverRoute(req: Request, env: Env, url: URL): Promise<Response |
 
 /** Asks the API whether the visitor's session cookie is valid (the cookie is forwarded, never read here). */
 async function signedIn(req: Request, env: Env): Promise<boolean> {
-  const cookie = req.headers.get('cookie'), api = (env.PUBLIC_API_URL ?? '').replace(/\/+$/, '');
+  const cookie = req.headers.get('cookie'), api = apiOrigin(env);
   if (!cookie || !/^https?:\/\//.test(api)) return false;
   try { return (await fetch(`${api}/v1/auth/me`, { headers: { cookie, Accept: 'application/json' }, signal: AbortSignal.timeout(4000) })).ok; } catch { return false; }
 }
@@ -50,6 +50,8 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     try {
+      // Where the app and the public clinic pages find the API: one setting for every host, so the static file's empty default can never reach production.
+      if (url.pathname === '/config.json' && apiOrigin(env)) return json({ apiUrl: apiOrigin(env) });
       if (isSiteHost(url.hostname, env)) return await siteAsset(req, env.ASSETS, url);
       if (url.pathname === '/ngsw-worker.js') return await env.ASSETS.fetch(req); // listed in run_worker_first (see site-host.server.ts); the CRM host gets its own file
       if (url.pathname === '/api/maps-link') return await mapsLink(req, env, url);

@@ -1,7 +1,7 @@
 // Dontalist frontend Worker (the only one besides the API). By hostname: dontalist.com and www serve the public site's prerendered pages (built by `ng build site`, copied into the assets under /_site by `npm run build`);
 // every other host (app.dontalist.com) is the CRM (Angular SSR). Custom domains are attached in the Cloudflare dashboard. Clinic data lives in the separate dental-api service.
 // Secrets are NOT in this file. Set them with `wrangler secret put` (production) or .dev.vars (local, git-ignored):
-//   PUBLIC_API_URL          the API's address, no trailing slash (public clinic pages, sitemap, sign-in check)
+//   PUBLIC_API_URL          optional: the API's address, no trailing slash. Unset = https://api.<APP_ORIGIN's domain> (public clinic pages, sitemap, sign-in check, and /config.json for the app)
 //   GOOGLE_MAPS_SERVER_KEY  optional; address lookup for pasted Maps links
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -13,7 +13,7 @@
     "directory": "dist/calendar-app/browser",
     "binding": "ASSETS",
     // Public-site pages must reach the Worker first so it can tell dontalist.com from app.dontalist.com; the CRM's own files are still served directly.
-    "run_worker_first": ["/", "/en", "/en/*", "/fr", "/fr/*", "/ngsw-worker.js"]
+    "run_worker_first": ["/", "/en", "/en/*", "/fr", "/fr/*", "/ngsw-worker.js", "/config.json"]
   },
   "vars": {
     "ENVIRONMENT": "production",

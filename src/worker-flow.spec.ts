@@ -27,7 +27,7 @@ function asset(path: string, req: Request): Response | null {
 describe.skipIf(!built)('Worker request flow on the built assets', () => {
   let worker: { fetch(req: Request, env: unknown): Promise<Response> };
   const ASSETS = { fetch: async (req: Request) => asset(new URL(req.url).pathname, req) ?? new Response('not found', { status: 404 }) };
-  const env = { ASSETS, APP_ORIGIN: 'https://dontalist.com', PUBLIC_API_URL: 'https://api.dontalist.com' };
+  const env = { ASSETS, APP_ORIGIN: 'https://dontalist.com' }; // no PUBLIC_API_URL: the API address is derived from the site's domain
   const realFetch = globalThis.fetch;
 
   beforeAll(async () => {
@@ -46,6 +46,14 @@ describe.skipIf(!built)('Worker request flow on the built assets', () => {
     return (!workerFirst(path) && asset(path, req)) || worker.fetch(req, env);
   }
   const text = (p: string): string => readFileSync(join(dist, p), 'utf8');
+
+  it('answers /config.json with the API address on every host, so the static empty default never reaches production', async () => {
+    for (const host of ['app.dontalist.com', 'dontalist.com']) {
+      const r = await edge(host, '/config.json');
+      expect([r.status, await r.json()], host).toEqual([200, { apiUrl: 'https://api.dontalist.com' }]);
+    }
+    expect(JSON.parse(text('config.json')).apiUrl).toBe(''); // the build's own file is the local-dev default
+  });
 
   it('ships the files the Worker depends on', () => {
     for (const f of ['_site/index.html', '_site/index.csr.html', '_site/en/index.html', '_site/fr/index.html', '_site/robots.txt', '_site/sitemap.xml', 'index.csr.html', 'ngsw-worker.js', 'ngsw.json']) expect(file(f), f).not.toBeNull();
