@@ -20,7 +20,7 @@ export const ROLE_KEY: Record<Role, Key> = { owner: 'team.role.owner', admin: 't
           <button class="btn" type="button" (click)="sent.set(false); mode.set('in')">{{ t('auth.signup.back') }}</button>
         </section>
       } @else if (mode() === 'up') {
-        <form class="box" (submit)="$event.preventDefault(); signup(clinic.value, owner.value, mail.value, phone.value, pw.value)">
+        <form class="box" (submit)="$event.preventDefault(); signup(clinic.value, owner.value, mail.value, phone.value, pw.value, pw2.value)">
           <img class="logo" src="logo.png" alt="" width="56" height="56" />
           <h1>{{ t('auth.signup.title') }}</h1>
           <p class="hint">{{ t('auth.signup.hint') }}</p>
@@ -28,7 +28,7 @@ export const ROLE_KEY: Record<Role, Key> = { owner: 'team.role.owner', admin: 't
           <input class="input" #owner autocomplete="name" maxlength="200" required [placeholder]="t('auth.signup.owner')" [attr.aria-label]="t('auth.signup.owner')" />
           <input class="input" #mail type="email" autocomplete="email" maxlength="254" required [placeholder]="t('auth.email')" [attr.aria-label]="t('auth.email')" />
           <input class="input" #phone type="tel" autocomplete="tel" maxlength="30" required [placeholder]="t('auth.signup.phone')" [attr.aria-label]="t('auth.signup.phone')" />
-          <input class="input" #pw type="password" autocomplete="new-password" minlength="12" maxlength="200" required [placeholder]="t('auth.password')" [attr.aria-label]="t('auth.password')" /><small class="hint">{{ t('auth.signup.pwHint') }}</small>
+          <input class="input" #pw type="password" autocomplete="new-password" minlength="12" maxlength="200" required [placeholder]="t('auth.password')" [attr.aria-label]="t('auth.password')" /><input class="input" #pw2 type="password" autocomplete="new-password" minlength="12" maxlength="200" required [placeholder]="t('auth.signup.confirm')" [attr.aria-label]="t('auth.signup.confirm')" /><small class="hint">{{ t('auth.signup.pwHint') }}</small>
           @if (problem()) { <p class="error-text" role="alert">{{ problem() }}</p> }
           <button class="btn btn--primary" type="submit" [disabled]="busy()">{{ t('auth.signup.submit') }}</button>
           <button class="link" type="button" (click)="mode.set('in'); problem.set('')">{{ t('auth.signup.have') }}</button>
@@ -62,7 +62,8 @@ export class SignInComponent {
   protected readonly mode = signal<'in' | 'up'>('in');
   protected readonly sent = signal(false);
 
-  protected async signup(clinicName: string, ownerName: string, email: string, phone: string, password: string): Promise<void> {
+  protected async signup(clinicName: string, ownerName: string, email: string, phone: string, password: string, confirm: string): Promise<void> {
+    if (password !== confirm) { this.problem.set(this.t('auth.signup.mismatch')); return; }
     this.busy.set(true); this.problem.set('');
     try { await this.api.signup({ clinicName, ownerName, email, phone, password }); this.sent.set(true); }
     catch (e) { this.problem.set(apiMessage(e, this.t('auth.signup.failed'))); }

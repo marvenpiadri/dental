@@ -780,6 +780,8 @@ export const fr: Record<keyof typeof en, string> = {
   'auth.signup.owner': "Votre nom",
   'auth.signup.phone': "Téléphone (WhatsApp si possible)",
   'auth.signup.pwHint': "Au moins 12 caractères.",
+  'auth.signup.confirm': "Confirmez le mot de passe",
+  'auth.signup.mismatch': "Les deux mots de passe ne correspondent pas.",
   'auth.signup.submit': "Demander mon essai gratuit",
   'auth.signup.have': "J’ai déjà un compte",
   'auth.signup.failed': "Nous n’avons pas pu envoyer votre demande. Veuillez réessayer.",

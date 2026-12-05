@@ -782,6 +782,8 @@ export const en = {
   'auth.signup.owner': "Your name",
   'auth.signup.phone': "Phone number (WhatsApp if possible)",
   'auth.signup.pwHint': "At least 12 characters.",
+  'auth.signup.confirm': "Confirm password",
+  'auth.signup.mismatch': "The two passwords do not match.",
   'auth.signup.submit': "Request my free trial",
   'auth.signup.have': "I already have an account",
   'auth.signup.failed': "We could not send your request. Please try again.",
