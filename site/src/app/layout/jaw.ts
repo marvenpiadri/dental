@@ -42,6 +42,7 @@ export class Jaw {
       destroy.onDestroy(() => { gone = true; io.disconnect(); this.scene?.dispose(); });
     });
     effect(() => { const s = this.step(), h = this.hero(); this.scene?.setStep(s, h); });
+    effect(() => { const n = this.names(), t = this.tooth(); this.scene?.setLabels(n, t); });
     effect(() => { const on = this.auto(); this.scene?.setAuto(on); }); // read the signal before the optional call, or the effect never tracks it
   }
 }

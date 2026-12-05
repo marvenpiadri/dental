@@ -181,6 +181,8 @@ export class JawScene {
   }
 
   /** Turns the slow automatic rotation on or off (the visitor's pause control). */
+  /** The page language can change while the scene is open: the hover label reads these at the moment it shows. */
+  setLabels(names: Record<ToothState, string>, tooth: string): void { this.o = { ...this.o, names, tooth }; }
   setAuto(on: boolean): void { this.autoOn = on; if (on) this.kick(); }
   /** `hero` is the opening composition: the charted mouth turning slowly. Steps 0 to 3 are the story. */
   setStep(step: number, hero = false, jump = false): void {

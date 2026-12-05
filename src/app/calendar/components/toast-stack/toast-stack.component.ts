@@ -1,3 +1,4 @@
+import { I18n } from '../../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CalendarStore } from '../../services/calendar-store.service';
 import { CalIconComponent } from '../cal-icon/cal-icon.component';
@@ -13,4 +14,5 @@ import { CalIconComponent } from '../cal-icon/cal-icon.component';
 })
 export class ToastStackComponent {
   protected readonly store = inject(CalendarStore);
+  protected readonly tr = inject(I18n).t;
 }

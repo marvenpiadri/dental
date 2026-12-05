@@ -6,7 +6,7 @@
 }
 
 <div class="scroll">
-  <nav class="calendars" aria-label="Calendars">
+  <nav class="calendars" [attr.aria-label]="t('cal.calendars')">
     @if (heading()) {
       <p class="section">{{ heading() }}</p>
     }

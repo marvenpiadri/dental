@@ -1,3 +1,4 @@
+import { I18n } from '../../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { CalendarStore } from '../../services/calendar-store.service';
 import { CalIconComponent } from '../cal-icon/cal-icon.component';
@@ -12,6 +13,7 @@ import { MiniCalendarComponent } from '../mini-calendar/mini-calendar.component'
 })
 export class CalendarSidebarComponent {
   protected readonly store = inject(CalendarStore);
+  protected readonly t = inject(I18n).t;
 
   readonly brand = input('Schedule');
   /** Small heading above the list of calendars (e.g. "Dentists"). Empty hides it. */

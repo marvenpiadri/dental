@@ -22,7 +22,7 @@
     <div class="panel-body">
       <div class="calendar">
         <div class="cal-head">
-          <button type="button" class="nav" aria-label="Previous year" (click)="shiftMonth(-12)">
+          <button type="button" class="nav" [attr.aria-label]="t('cal.prevYear')" (click)="shiftMonth(-12)">
             <cal-icon name="chevrons-left" [size]="14" />
           </button>
           <button type="button" class="nav" [attr.aria-label]="t('cal.prevMonth')" (click)="shiftMonth(-1)">
@@ -32,7 +32,7 @@
           <button type="button" class="nav" [attr.aria-label]="t('cal.nextMonth')" (click)="shiftMonth(1)">
             <cal-icon name="chevron-right" [size]="14" />
           </button>
-          <button type="button" class="nav" aria-label="Next year" (click)="shiftMonth(12)">
+          <button type="button" class="nav" [attr.aria-label]="t('cal.nextYear')" (click)="shiftMonth(12)">
             <cal-icon name="chevrons-right" [size]="14" />
           </button>
         </div>
@@ -62,14 +62,14 @@
         <div class="time">
           <div class="time-now">{{ timeLabel() }}</div>
           <div class="cols">
-            <div class="col" role="listbox" aria-label="Hour">
+            <div class="col" role="listbox" [attr.aria-label]="t('cal.hour')">
               @for (h of hours; track h) {
                 <button type="button" class="opt" [class.sel]="value().getHours() === h" (click)="pickHour(h)">
                   {{ pad(h) }}
                 </button>
               }
             </div>
-            <div class="col" role="listbox" aria-label="Minute">
+            <div class="col" role="listbox" [attr.aria-label]="t('cal.minute')">
               @for (m of minutes(); track m) {
                 <button type="button" class="opt" [class.sel]="value().getMinutes() === m" (click)="pickMinute(m)">
                   {{ pad(m) }}

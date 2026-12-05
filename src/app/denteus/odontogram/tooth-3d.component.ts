@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, PLATFORM_ID, effect, inject, input, output, viewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { I18n } from '../../core/i18n/i18n.service';
 import type { ToothRecord } from './engine/chart';
 import { loadLib, makeToothScene, type Three } from './tooth-scene';
 
@@ -7,7 +8,7 @@ import { loadLib, makeToothScene, type Three } from './tooth-scene';
 @Component({
   selector: 'den-tooth-3d',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div #host class="host" role="img" aria-label="3D tooth"></div>`,
+  template: `<div #host class="host" role="img" [attr.aria-label]="t('dc.tooth3d')"></div>`,
   styles: `:host { display: block; position: relative; } .host { width: 100%; height: 100%; min-height: 280px; touch-action: none; position: relative; overflow: hidden; }
     .host ::ng-deep .lbl-layer { position: absolute; inset: 0; pointer-events: none; }
     .host ::ng-deep .lbl { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; font: 600 11px/1 system-ui, sans-serif; padding: 3px 6px; border: 1px solid var(--app-line, #ccc); background: var(--app-surface, #fff); color: var(--app-text, #111); white-space: nowrap; opacity: .85; }
@@ -24,6 +25,7 @@ export class Tooth3dComponent implements OnDestroy {
   /** Areas the user has selected (surface names, cervical or root-1..3 = thirds of the root). */
   readonly selected = input<readonly string[]>([]);
   /** The dental name of each area for this tooth (incisal or occlusal, labial or buccal, palatal or lingual, ...). */
+  protected readonly t = inject(I18n).t;
   readonly labels = input<Record<string, string>>({});
   /** 0 = the whole tooth, 1 = cut into its surfaces and horns and moved fully apart. */
   readonly explode = input(0);

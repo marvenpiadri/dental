@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { I18n } from '../../core/i18n/i18n.service';
 import type { ToothRecord } from './engine/chart';
 
 export type CubeSurface = 'buccal' | 'mesial' | 'occlusal' | 'distal' | 'lingual';
@@ -19,7 +20,7 @@ const DOTS: [number, number][] = [[-5, -3], [4, -5], [1, 4], [-6, 5], [6, 3]];
   selector: 'den-surface-cube',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg viewBox="0 0 100 100" role="group" [attr.aria-label]="'Tooth ' + no()">
+    <svg viewBox="0 0 100 100" role="group" [attr.aria-label]="t('plan.tooth') + ' ' + no()">
       <defs><clipPath [attr.id]="clip()"><rect [attr.x]="shape().x" [attr.y]="shape().y" [attr.width]="shape().w" [attr.height]="shape().h" [attr.rx]="shape().r" /></clipPath></defs>
       <g [attr.clip-path]="'url(#' + clip() + ')'">
         @for (f of faces(); track f.key) {
@@ -43,6 +44,7 @@ const DOTS: [number, number][] = [[-5, -3], [4, -5], [1, 4], [-6, 5], [6, 3]];
   `,
 })
 export class SurfaceCubeComponent {
+  protected readonly t = inject(I18n).t;
   readonly state = input.required<ToothRecord>();
   readonly no = input.required<number>();
   readonly readonly = input(false);
