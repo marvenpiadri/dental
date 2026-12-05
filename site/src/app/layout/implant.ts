@@ -58,7 +58,7 @@ export class Implant {
       io.observe(this.host.nativeElement);
       destroy.onDestroy(() => { gone = true; io.disconnect(); this.scene?.dispose(); });
     });
-    effect(() => { this.scene?.select(this.sel()); });
+    effect(() => { const i = this.sel(); this.scene?.select(i); }); // read the signal first: with no scene yet the call is skipped and the effect would never track it
   }
   /** The parts come apart once when the model first appears; after that the slider belongs to the visitor. */
   private open(): void { const t0 = performance.now(); const step = (now: number) => { if (this.touched) return; const k = Math.min(1, (now - t0) / 2600), e = k * k * (3 - 2 * k); this.amount.set(Math.round(e * 100)); this.scene?.setExplode(e); if (k < 1) requestAnimationFrame(step); }; setTimeout(() => requestAnimationFrame(step), 700); }
