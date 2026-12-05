@@ -41,7 +41,7 @@
                   <td>{{ stateText(r.state) }}</td>
                   <td>{{ r.ownerEmail }}@if (r.phone) { <br /><span class="muted">{{ r.phone }}</span> }</td>
                   <td>@if (r.pending) { <span class="chip sub-pending">{{ t('admin.pending') }}</span> } @else { <span class="chip" [class]="'chip sub-' + r.subscription">{{ subText(r) }}</span> }</td>
-                  <td><div class="row-actions">@if (r.pending) { <button class="btn btn--primary" type="button" (click)="approve(r)" [disabled]="busy()">{{ t('admin.approve') }}<span class="sr"> {{ r.name }}</span></button> }
+                  <td><div class="row-actions">@if (r.pending) { <button class="btn btn--primary" type="button" (click)="approve(r)" [disabled]="busy()">{{ t('admin.approve') }}<span class="sr"> {{ r.name }}</span></button> } @else if (r.ownerEmail) { <button class="btn" type="button" (click)="card(r)">{{ t('admin.card.download') }}<span class="sr"> {{ r.name }}</span></button> }
                     <button class="btn" type="button" (click)="openEdit(r.id)" [disabled]="busy()">{{ t('admin.edit') }}<span class="sr"> {{ r.name }}</span></button>
                     <button class="btn btn--danger" type="button" (click)="remove(r)" [disabled]="busy()">{{ t('admin.delete') }}<span class="sr"> {{ r.name }}</span></button></div></td>
                 </tr>
