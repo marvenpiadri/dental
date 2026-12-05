@@ -9,7 +9,7 @@ export const shell = pair(
       tagline: 'Dental practice management software, built around a 3D odontogram.',
       explore: 'Explore', product: 'Dontalist Dental Practice Management System', productLine: 'The software at the centre of the ecosystem.',
       contact: 'Talk to us', contactLine: 'Co-branding, franchise and affiliate enquiries go through the form on the partnership page.',
-      attributions: 'Credits', partner: 'Partnership enquiries', follow: 'Follow Dontalist', newTab: 'opens in a new tab', rights: 'Dontalist. All rights reserved.',
+      partner: 'Partnership enquiries', follow: 'Follow Dontalist', newTab: 'opens in a new tab', rights: 'Dontalist. All rights reserved.',
     },
   },
   {
@@ -20,7 +20,7 @@ export const shell = pair(
       tagline: 'Logiciel de gestion de cabinet dentaire, bâti autour d’un odontogramme 3D.',
       explore: 'Explorer', product: 'Système de gestion de cabinet dentaire Dontalist', productLine: 'Le logiciel au cœur de l’écosystème.',
       contact: 'Nous parler', contactLine: 'Les demandes de co-branding, de franchise et d’affiliation passent par le formulaire de la page partenariat.',
-      attributions: 'Crédits', partner: 'Demande de partenariat', follow: 'Suivre Dontalist', newTab: 's’ouvre dans un nouvel onglet', rights: 'Dontalist. Tous droits réservés.',
+      partner: 'Demande de partenariat', follow: 'Suivre Dontalist', newTab: 's’ouvre dans un nouvel onglet', rights: 'Dontalist. Tous droits réservés.',
     },
   },
 );

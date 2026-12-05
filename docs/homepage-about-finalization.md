@@ -214,7 +214,10 @@ The page should support:
 
 Do not force software-only visitors into a partnership form.
 
-**E. Keep attributions accessible, but do not let them dominate the company story.**
+**E. ~~Keep attributions accessible~~ — superseded by the owner (5 Dec 2026): no Credits link or section on the public site.**
+
+> Owner decision, 5 Dec 2026: the site shows no credits or third-party asset section and no footer Credits link; private resources are not discussed publicly. The asset notes moved out of the public folder to `docs/third-party-assets.md`. Everything below in this item is historical.
+
 
 Keep a dedicated “Credits and third-party assets” section or anchor near the end of the About page. Do not delete it or obscure it. Each asset entry must identify the original creator/source, the exact licence, a link to the source and licence, and the modifications made where relevant.
 
