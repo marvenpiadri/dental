@@ -15,7 +15,7 @@ import type { ImplantScene } from '../three/implant-scene';
     </ul>
     <p class="cap" aria-live="polite">@if (sel() >= 0) { <b>{{ parts()[sel()].h }}</b> {{ parts()[sel()].p }} } @else { {{ hint() }} }</p>
     <div class="cut"><span>{{ together() }}</span>
-      <mat-slider class="amount" min="0" max="100" step="1" [attr.aria-label]="together() + ' / ' + apart()"><input matSliderThumb [value]="amount()" (valueChange)="onAmount($event)" [attr.aria-label]="together() + ' / ' + apart()" /></mat-slider>
+      <mat-slider class="amount" min="0" max="100" step="1" [attr.aria-label]="together() + ' / ' + apart()"><input matSliderThumb [value]="amount()" (input)="onAmount(+$any($event.target).value)" [attr.aria-label]="together() + ' / ' + apart()" /></mat-slider>
       <span>{{ apart() }}</span></div>
     @if (failed()) { <p class="mfail">{{ label() }}</p> }`,
   styles: `:host { display: block; position: relative; touch-action: pan-y; cursor: grab; } canvas { width: 100%; height: 100%; display: block; } :host(:active) { cursor: grabbing; }
