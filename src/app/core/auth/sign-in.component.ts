@@ -28,7 +28,7 @@ export const ROLE_KEY: Record<Role, Key> = { owner: 'team.role.owner', admin: 't
           <input class="input" #owner autocomplete="name" maxlength="200" required [placeholder]="t('auth.signup.owner')" [attr.aria-label]="t('auth.signup.owner')" />
           <input class="input" #mail type="email" autocomplete="email" maxlength="254" required [placeholder]="t('auth.email')" [attr.aria-label]="t('auth.email')" />
           <input class="input" #phone type="tel" autocomplete="tel" maxlength="30" required [placeholder]="t('auth.signup.phone')" [attr.aria-label]="t('auth.signup.phone')" />
-          <input class="input" #pw type="password" autocomplete="new-password" minlength="12" maxlength="200" required [placeholder]="t('auth.password')" [attr.aria-label]="t('auth.password')" /><input class="input" #pw2 type="password" autocomplete="new-password" minlength="12" maxlength="200" required [placeholder]="t('auth.signup.confirm')" [attr.aria-label]="t('auth.signup.confirm')" /><small class="hint">{{ t('auth.signup.pwHint') }}</small>
+          <span class="field"><input class="input" #pw [type]="show() ? 'text' : 'password'" autocomplete="new-password" minlength="12" maxlength="200" required [placeholder]="t('auth.password')" [attr.aria-label]="t('auth.password')" /><button class="eye" type="button" (click)="show.set(!show())" [attr.aria-label]="t(show() ? 'auth.hidePassword' : 'auth.showPassword')" [attr.aria-pressed]="show()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@if (show()) {<path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.3 9.5 7a13 13 0 0 1-2.6 3.9M6.1 6.1A13 13 0 0 0 2.5 12c1 2.7 4.5 7 9.5 7 1.5 0 2.8-.4 4-1"/>} @else {<path d="M2.5 12C3.5 9.3 7 5 12 5s8.5 4.3 9.5 7c-1 2.7-4.5 7-9.5 7s-8.5-4.3-9.5-7z"/><circle cx="12" cy="12" r="3"/>}</svg></button></span><span class="field"><input class="input" #pw2 [type]="show() ? 'text' : 'password'" autocomplete="new-password" minlength="12" maxlength="200" required [placeholder]="t('auth.signup.confirm')" [attr.aria-label]="t('auth.signup.confirm')" /><button class="eye" type="button" (click)="show.set(!show())" [attr.aria-label]="t(show() ? 'auth.hidePassword' : 'auth.showPassword')" [attr.aria-pressed]="show()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@if (show()) {<path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.3 9.5 7a13 13 0 0 1-2.6 3.9M6.1 6.1A13 13 0 0 0 2.5 12c1 2.7 4.5 7 9.5 7 1.5 0 2.8-.4 4-1"/>} @else {<path d="M2.5 12C3.5 9.3 7 5 12 5s8.5 4.3 9.5 7c-1 2.7-4.5 7-9.5 7s-8.5-4.3-9.5-7z"/><circle cx="12" cy="12" r="3"/>}</svg></button></span><small class="hint">{{ t('auth.signup.pwHint') }}</small>
           @if (problem()) { <p class="error-text" role="alert">{{ problem() }}</p> }
           <button class="btn btn--primary" type="submit" [disabled]="busy()">{{ t('auth.signup.submit') }}</button>
           <button class="link" type="button" (click)="mode.set('in'); problem.set('')">{{ t('auth.signup.have') }}</button>
@@ -38,7 +38,7 @@ export const ROLE_KEY: Record<Role, Key> = { owner: 'team.role.owner', admin: 't
         <img class="logo" src="logo.png" alt="" width="56" height="56" />
         <h1>{{ t('auth.title') }}</h1>
         <input class="input" #email type="email" autocomplete="username" maxlength="254" required [placeholder]="t('auth.email')" [attr.aria-label]="t('auth.email')" />
-        <input class="input" #password type="password" autocomplete="current-password" maxlength="200" required [placeholder]="t('auth.password')" [attr.aria-label]="t('auth.password')" />
+        <span class="field"><input class="input" #password [type]="show() ? 'text' : 'password'" autocomplete="current-password" maxlength="200" required [placeholder]="t('auth.password')" [attr.aria-label]="t('auth.password')" /><button class="eye" type="button" (click)="show.set(!show())" [attr.aria-label]="t(show() ? 'auth.hidePassword' : 'auth.showPassword')" [attr.aria-pressed]="show()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@if (show()) {<path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.3 9.5 7a13 13 0 0 1-2.6 3.9M6.1 6.1A13 13 0 0 0 2.5 12c1 2.7 4.5 7 9.5 7 1.5 0 2.8-.4 4-1"/>} @else {<path d="M2.5 12C3.5 9.3 7 5 12 5s8.5 4.3 9.5 7c-1 2.7-4.5 7-9.5 7s-8.5-4.3-9.5-7z"/><circle cx="12" cy="12" r="3"/>}</svg></button></span>
         @if (problem()) { <p class="error-text" role="alert">{{ problem() }}</p> }
         <button class="btn btn--primary" type="submit" [disabled]="busy()">{{ t('auth.signin') }}</button>
         <button class="link" type="button" (click)="mode.set('up'); problem.set('')">{{ t('auth.signup.link') }}</button>
@@ -50,6 +50,11 @@ export const ROLE_KEY: Record<Role, Key> = { owner: 'team.role.owner', admin: 't
     .box { display: grid; gap: 14px; width: min(360px, 100%); padding: 0; }
     h1 { margin: 0; font-size: 17px; }
     .logo { border-radius: 12px; }
+    .field { position: relative; display: grid; }
+    .field .input { padding-right: 40px; }
+    .eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 6px; background: none; color: var(--app-muted); cursor: pointer; }
+    .eye:hover { color: inherit; }
+    .eye:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
     .hint { margin: 0; font-size: 13px; color: var(--app-muted); }
     .link { background: none; border: 0; padding: 4px; font: inherit; font-size: 13px; color: var(--app-muted); text-decoration: underline; cursor: pointer; }`,
 })
@@ -61,6 +66,7 @@ export class SignInComponent {
   protected readonly busy = signal(false);
   protected readonly mode = signal<'in' | 'up'>('in');
   protected readonly sent = signal(false);
+  protected readonly show = signal(false);
 
   protected async signup(clinicName: string, ownerName: string, email: string, phone: string, password: string, confirm: string): Promise<void> {
     if (password !== confirm) { this.problem.set(this.t('auth.signup.mismatch')); return; }

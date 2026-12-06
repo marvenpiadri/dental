@@ -773,6 +773,8 @@ export const en = {
   'auth.title': 'Sign in to Dontalist',
   'auth.email': 'Email',
   'auth.password': 'Password',
+  'auth.showPassword': "Show password",
+  'auth.hidePassword': "Hide password",
   'auth.wrongLogin': 'Wrong email or password.',
   'auth.signin': 'Sign in',
   'auth.signup.link': "New clinic? Start a 14-day free trial",

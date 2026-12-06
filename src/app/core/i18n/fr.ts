@@ -771,6 +771,8 @@ export const fr: Record<keyof typeof en, string> = {
   'auth.title': 'Connexion à Dontalist',
   'auth.email': 'E-mail',
   'auth.password': 'Mot de passe',
+  'auth.showPassword': "Afficher le mot de passe",
+  'auth.hidePassword': "Masquer le mot de passe",
   'auth.wrongLogin': 'E-mail ou mot de passe incorrect.',
   'auth.signin': 'Se connecter',
   'auth.signup.link': "Nouveau cabinet ? Démarrer un essai gratuit de 14 jours",
