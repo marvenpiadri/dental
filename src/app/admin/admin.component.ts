@@ -183,7 +183,7 @@ export class AdminComponent {
   protected async approve(r: Row): Promise<void> {
     if (!confirm(this.t('admin.approveAsk', { name: r.name }))) return;
     this.busy.set(true); this.problem.set('');
-    try { await this.call('POST', `/clinics/${r.id}/approve`); await this.load(this.offset()); this.note.set(this.t('admin.approved', { name: r.name })); await this.card(this.rows().find((x) => x.id === r.id) ?? r); } catch (e) { this.fail(e); } finally { this.busy.set(false); }
+    try { const a = await this.call<{ password?: string }>('POST', `/clinics/${r.id}/approve`); await this.load(this.offset()); this.note.set(this.t('admin.approved', { name: r.name })); await this.card(this.rows().find((x) => x.id === r.id) ?? r, a.password); } catch (e) { this.fail(e); } finally { this.busy.set(false); }
   }
   /** Permanent. The operator types the clinic's name; the server checks it again. */
   protected async remove(r: Row): Promise<void> {
@@ -191,12 +191,12 @@ export class AdminComponent {
     this.busy.set(true); this.problem.set('');
     try { await this.call('DELETE', `/clinics/${r.id}`, undefined, { confirm: r.name }); await this.load(Math.min(this.offset(), Math.max(0, this.total() - 2))); this.note.set(this.t('admin.deleted', { name: r.name })); } catch (e) { this.fail(e); } finally { this.busy.set(false); }
   }
-  /** Download the credentials card for the clinic owner (email and sign-in address; never the password). */
-  protected async card(r: Row): Promise<void> {
+  /** Download the credentials card for the clinic owner. The password is printed only at approval, when the server hands it over once; later downloads say it is the one chosen at signup. */
+  protected async card(r: Row, password?: string): Promise<void> {
     if (!this.browser || !r.ownerEmail) return;
     const t = this.t, png = await credentialsPng({ logoUrl: 'logo.png', clinic: r.name, email: r.ownerEmail, signIn: 'app.dontalist.com/login',
       trial: r.startsOn && r.endsOn ? `${r.startsOn} → ${r.endsOn}` : undefined,
-      labels: { title: t('admin.card.title'), clinic: t('admin.card.clinic'), email: t('admin.card.email'), signIn: t('admin.card.signIn'), password: t('admin.card.password'), trial: t('admin.card.trial'), keep: t('admin.card.keep') } });
+      labels: { title: t('admin.card.title'), clinic: t('admin.card.clinic'), email: t('admin.card.email'), signIn: t('admin.card.signIn'), password: t('admin.card.password'), trial: t('admin.card.trial'), keep: password ?? t('admin.card.keep') } });
     const a = document.createElement('a'); a.href = URL.createObjectURL(png); a.download = `dontalist-${(r.slug ?? r.name).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`; a.click(); URL.revokeObjectURL(a.href);
   }
   protected async copy(text: string): Promise<void> { try { await navigator.clipboard.writeText(text); this.copied.set(true); } catch { this.copied.set(false); } }
