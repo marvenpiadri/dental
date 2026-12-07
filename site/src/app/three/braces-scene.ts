@@ -5,18 +5,20 @@ export const BRACE_PARTS = ['bracket', 'wire', 'tube'] as const;
 /** An invented crowded mouth, applied to the site's own jaw: per tooth, shift along the arch toward the midline (dx), out toward the lip (dz), toward the gums (dy), spin about the tooth's long axis (rot) and lean (tip), mm and degrees. Not a patient. */
 const CROWD: Record<number, { dx?: number; dz?: number; dy?: number; rot?: number; tip?: number }> = {
   16: { rot: 12, dx: -1 }, 15: { rot: 28, dz: -1.5 }, 14: { dz: 1.6, rot: -10 }, 13: { dz: 3.4, dy: -2.6, tip: -14, dx: 1 }, 12: { dz: -2.8, rot: 38, tip: 8 }, 11: { dz: 0.8, rot: -22, dy: 0.8 },
+  46: { rot: 12, dx: -1 }, 45: { rot: 25, dz: -1.4 }, 44: { dz: 1.4, rot: -12 }, 43: { dz: 3, dy: -2.4, tip: -12 }, 42: { dz: -2.6, rot: 34 }, 41: { dz: 0.8, rot: -20 },
+  31: { dz: -1.2, rot: 18 }, 32: { dz: -2.2, rot: -30 }, 33: { dz: 2.8, dy: -2, tip: 13, dx: 1 }, 34: { dz: -1.2, rot: 22 }, 35: { dz: 1.2, rot: -16 }, 36: { rot: -10, dx: -1 },
   21: { dz: -1.4, rot: 16, dy: -0.4 }, 22: { dz: -2.4, rot: -34, tip: -6 }, 23: { dz: 3.1, dy: -2.2, tip: 15, dx: 1 }, 24: { dz: -1.2, rot: 24 }, 25: { dz: 1.4, rot: -18 }, 26: { rot: -10, dx: -1 },
 };
-const ORDER = [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26];
+const ARCHES = [{ order: [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26], bone: 'tf-bone-maxilla' }, { order: [46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36], bone: 'tf-bone-mandible' }];
 interface JawPart { id: string; group: string; fdi: number | null; n: number; tris: number; big: boolean; lo: number[]; hi: number[]; pos: number; nor: number; idx: number }
 interface Rec { fdi: number; vertexCount: number; indexCount: number; pos: number; nrm: number; idx: number; slot: number[]; neck: number[]; c: number[]; R: number[][]; mesial: number }
 const DEG = Math.PI / 180;
 
-/** The site's own upper jaw (the one in the hero) with a Dentaurum bracket on every tooth from 16 to 26 and a silver archwire through their slots, moving between crowded and aligned. */
+/** The site's own jaws (the ones in the hero) with a Dentaurum bracket on every tooth from 16 to 26 and from 46 to 36 and a silver archwire through their slots, moving between crowded and aligned. */
 export class BracesScene {
   private renderer!: T.WebGLRenderer; private scene!: T.Scene; private camera!: T.PerspectiveCamera; private spin!: T.Group;
-  private teeth: { rec: Rec; node: T.Group; slot: T.Vector3; base: T.Matrix4; corr: T.Vector3; mesh: T.Mesh; bracket: T.Mesh }[] = [];
-  private wire!: T.Mesh; private rootMats: T.MeshPhysicalMaterial[] = []; private mats!: Record<'tooth' | 'bone' | 'bracket' | 'tube' | 'wire', T.MeshPhysicalMaterial>; private T3!: typeof T;
+  private teeth: { rec: Rec; node: T.Group; slot: T.Vector3; corr: T.Vector3; arch: number }[] = [];
+  private wires: T.Mesh[] = []; private rootMats: T.MeshPhysicalMaterial[] = []; private mats!: Record<'tooth' | 'bone' | 'bracket' | 'tube' | 'wire', T.MeshPhysicalMaterial>; private T3!: typeof T;
   private t = 0; private az = 0; private dragging = false; private lastX = 0; private el = 0.1; private dist = 150;
   private raf = 0; private running = false; private visible = true; private cleanup: (() => void)[] = [];
 
@@ -57,23 +59,23 @@ export class BracesScene {
     for (const r of recs) center.add(V(r.c)); center.divideScalar(recs.length);
     root.matrixAutoUpdate = false; root.matrix.makeBasis(Rg, U, front).transpose().multiply(new T3.Matrix4().makeTranslation(-center.x, -center.y, -center.z)); root.matrixWorldNeedsUpdate = true;
 
-    const bone = byId.get('tf-bone-maxilla'); if (bone) { const g = jawGeo(bone); root.add(new T3.Mesh(g, this.mats.bone)); }
+    for (const a of ARCHES) { const bone = byId.get(a.bone); if (bone) root.add(new T3.Mesh(jawGeo(bone), this.mats.bone)); }
     const bgeo = (r: Rec) => { const g = new T3.BufferGeometry();
       g.setAttribute('position', new T3.BufferAttribute(new Float32Array(bb, r.pos, r.vertexCount * 3), 3)); g.setAttribute('normal', new T3.BufferAttribute(new Float32Array(bb, r.nrm, r.vertexCount * 3), 3));
       g.setIndex(new T3.BufferAttribute(new Uint16Array(bb, r.idx, r.indexCount), 1)); return g; };
-    for (const f of ORDER) {
-      const r = recs.find((x) => x.fdi === f)!, tp = byId.get(`tf-tooth-${f}`)!;
-      const node = new T3.Group(); node.matrixAutoUpdate = false;
-      const mesh = new T3.Mesh(jawGeo(tp), this.rootFade(r)), bracket = new T3.Mesh(bgeo(r), f % 10 >= 6 ? this.mats.tube : this.mats.bracket);
-      node.add(mesh, bracket); root.add(node);
-      this.teeth.push({ rec: r, node, slot: V(r.slot), base: new T3.Matrix4(), corr: new T3.Vector3(), mesh, bracket });
-    }
-    // The aligned state also levels the brackets: each slot is moved along "up" to the smoothed height of its neighbours, so the wire runs as one smooth curve.
-    const h = this.teeth.map((t) => t.slot.dot(U)), sm = h.slice();
-    for (let k = 0; k < 4; k++) for (let i = 1; i < sm.length - 1; i++) sm[i] = (sm[i - 1] + 2 * sm[i] + sm[i + 1]) / 4;
-    this.teeth.forEach((t, i) => t.corr.copy(U).multiplyScalar(Math.max(-1.6, Math.min(1.6, sm[i] - h[i]))));
-
-    this.wire = new T3.Mesh(new T3.BufferGeometry(), this.mats.wire); this.wire.frustumCulled = false; root.add(this.wire);
+    ARCHES.forEach((a, ai) => {
+      for (const f of a.order) {
+        const r = recs.find((x) => x.fdi === f)!, tp = byId.get(`tf-tooth-${f}`)!;
+        const node = new T3.Group(); node.matrixAutoUpdate = false;
+        node.add(new T3.Mesh(jawGeo(tp), this.rootFade(r)), new T3.Mesh(bgeo(r), f % 10 >= 6 ? this.mats.tube : this.mats.bracket)); root.add(node);
+        this.teeth.push({ rec: r, node, slot: V(r.slot), corr: new T3.Vector3(), arch: ai });
+      }
+      // The aligned state also levels the brackets: each slot is moved along "up" to the smoothed height of its neighbours, so the wire runs as one smooth curve.
+      const mine = this.teeth.filter((t) => t.arch === ai), h = mine.map((t) => t.slot.dot(U)), sm = h.slice();
+      for (let k = 0; k < 4; k++) for (let i = 1; i < sm.length - 1; i++) sm[i] = (sm[i - 1] + 2 * sm[i] + sm[i + 1]) / 4;
+      mine.forEach((t, i) => t.corr.copy(U).multiplyScalar(Math.max(-1.6, Math.min(1.6, sm[i] - h[i]))));
+      const w = new T3.Mesh(new T3.BufferGeometry(), this.mats.wire); w.frustumCulled = false; root.add(w); this.wires.push(w);
+    });
     this.setAmount(0);
 
     const host = canvas.parentElement ?? canvas;
@@ -112,9 +114,12 @@ export class BracesScene {
       A.makeTranslation(th.corr.x * e, th.corr.y * e, th.corr.z * e).multiply(new T3.Matrix4().makeTranslation(cc.x, cc.y, cc.z)).multiply(Rm.clone().transpose()).multiply(D).multiply(Rm).multiply(new T3.Matrix4().makeTranslation(-cc.x, -cc.y, -cc.z));
       th.node.matrix.copy(A); th.node.matrixWorldNeedsUpdate = true; slotW.push(th.slot.clone().applyMatrix4(A));
     }
-    // The wire runs through every slot, with a short tail behind each last molar.
-    const n = slotW.length, path = [slotW[0].clone().add(slotW[0].clone().sub(slotW[1]).normalize().multiplyScalar(8)), ...slotW, slotW[n - 1].clone().add(slotW[n - 1].clone().sub(slotW[n - 2]).normalize().multiplyScalar(8))];
-    this.wire.geometry.dispose(); this.wire.geometry = new T3.TubeGeometry(new T3.CatmullRomCurve3(path, false, 'centripetal'), 240, 0.27, 10, false);
+    // Each arch's wire runs through its slots, with a short tail behind the last molars.
+    this.wires.forEach((wm, ai) => {
+      const sl = slotW.filter((_, i) => this.teeth[i].arch === ai), n = sl.length;
+      const path = [sl[0].clone().add(sl[0].clone().sub(sl[1]).normalize().multiplyScalar(8)), ...sl, sl[n - 1].clone().add(sl[n - 1].clone().sub(sl[n - 2]).normalize().multiplyScalar(8))];
+      wm.geometry.dispose(); wm.geometry = new T3.TubeGeometry(new T3.CatmullRomCurve3(path, false, 'centripetal'), 240, 0.27, 10, false);
+    });
     this.kick();
   }
 
@@ -129,7 +134,7 @@ export class BracesScene {
   private resize(): void {
     const el = this.renderer.domElement.parentElement ?? this.renderer.domElement, w = el.clientWidth || 1, h = el.clientHeight || 1;
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    const t = Math.tan((24 / 2) * DEG); this.dist = Math.max(40 / t * 1.02, 48 / (t * (w / h))) * (w < 1000 ? 1.18 : 1); this.kick();
+    const t = Math.tan((24 / 2) * DEG); this.dist = Math.max(52 / t * 1.02, 48 / (t * (w / h))) * (w < 1000 ? 1.18 : 1); this.kick();
   }
   private kick(): void { if (!this.running) { this.running = true; this.raf = requestAnimationFrame(this.frame); } }
   private frame = (): void => {

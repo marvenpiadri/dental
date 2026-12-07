@@ -154,7 +154,7 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
 
   it('books through the server; a taken slot comes back as a conflict and nothing is added', async () => {
     store.patients.set([{ id: 'p1', fullName: 'Ann', phone: '1' }]);
-    const draft = { patientId: 'p1', dentistId: 'd1', chairId: 'c1', type: 'checkup' as const, status: 'scheduled' as const, start: new Date(Date.now() + 7 * 864e5 + 3 * 36e5 - ((Date.now() + 7 * 864e5 + 3 * 36e5) % 3e5)), durationMin: 30, reason: '', note: '' };
+    const draft = { patientId: 'p1', dentistId: 'd1', chairId: 'c1', type: 'checkup' as const, status: 'scheduled' as const, start: new Date(new Date(Date.now() + 7 * 864e5).setHours(10, 0, 0, 0)), durationMin: 30, reason: '', note: '' };
     const lost = store.createAppointment(draft); await tick();
     ctl.expectOne(`${ROOT}/appointments`).flush({ error: { code: 'slot_taken', message: 'That time is no longer free' } }, { status: 409, statusText: 'Conflict' });
     const r = await lost; expect(r.ok).toBe(false); if (!r.ok) { expect(r.code).toBe('conflict'); expect(r.message).toBe('That time is no longer free'); }

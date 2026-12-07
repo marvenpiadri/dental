@@ -62,6 +62,7 @@ export const home = pair(
       h2: 'From the front desk to the chair.',
       lead: 'One app, one set of records. Reception sees who has arrived, the dentist opens the file, and the chart is already there.',
       note: 'Screens from the Dontalist app with made-up patients.',
+      drag: 'Drag to turn the laptop.',
       items: [
         { id: 'today', src: 'shots/today.webp', alt: 'The Dontalist Today screen: who is booked, who is waiting, who is in treatment.', h: 'Today', p: 'Who is booked, who is waiting and who is in the chair. Start or complete a visit in one tap. Tomorrow’s visits are listed with a WhatsApp message ready to send.' },
         { id: 'chart', src: 'shots/chart.webp', alt: 'A patient file in Dontalist showing the tooth chart.', h: 'The patient file', p: 'Procedures and chart, appointments, payments and invoices, quotes, visit notes, allergies and medications, prescriptions, imaging and files. Each has its own tab.' },
@@ -174,6 +175,7 @@ export const home = pair(
       h2: 'De l’accueil au fauteuil.',
       lead: 'Une seule application, un seul dossier. L’accueil voit qui est arrivé, le dentiste ouvre le dossier, et le schéma est déjà là.',
       note: 'Écrans de l’application Dontalist avec des patients inventés.',
+      drag: 'Faites glisser pour tourner l’ordinateur.',
       items: [
         { id: 'today', src: 'shots/today.webp', alt: 'L’écran Aujourd’hui de Dontalist : qui est attendu, qui patiente, qui est en soins.', h: 'Aujourd’hui', p: 'Qui est attendu, qui patiente et qui est au fauteuil. Démarrez ou terminez une visite d’un geste. Les visites de demain sont listées avec un message WhatsApp prêt à envoyer.' },
         { id: 'chart', src: 'shots/chart.webp', alt: 'Un dossier patient Dontalist avec le schéma dentaire.', h: 'Le dossier patient', p: 'Actes et schéma, rendez-vous, paiements et factures, devis, notes de visite, allergies et médicaments, ordonnances, imagerie et fichiers. Chacun a son onglet.' },

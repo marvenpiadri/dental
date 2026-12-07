@@ -1,10 +1,11 @@
 <a class="skip" href="#main">{{ t().skip }}</a>
-<header class="bar" [class.bar--dark]="overDark()" [class.bar--open]="menuOpen()">
+<header class="bar" [class.bar--dark]="overDark()" [class.bar--open]="menuOpen()" [class.bar--hidden]="hidden()">
   <a class="brand" [routerLink]="link('')" aria-label="Dontalist"><img src="logo.png" alt="" width="34" height="34"><span>Dontalist</span></a>
   <nav id="primary" class="nav" aria-label="Primary">
     @for (n of nav; track n[0]) {
       <a [routerLink]="link(n[1])" [class.is-current]="n[1] === '' ? rest().length === 0 : rest()[0] === n[1]">{{ t().nav[n[0]] }}</a>
     }
+    <a class="btn btn--solid nav-cta" [routerLink]="link('partnership')" fragment="inquiry">{{ t().become }}</a>
   </nav>
   <div class="bar-end">
     <a class="open-app" [href]="appUrl" [attr.title]="t().openHint">{{ t().open }}</a>

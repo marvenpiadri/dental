@@ -42,12 +42,7 @@
       <h2 id="scr-h">{{ c().screens.h2 }}</h2>
       <p>{{ c().screens.lead }}</p>
     </div>
-    @for (it of c().screens.items; track it.id; let i = $index) {
-      <article class="scr" [class.scr--flip]="i % 2 === 1">
-        <div class="scr-copy"><h3>{{ it.h }}</h3><p>{{ it.p }}</p></div>
-        <ds-screen class="scr-img" [src]="it.src" [alt]="it.alt" />
-      </article>
-    }
+    <ds-macbook [items]="c().screens.items" [label]="c().screens.h2" [hint]="c().screens.drag" />
     <p class="sch-note">{{ c().screens.note }}</p>
   </div>
 </section>

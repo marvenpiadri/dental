@@ -1,5 +1,5 @@
-"""Seat the bracket scans on the site's own jaw (site/public/models/jaw.*) for the homepage straightening demo.
-Writes site/public/models/braces.{json,bin}: per tooth 11-16 and 21-26 the bracket in the jaw's world frame (same as jaw.json), the tooth's frame (c, R) and the slot centre.
+"""Seat the bracket scans on the site's own jaws (site/public/models/jaw.*) for the homepage straightening demo.
+Writes site/public/models/braces.{json,bin}: per tooth 11-16, 21-26, 31-36 and 41-46 the bracket in the jaw's world frame (same as jaw.json), the tooth's frame (c, R) and the slot centre.
 Run after build.py and brackets.py. world = local @ R + c, where local is the library tooth frame with its neck shift undone."""
 import json, pathlib
 import numpy as np
@@ -12,7 +12,7 @@ m, buf, parts = load(); fr = frames(parts)
 upper = np.mean([fr[f]['c'] for f in fr if f < 30], axis=0); lower = np.mean([fr[f]['c'] for f in fr if f >= 30], axis=0)
 to_lower = (lower - upper) / np.linalg.norm(lower - upper)
 out, recs = bytearray(), []
-for f in [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26]:
+for f in [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36]:
     R, c = fr[f]['R'], fr[f]['c']
     pos, _, _ = mesh_of(buf, parts[('tooth', f)])
     loc = (pos - c) @ R.T

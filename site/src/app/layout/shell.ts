@@ -30,6 +30,9 @@ export class Shell {
   protected readonly menuOpen = signal(false);
   protected readonly settingsOpen = signal(false);
   protected readonly onDarkZone = signal(false);
+  /** The bar slides away while reading down, so the 3D sections get the full screen, and returns on the first scroll up. */
+  protected readonly hidden = signal(false);
+  private lastY = 0;
   private readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
   protected readonly rest = computed(() => this.url().split(/[?#]/)[0].split('/').filter(Boolean).slice(1));
   /** The home page opens on a dark stage, so the bar starts light-on-dark and settles once the stage is scrolled past. */
@@ -61,6 +64,8 @@ export class Shell {
   /** The bar turns light-on-dark while it sits over a dark section. */
   @HostListener('window:scroll') onScroll(): void {
     if (!this.browser) return;
+    const sy = window.scrollY, dy = sy - this.lastY; this.lastY = sy;
+    if (sy < 120 || dy < -4) this.hidden.set(false); else if (dy > 4 && !this.menuOpen() && !this.settingsOpen()) this.hidden.set(true);
     const y = 36; this.onDarkZone.set([...this.doc.querySelectorAll('.dark-zone')].some((e) => { const r = e.getBoundingClientRect(); return r.top <= y && r.bottom >= y; }));
   }
   @HostListener('document:keydown.escape') close(): void { this.settingsOpen.set(false); this.menuOpen.set(false); }
