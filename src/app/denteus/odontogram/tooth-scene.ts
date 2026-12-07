@@ -197,14 +197,14 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
   const fixture = hw('hw-implant-fixture'), abutment = hw('hw-abutment'), healing = hw('hw-healing-cap', gold), cover = hw('hw-cover-screw'), bracket = hw('hw-bracket'), band = hw('hw-band');
   // Home-made hardware (not in the scan library): braces = bracket + archwire + elastic ties,.
   const braces = new T.Group();
-  { const wireM = new T.MeshStandardMaterial({ color: 0xdfe4e8, metalness: 0.95, roughness: 0.18 }), tie = new T.MeshStandardMaterial({ color: 0x1fb6a6, roughness: 0.6 });
+  { const wireM = new T.MeshStandardMaterial({ color: 0xe6eaed, metalness: 0.4, roughness: 0.25 }), tie = new T.MeshStandardMaterial({ color: 0x1fb6a6, roughness: 0.6 });
     const bk = new T.Mesh(new T.BoxGeometry(3.4, 2.4, 1.1), new T.MeshStandardMaterial({ color: 0xe4e8ec, metalness: 0.4, roughness: 0.3 })); const slot = new T.Mesh(new T.BoxGeometry(3.4, 0.5, 0.5), new T.MeshStandardMaterial({ color: 0x40464c })); slot.position.z = 0.45;
     const wire = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 24, 14), wireM); wire.rotation.z = Math.PI / 2; wire.position.z = 0.65;
     const ties = [-1.1, 1.1].map((x) => { const r = new T.Mesh(new T.TorusGeometry(0.42, 0.14, 8, 16), tie); r.position.set(x, 0, 0.65); r.rotation.y = Math.PI / 2; return r; });
     braces.add(bk, slot, wire, ...ties);
   }
   // The real bracket (stainless steel, as scanned) and its silver archwire segment; the drawn ones above stand in until the scans arrive or if they fail.
-  const realBk = new T.Mesh(undefined, new T.MeshStandardMaterial({ color: 0xb9c0c7, metalness: 0.85, roughness: 0.32 })); realBk.visible = false;
+  const realBk = new T.Mesh(undefined, new T.MeshStandardMaterial({ color: 0xc9d0d6, metalness: 0.3, roughness: 0.38 })); realBk.visible = false;
   const bkGeo = new Map<number, import('three').BufferGeometry>();
   let bkSet: Map<number, BkPart> | null = null, bkAsked = false;
   const bkGeometry = (no: number, buf: ArrayBuffer) => {
