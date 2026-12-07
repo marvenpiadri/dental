@@ -1,23 +1,31 @@
-"""Pack the crowns of the upper arch 16-26 and the bracket scans seated on them into site/public/models/braces.{json,bin} for the homepage straightening demo.
-Run after build.py and brackets.py. Same part format as teeth.json; every part is in its tooth's own frame (mm, origin at the neck, +y toward the bite, +z to the lip)."""
+"""Seat the bracket scans on the site's own jaw (site/public/models/jaw.*) for the homepage straightening demo.
+Writes site/public/models/braces.{json,bin}: per tooth 11-16 and 21-26 the bracket in the jaw's world frame (same as jaw.json), the tooth's frame (c, R) and the slot centre.
+Run after build.py and brackets.py. world = local @ R + c, where local is the library tooth frame with its neck shift undone."""
 import json, pathlib
+import numpy as np
+from frames import load, mesh_of, frames
+from build import neck_of
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FDI = [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26]
 T = ROOT / 'public/models/teeth'
-tl = json.load(open(T / 'teeth.json')); tb = (T / 'teeth.bin').read_bytes()
 bl = json.load(open(T / 'brackets.json')); bb = (T / 'brackets.bin').read_bytes()
-out, parts = bytearray(), []
-def add(src, buf, rec):
-    off = len(out)
-    out.extend(buf[src['pos']:src['pos'] + src['vertexCount'] * 12]); nrm = len(out)
-    out.extend(buf[src['nrm']:src['nrm'] + src['vertexCount'] * 12]); idx = len(out)
-    out.extend(buf[src['idx']:src['idx'] + src['indexCount'] * 2])
-    while len(out) % 4: out.append(0)
-    parts.append({**rec, 'vertexCount': src['vertexCount'], 'indexCount': src['indexCount'], 'pos': off, 'nrm': nrm, 'idx': idx})
-for f in FDI:
-    c = next(p for p in tl['parts'] if p['id'] == f'crown-{f}'); b = next(p for p in bl['parts'] if p['id'] == f'bk-{f}')
-    add(c, tb, dict(id=c['id'], fdi=f, kind='crown', bounds=c['bounds'], mesial=c['mesial']))
-    add(b, bb, dict(id=b['id'], fdi=f, kind='bracket', slot=b['slot'], bounds=b['bounds']))
+m, buf, parts = load(); fr = frames(parts)
+upper = np.mean([fr[f]['c'] for f in fr if f < 30], axis=0); lower = np.mean([fr[f]['c'] for f in fr if f >= 30], axis=0)
+to_lower = (lower - upper) / np.linalg.norm(lower - upper)
+out, recs = bytearray(), []
+for f in [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26]:
+    R, c = fr[f]['R'], fr[f]['c']
+    pos, _, _ = mesh_of(buf, parts[('tooth', f)])
+    loc = (pos - c) @ R.T
+    neck = neck_of(loc, f % 10); crown_c = loc[loc[:, 1] > neck][:, [0, 2]].mean(0); shift = np.array([crown_c[0], neck, crown_c[1]])
+    b = next(p for p in bl['parts'] if p['fdi'] == f)
+    v = np.frombuffer(bb, np.float32, b['vertexCount'] * 3, b['pos']).reshape(-1, 3).astype(np.float64)
+    n = np.frombuffer(bb, np.float32, b['vertexCount'] * 3, b['nrm']).reshape(-1, 3).astype(np.float64)
+    i = np.frombuffer(bb, np.uint16, b['indexCount'], b['idx'])
+    w = ((v + shift) @ R + c).astype(np.float32); nw = (n @ R).astype(np.float32); slot = (np.array(b['slot']) + shift) @ R + c
+    off = len(out); out += w.tobytes(); no = len(out); out += nw.tobytes(); io = len(out); out += i.tobytes()
+    while len(out) % 4: out += b'\0'
+    recs.append(dict(fdi=f, vertexCount=len(w), indexCount=int(i.size), pos=off, nrm=no, idx=io, slot=slot.round(3).tolist(), neck=(shift @ R + c).round(3).tolist(), c=c.round(3).tolist(), R=R.round(6).tolist(), mesial=fr[f]['mesial']))
+    print(f, 'bracket world bounds', w.min(0).round(1), w.max(0).round(1), 'tooth', pos.min(0).round(1), pos.max(0).round(1))
 (ROOT / 'site/public/models/braces.bin').write_bytes(out)
-json.dump(dict(units='mm', note='upper arch crowns (ToothFairy3-derived library) and Dentaurum bracket scans, tooth frames', parts=parts), open(ROOT / 'site/public/models/braces.json', 'w'))
-print(len(out) / 1e6, 'MB', len(parts), 'parts')
+json.dump(dict(note='Dentaurum bracket scans in the jaw frame', down=to_lower.round(6).tolist(), teeth=recs), open(ROOT / 'site/public/models/braces.json', 'w'))
+print(len(out) / 1e6, 'MB')

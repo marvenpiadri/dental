@@ -2,134 +2,146 @@ import type * as T from 'three';
 
 /** What can be isolated in the demo, in the order the copy names them. */
 export const BRACE_PARTS = ['bracket', 'wire', 'tube'] as const;
-const FDI = [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26];
-/** An invented crowded mouth: per tooth, shift along the arch (dx), out toward the lip (dz), toward the gums (dy), spin about the tooth's long axis (rot) and lean (tip), mm and degrees. Not a patient. */
+/** An invented crowded mouth, applied to the site's own jaw: per tooth, shift along the arch toward the midline (dx), out toward the lip (dz), toward the gums (dy), spin about the tooth's long axis (rot) and lean (tip), mm and degrees. Not a patient. */
 const CROWD: Record<number, { dx?: number; dz?: number; dy?: number; rot?: number; tip?: number }> = {
   16: { rot: 12, dx: -1 }, 15: { rot: 28, dz: -1.5 }, 14: { dz: 1.6, rot: -10 }, 13: { dz: 3.4, dy: -2.6, tip: -14, dx: 1 }, 12: { dz: -2.8, rot: 38, tip: 8 }, 11: { dz: 0.8, rot: -22, dy: 0.8 },
-  21: { dz: -1.4, rot: 16, dy: -0.4 }, 22: { dz: -2.4, rot: -34, tip: -6 }, 23: { dz: 3.1, dy: -2.2, tip: 15, dx: -1 }, 24: { dz: -1.2, rot: 24 }, 25: { dz: 1.4, rot: -18 }, 26: { rot: -10, dx: 1 },
+  21: { dz: -1.4, rot: 16, dy: -0.4 }, 22: { dz: -2.4, rot: -34, tip: -6 }, 23: { dz: 3.1, dy: -2.2, tip: 15, dx: 1 }, 24: { dz: -1.2, rot: 24 }, 25: { dz: 1.4, rot: -18 }, 26: { rot: -10, dx: -1 },
 };
-interface Part { id: string; fdi: number; kind: 'crown' | 'bracket'; vertexCount: number; indexCount: number; pos: number; nrm: number; idx: number; bounds: number[][]; slot?: number[]; mesial?: number }
+const ORDER = [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26];
+interface JawPart { id: string; group: string; fdi: number | null; n: number; tris: number; big: boolean; lo: number[]; hi: number[]; pos: number; nor: number; idx: number }
+interface Rec { fdi: number; vertexCount: number; indexCount: number; pos: number; nrm: number; idx: number; slot: number[]; neck: number[]; c: number[]; R: number[][]; mesial: number }
 const DEG = Math.PI / 180;
 
-/** The upper arch (16 to 26) with a bracket on every tooth and a silver archwire through their slots, moving between crowded and aligned. */
+/** The site's own upper jaw (the one in the hero) with a Dentaurum bracket on every tooth from 16 to 26 and a silver archwire through their slots, moving between crowded and aligned. */
 export class BracesScene {
   private renderer!: T.WebGLRenderer; private scene!: T.Scene; private camera!: T.PerspectiveCamera; private spin!: T.Group;
-  private teeth: { fdi: number; node: T.Group; crown: T.Mesh; bracket: T.Mesh; base: T.Vector3; q: T.Quaternion; slot: T.Vector3; tan: T.Vector3; nrm: T.Vector3 }[] = [];
-  private wire!: T.Mesh; private mats!: Record<'crown' | 'bracket' | 'tube' | 'wire' | 'gum', T.MeshPhysicalMaterial>; private T3!: typeof T;
-  private t = 0; private sel = -1; private az = 0; private vel = 0; private dragging = false; private lastX = 0; private el = 0.28; private dist = 150;
+  private teeth: { rec: Rec; node: T.Group; slot: T.Vector3; base: T.Matrix4; corr: T.Vector3; mesh: T.Mesh; bracket: T.Mesh }[] = [];
+  private wire!: T.Mesh; private rootMats: T.MeshPhysicalMaterial[] = []; private mats!: Record<'tooth' | 'bone' | 'bracket' | 'tube' | 'wire', T.MeshPhysicalMaterial>; private T3!: typeof T;
+  private t = 0; private az = 0; private dragging = false; private lastX = 0; private el = 0.1; private dist = 150;
   private raf = 0; private running = false; private visible = true; private cleanup: (() => void)[] = [];
 
   static async create(canvas: HTMLCanvasElement): Promise<BracesScene> {
-    const [three, env, meta, buf] = await Promise.all([import('three'), import('three/examples/jsm/environments/RoomEnvironment.js'),
-      fetch('models/braces.json').then((r) => { if (!r.ok) throw new Error('braces.json'); return r.json(); }), fetch('models/braces.bin').then((r) => { if (!r.ok) throw new Error('braces.bin'); return r.arrayBuffer(); })]);
-    const s = new BracesScene(); s.build(three, env.RoomEnvironment, meta.parts as Part[], buf, canvas); return s;
+    const get = (u: string) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r; });
+    const [three, env, jm, jb, bm, bb] = await Promise.all([import('three'), import('three/examples/jsm/environments/RoomEnvironment.js'),
+      get('models/jaw.json').then((r) => r.json()), get('models/jaw.bin').then((r) => r.arrayBuffer()), get('models/braces.json').then((r) => r.json()), get('models/braces.bin').then((r) => r.arrayBuffer())]);
+    const s = new BracesScene(); s.build(three, env.RoomEnvironment, jm.parts as JawPart[], jb, bm.teeth as Rec[], bb, canvas); return s;
   }
 
-  private build(T3: typeof T, RoomEnvironment: new () => T.Scene, parts: Part[], buf: ArrayBuffer, canvas: HTMLCanvasElement): void {
+  private build(T3: typeof T, RoomEnvironment: new () => T.Scene, jaw: JawPart[], jb: ArrayBuffer, recs: Rec[], bb: ArrayBuffer, canvas: HTMLCanvasElement): void {
     this.T3 = T3;
     this.renderer = new T3.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); this.renderer.toneMapping = T3.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.95;
     this.scene = new T3.Scene(); const pm = new T3.PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
-    const key = new T3.DirectionalLight(0xffffff, 1.2); key.position.set(30, 60, 90); this.scene.add(key);
+    const key = new T3.DirectionalLight(0xffffff, 1.1); key.position.set(30, 60, 90); this.scene.add(key);
     this.camera = new T3.PerspectiveCamera(24, 1, 5, 2000);
+    const steel = { color: 0xb9c0c7, metalness: 1, roughness: 0.3 };
     this.mats = {
-      crown: new T3.MeshPhysicalMaterial({ color: 0xf1ede4, metalness: 0, roughness: 0.34, clearcoat: 0.5 }),
-      bracket: new T3.MeshPhysicalMaterial({ color: 0xb9c0c7, metalness: 1, roughness: 0.3 }),
-      tube: new T3.MeshPhysicalMaterial({ color: 0xb9c0c7, metalness: 1, roughness: 0.3 }),
+      tooth: new T3.MeshPhysicalMaterial({ color: 0xf1ede4, roughness: 0.34, clearcoat: 0.5 }),
+      bone: new T3.MeshPhysicalMaterial({ color: 0xd9a0a8, roughness: 0.6, transparent: true, opacity: 0.12, depthWrite: false, side: T3.DoubleSide }),
+      bracket: new T3.MeshPhysicalMaterial(steel), tube: new T3.MeshPhysicalMaterial(steel),
       wire: new T3.MeshPhysicalMaterial({ color: 0xe3e7ea, metalness: 1, roughness: 0.16 }),
-      gum: new T3.MeshPhysicalMaterial({ color: 0xc9707e, roughness: 0.62, side: T3.DoubleSide }),
     };
-    const geo = (p: Part) => { const g = new T3.BufferGeometry();
-      g.setAttribute('position', new T3.BufferAttribute(new Float32Array(buf, p.pos, p.vertexCount * 3), 3)); g.setAttribute('normal', new T3.BufferAttribute(new Float32Array(buf, p.nrm, p.vertexCount * 3), 3));
-      g.setIndex(new T3.BufferAttribute(new Uint16Array(buf, p.idx, p.indexCount), 1)); return g; };
+    // The jaw's parts are stored as int16 positions inside their bounds and int8 normals (see tools/site-jaw.py).
+    const jawGeo = (p: JawPart) => {
+      const q = new Int16Array(jb, p.pos, p.n * 3), nq = new Int8Array(jb, p.nor, p.n * 4), pos = new Float32Array(p.n * 3), nor = new Float32Array(p.n * 3);
+      for (let i = 0; i < p.n; i++) for (let k = 0; k < 3; k++) { pos[i * 3 + k] = p.lo[k] + ((q[i * 3 + k] + 32767) / 65534) * (p.hi[k] - p.lo[k]); nor[i * 3 + k] = nq[i * 4 + k] / 127; }
+      const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(pos, 3)); g.setAttribute('normal', new T3.BufferAttribute(nor, 3));
+      g.setIndex(new T3.BufferAttribute(new Uint16Array(jb, p.idx, p.tris * 3), 1)); return g;
+    };
+    const byId = new Map(jaw.map((p) => [p.id, p]));
+    const root = new T3.Group(); this.spin = new T3.Group(); this.spin.add(root); this.scene.add(this.spin);
 
-    // Arch: a flattened ellipse through the tooth centres; teeth sit side by side along it, lip side outward. Right-side teeth on +x so the tooth frames (x = up cross lip) keep their mesial sides toward the midline.
-    const W = 29, D = 38, N = 2.4, curve = (x: number) => D * (1 - Math.min(1, Math.abs(x / W)) ** N) ** (1 / N);
-    const pts: { x: number; z: number; s: number }[] = []; let sArc = 0, px = 0, pz = curve(0);
-    for (let i = 0; i <= 2400; i++) { const x = (i / 2400) * W, z = curve(x); sArc += Math.hypot(x - px, z - pz); px = x; pz = z; pts.push({ x, z, s: sArc }); }
-    const at = (s: number) => { let k = 1; while (k < pts.length - 1 && pts[k].s < s) k++; const a = pts[k - 1], b = pts[k], f = (s - a.s) / Math.max(b.s - a.s, 1e-6); return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, dx: b.x - a.x, dz: b.z - a.z }; };
-    const Y = new T3.Vector3(0, 1, 0), root = new T3.Group(); this.spin = new T3.Group(); this.spin.add(root); this.scene.add(this.spin);
-    const half = (f: number) => { const c = parts.find((p) => p.id === `crown-${f}`)!; return (c.bounds[1][0] - c.bounds[0][0]) * 0.46; };
-    const place = (list: number[], side: 1 | -1) => { let s = 0; for (const f of list) {
-      s += half(f); const a = at(s), tan = new T3.Vector3(side * a.dx, 0, a.dz).normalize(), nrm = new T3.Vector3(side * a.dz, 0, -a.dx).normalize(); // outward: away from the arch's inside
-      if (nrm.z < 0) nrm.negate(); nrm.x = Math.abs(nrm.x) * side;
-      const xAx = new T3.Vector3().crossVectors(Y, nrm).normalize(), q = new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(xAx, Y, nrm));
-      const crownP = parts.find((p) => p.id === `crown-${f}`)!, bkP = parts.find((p) => p.id === `bk-${f}`)!;
-      const node = new T3.Group(), crown = new T3.Mesh(geo(crownP), this.mats.crown), bracket = new T3.Mesh(geo(bkP), f % 10 >= 6 ? this.mats.tube : this.mats.bracket);
-      node.add(crown, bracket); root.add(node);
-      this.teeth.push({ fdi: f, node, crown, bracket, base: new T3.Vector3(side * a.x, 0, a.z), q, slot: new T3.Vector3(...(bkP.slot as [number, number, number])), tan: xAx, nrm });
-      s += half(f); } };
-    place([11, 12, 13, 14, 15, 16], 1); place([21, 22, 23, 24, 25, 26], -1);
-    this.teeth.sort((a, b) => FDI.indexOf(a.fdi) - FDI.indexOf(b.fdi));
+    // The scan is Z-up with the front toward -y (the hero jaw turns it the same way): up = +z, front = -y.
+    const V = (a: number[]) => new T3.Vector3(...(a as [number, number, number])), U = new T3.Vector3(0, 0, 1), front = new T3.Vector3(0, -1, 0);
+    const Rg = new T3.Vector3().crossVectors(U, front), center = new T3.Vector3();
+    for (const r of recs) center.add(V(r.c)); center.divideScalar(recs.length);
+    root.matrixAutoUpdate = false; root.matrix.makeBasis(Rg, U, front).transpose().multiply(new T3.Matrix4().makeTranslation(-center.x, -center.y, -center.z)); root.matrixWorldNeedsUpdate = true;
 
-    // Gum: a rounded ridge swept along the arch, so the crowns come out of something.
-    const prof: [number, number][] = [[-6.5, -4.5], [-6.5, -0.6], [-5.6, 0.3], [4.2, 0.5], [5.2, -0.6], [5.2, -4.5]];
-    const gp: number[] = [], gi: number[] = [], rows = 120, xs = Array.from({ length: rows + 1 }, (_, i) => -W - 3 + ((2 * (W + 3)) * i) / rows);
-    const arch = (x: number) => { const ax = Math.min(Math.abs(x), W - 0.001), z = curve(ax), e = 0.01, z2 = curve(Math.min(ax + e, W - 0.0005)), tx = e, tz = z2 - z, l = Math.hypot(tx, tz); return { z, nx: (Math.sign(x) || 1) * tz / l * -1, nz: tx / l }; };
-    for (const x of xs) { const a = arch(x); const sg = Math.sign(x) || 1; for (const [n, y] of prof) { gp.push(x + (sg * Math.abs(a.nx)) * n, y, a.z + Math.abs(a.nz) * n); } }
-    for (let i = 0; i < rows; i++) for (let j = 0; j < prof.length - 1; j++) { const a = i * prof.length + j, b = a + prof.length; gi.push(a, b, a + 1, b, b + 1, a + 1); }
-    const gg = new T3.BufferGeometry(); gg.setAttribute('position', new T3.Float32BufferAttribute(gp, 3)); gg.setIndex(gi); gg.computeVertexNormals();
-    root.add(new T3.Mesh(gg, this.mats.gum));
+    const bone = byId.get('tf-bone-maxilla'); if (bone) { const g = jawGeo(bone); root.add(new T3.Mesh(g, this.mats.bone)); }
+    const bgeo = (r: Rec) => { const g = new T3.BufferGeometry();
+      g.setAttribute('position', new T3.BufferAttribute(new Float32Array(bb, r.pos, r.vertexCount * 3), 3)); g.setAttribute('normal', new T3.BufferAttribute(new Float32Array(bb, r.nrm, r.vertexCount * 3), 3));
+      g.setIndex(new T3.BufferAttribute(new Uint16Array(bb, r.idx, r.indexCount), 1)); return g; };
+    for (const f of ORDER) {
+      const r = recs.find((x) => x.fdi === f)!, tp = byId.get(`tf-tooth-${f}`)!;
+      const node = new T3.Group(); node.matrixAutoUpdate = false;
+      const mesh = new T3.Mesh(jawGeo(tp), this.rootFade(r)), bracket = new T3.Mesh(bgeo(r), f % 10 >= 6 ? this.mats.tube : this.mats.bracket);
+      node.add(mesh, bracket); root.add(node);
+      this.teeth.push({ rec: r, node, slot: V(r.slot), base: new T3.Matrix4(), corr: new T3.Vector3(), mesh, bracket });
+    }
+    // The aligned state also levels the brackets: each slot is moved along "up" to the smoothed height of its neighbours, so the wire runs as one smooth curve.
+    const h = this.teeth.map((t) => t.slot.dot(U)), sm = h.slice();
+    for (let k = 0; k < 4; k++) for (let i = 1; i < sm.length - 1; i++) sm[i] = (sm[i - 1] + 2 * sm[i] + sm[i + 1]) / 4;
+    this.teeth.forEach((t, i) => t.corr.copy(U).multiplyScalar(Math.max(-1.6, Math.min(1.6, sm[i] - h[i]))));
 
     this.wire = new T3.Mesh(new T3.BufferGeometry(), this.mats.wire); this.wire.frustumCulled = false; root.add(this.wire);
-    root.position.set(0, -6, -D * 0.5);
     this.setAmount(0);
 
-    const ro = new ResizeObserver(() => this.resize()); ro.observe(canvas.parentElement ?? canvas); this.cleanup.push(() => ro.disconnect());
-    const io = new IntersectionObserver((e) => { this.visible = e[0].isIntersecting; this.kick(); }); io.observe(canvas); this.cleanup.push(() => io.disconnect());
     const host = canvas.parentElement ?? canvas;
-    const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('button, input, label, mat-slider')) return; this.dragging = true; this.lastX = e.clientX; this.vel = 0; host.setPointerCapture?.(e.pointerId); this.kick(); };
-    const move = (e: PointerEvent) => { if (!this.dragging) return; const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.az = Math.max(-1.1, Math.min(1.1, this.az + dx * 0.006)); this.vel = 0; this.kick(); };
+    const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.cleanup.push(() => ro.disconnect());
+    const io = new IntersectionObserver((e) => { this.visible = e[0].isIntersecting; this.kick(); }); io.observe(canvas); this.cleanup.push(() => io.disconnect());
+    const down_ = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('button, input, label, mat-slider')) return; this.dragging = true; this.lastX = e.clientX; host.setPointerCapture?.(e.pointerId); this.kick(); };
+    const move = (e: PointerEvent) => { if (!this.dragging) return; const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.az = Math.max(-1.1, Math.min(1.1, this.az + dx * 0.006)); this.kick(); };
     const up = () => { this.dragging = false; };
-    host.addEventListener('pointerdown', down); host.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-    this.cleanup.push(() => { host.removeEventListener('pointerdown', down); host.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); });
+    host.addEventListener('pointerdown', down_); host.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    this.cleanup.push(() => { host.removeEventListener('pointerdown', down_); host.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); });
     this.resize();
+  }
+
+  /** The tooth's own material: opaque down to the neck, then fading out along the root, so the crowns read and the roots stay a quiet hint of the real jaw. */
+  private rootFade(r: Rec): T.MeshPhysicalMaterial {
+    const T3 = this.T3, m = this.mats.tooth.clone(), neck = new T3.Vector3(...(r.neck as [number, number, number])), axis = new T3.Vector3(...(r.R[1] as [number, number, number])).negate();
+    m.transparent = true; m.customProgramCacheKey = () => `root-${r.fdi}`;
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms['uNeck'] = { value: neck }; sh.uniforms['uAxis'] = { value: axis };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uNeck; uniform vec3 uAxis; varying float vRoot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoot = dot(position - uNeck, uAxis);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoot;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= mix(1.0, 0.1, smoothstep(0.3, 3.0, vRoot));');
+    };
+    this.rootMats.push(m); return m;
   }
 
   /** 0 = crowded, 1 = aligned. */
   setAmount(v: number): void {
-    const T3 = this.T3; this.t = Math.min(1, Math.max(0, v)); const k = 1 - this.t, e = k * k * (3 - 2 * k) * 1; // ease on the way in, so the slider feels the same at both ends
-    const qa = new T3.Quaternion(), qb = new T3.Quaternion(), slotW: T.Vector3[] = [];
+    const T3 = this.T3; this.t = Math.min(1, Math.max(0, v)); const k = 1 - this.t, w = k * k * (3 - 2 * k), e = 1 - w;
+    const slotW: T.Vector3[] = [], A = new T3.Matrix4(), Rm = new T3.Matrix4(), D = new T3.Matrix4(), q = new T3.Quaternion();
     for (const th of this.teeth) {
-      const c = CROWD[th.fdi] ?? {}; const f = k > 0 ? e : 0;
-      th.node.position.copy(th.base).addScaledVector(th.tan, (c.dx ?? 0) * f).addScaledVector(th.nrm, (c.dz ?? 0) * f); th.node.position.y += -(c.dy ?? 0) * f;
-      qa.setFromAxisAngle(new T3.Vector3(0, 1, 0), (c.rot ?? 0) * DEG * f); qb.setFromAxisAngle(new T3.Vector3(0, 0, 1), (c.tip ?? 0) * DEG * f);
-      th.node.quaternion.copy(th.q).multiply(qa).multiply(qb); th.node.updateMatrixWorld(true);
-      slotW.push(th.slot.clone().applyMatrix4(th.node.matrix)); // the wire lives in the same parent as the teeth
+      const { rec } = th, c = CROWD[rec.fdi] ?? {}, cc = new T3.Vector3(...(rec.c as [number, number, number]));
+      Rm.set(...(rec.R[0] as [number, number, number]), 0, ...(rec.R[1] as [number, number, number]), 0, ...(rec.R[2] as [number, number, number]), 0, 0, 0, 0, 1); // world -> tooth frame
+      q.setFromAxisAngle(new T3.Vector3(0, 1, 0), (c.rot ?? 0) * DEG * w).multiply(new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0, 0, 1), (c.tip ?? 0) * DEG * w));
+      D.compose(new T3.Vector3((c.dx ?? 0) * rec.mesial * w, -(c.dy ?? 0) * w, (c.dz ?? 0) * w), q, new T3.Vector3(1, 1, 1));
+      // tooth-frame move D, about the tooth's own centre, then the levelling shift
+      A.makeTranslation(th.corr.x * e, th.corr.y * e, th.corr.z * e).multiply(new T3.Matrix4().makeTranslation(cc.x, cc.y, cc.z)).multiply(Rm.clone().transpose()).multiply(D).multiply(Rm).multiply(new T3.Matrix4().makeTranslation(-cc.x, -cc.y, -cc.z));
+      th.node.matrix.copy(A); th.node.matrixWorldNeedsUpdate = true; slotW.push(th.slot.clone().applyMatrix4(A));
     }
-    // The wire runs through every slot, plus a short tail behind each last molar.
-    // Posterior tails continue the arch past the last molars.
-    const path = [slotW[0], ...slotW, slotW[slotW.length - 1]]; path[0] = slotW[0].clone().add(slotW[0].clone().sub(slotW[1]).setY(0).normalize().multiplyScalar(6));
-    path[path.length - 1] = slotW[slotW.length - 1].clone().add(slotW[slotW.length - 1].clone().sub(slotW[slotW.length - 2]).setY(0).normalize().multiplyScalar(6));
-    this.wire.geometry.dispose(); this.wire.geometry = new T3.TubeGeometry(new T3.CatmullRomCurve3(path, false, 'centripetal'), 220, 0.27, 10, false);
+    // The wire runs through every slot, with a short tail behind each last molar.
+    const n = slotW.length, path = [slotW[0].clone().add(slotW[0].clone().sub(slotW[1]).normalize().multiplyScalar(8)), ...slotW, slotW[n - 1].clone().add(slotW[n - 1].clone().sub(slotW[n - 2]).normalize().multiplyScalar(8))];
+    this.wire.geometry.dispose(); this.wire.geometry = new T3.TubeGeometry(new T3.CatmullRomCurve3(path, false, 'centripetal'), 240, 0.27, 10, false);
     this.kick();
   }
 
   /** Isolate one kind of part (index into BRACE_PARTS) or show everything with -1. */
   select(i: number): void {
-    this.sel = i;
     const want = [['bracket'], ['wire'], ['tube']] as const, m = this.mats;
-    for (const k of ['crown', 'gum', 'bracket', 'tube', 'wire'] as const) { const dim = i >= 0 && !(want[i] as readonly string[]).includes(k); m[k].transparent = dim; m[k].opacity = dim ? 0.14 : 1; m[k].depthWrite = !dim; m[k].needsUpdate = true; }
+    for (const rm of this.rootMats) { rm.opacity = i >= 0 && i !== 3 ? 0.12 : 1; }
+    for (const k of ['bone', 'bracket', 'tube', 'wire'] as const) { const dim = i >= 0 && !(want[i] as readonly string[]).includes(k); m[k].transparent = dim || k === 'bone'; m[k].opacity = dim ? 0.12 : k === 'bone' ? 0.12 : 1; m[k].depthWrite = !dim && k !== 'bone'; m[k].needsUpdate = true; }
     this.kick();
   }
 
   private resize(): void {
     const el = this.renderer.domElement.parentElement ?? this.renderer.domElement, w = el.clientWidth || 1, h = el.clientHeight || 1;
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    const t = Math.tan((24 / 2) * DEG); this.dist = Math.max(36 / t * 1.02, 44 / (t * (w / h))) * (w < 1000 ? 1.18 : 1); this.kick();
+    const t = Math.tan((24 / 2) * DEG); this.dist = Math.max(40 / t * 1.02, 48 / (t * (w / h))) * (w < 1000 ? 1.18 : 1); this.kick();
   }
   private kick(): void { if (!this.running) { this.running = true; this.raf = requestAnimationFrame(this.frame); } }
   private frame = (): void => {
-    if (!this.visible || document.hidden) { this.running = false; return; }
+    this.running = false; if (!this.visible || document.hidden) return;
     const r = this.dist, a = this.az, e = this.el;
-    this.camera.position.set(Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r + 4, Math.cos(a) * Math.cos(e) * r); this.camera.lookAt(0, 0, 0);
+    this.camera.position.set(Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, Math.cos(a) * Math.cos(e) * r); this.camera.lookAt(0, 0, 0);
     this.renderer.render(this.scene, this.camera);
-    this.running = false;
   };
 
   dispose(): void {
     cancelAnimationFrame(this.raf); this.running = false; this.cleanup.forEach((f) => f());
     this.scene.traverse((o) => { const m = o as T.Mesh; m.geometry?.dispose?.(); });
-    for (const m of Object.values(this.mats)) m.dispose(); this.renderer.dispose();
+    for (const m of [...Object.values(this.mats), ...this.rootMats]) m.dispose(); this.renderer.dispose();
   }
 }

@@ -206,7 +206,7 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
   // The real bracket (stainless steel, as scanned) and its silver archwire segment; the drawn ones above stand in until the scans arrive or if they fail.
   const realBk = new T.Mesh(undefined, new T.MeshStandardMaterial({ color: 0xc9d0d6, metalness: 0.3, roughness: 0.38 })); realBk.visible = false;
   const bkGeo = new Map<number, import('three').BufferGeometry>();
-  let bkSet: Map<number, BkPart> | null = null, bkAsked = false;
+  let bkSet: Map<number, BkPart> | null = null, bkAsked = false, bkFailed = false;
   const bkGeometry = (no: number, buf: ArrayBuffer) => {
     const hit = bkGeo.get(no); if (hit) return hit;
     const p = bkSet?.get(no); if (!p) return null;
@@ -430,10 +430,11 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     lesion.position.set(0, ymin - mid + (ymax - ymin) * 0.02, 0);
     // Orthodontic appliance on the lip side.
     const ortho = str('orthoAppliance'), wantBk = (ortho === 'bracket' || ortho === 'braces') && !gone && !implant;
-    if (wantBk && !bkAsked) { bkAsked = true; void loadBrackets().then((l) => { bkSet = l.parts; bkBuf = l.buf; if (last) apply(last[0], last[1], last[2]); }).catch(() => undefined); }
+    if (wantBk && !bkAsked) { bkAsked = true; void loadBrackets().then((l) => { bkSet = l.parts; bkBuf = l.buf; if (last) apply(last[0], last[1], last[2]); }).catch(() => { bkFailed = true; if (last) apply(last[0], last[1], last[2]); }); }
     const real = wantBk && bkBuf ? bkGeometry(no, bkBuf) : null;
     realBk.visible = !!real; if (real) { realBk.geometry = real; realBk.position.set(0, -mid, 0); }
-    bracket.visible = ortho === 'bracket' && !gone && !implant && !real;
+    const drawn = bkFailed && !real; // the drawn stand-ins only when the scans could not load, never while they are on their way
+    bracket.visible = ortho === 'bracket' && !gone && !implant && drawn;
     bracket.position.set(0, h * 0.5 - mid, bounds[1][2] * 0.85);
     // Malposition: rotation about the long axis, drift along the arch, vertical shift toward/away from the bite.
     const up = no < 30 ? -1 : 1, drift = str('orthoDrift'), vert = str('orthoVertical');
@@ -455,13 +456,13 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     gumMat.color.set(mc >= 3 ? 0xd9627a : 0xe58a9b);
     gum.scale.z = gum.scale.x; gum.position.set(0, -mid - [0, 0.4, 1.0, 1.7, 2.5][Math.max(mc, 0)], 0);
     contactDots.forEach((d, i) => { const on = !gone && !!flag(i === 0 ? 'contactMesial' : 'contactDistal'); d.visible = on; d.position.set((i === 0 ? mesial : -mesial) * (bounds[1][0] - bounds[0][0]) / 2, h * 0.7 - mid, 0); });
-    braces.visible = ortho === 'braces' && !gone && !implant;
+    braces.visible = ortho === 'braces' && !gone && !implant && (!!real || drawn);
     const sl = bkSet?.get(no)?.slot;
-    for (const [i, c] of braces.children.entries()) c.visible = i === 2 ? true : !real; // the drawn bracket, slot and ties give way to the scan; the wire stays
+    for (const [i, c] of braces.children.entries()) c.visible = i === 2 ? !!real || drawn : drawn; // the drawn bracket, slot and ties give way to the scan; the wire stays
     braces.scale.setScalar(real ? 1 : 1.35);
     if (real && sl) { braces.position.set(sl[0], sl[1] - mid, sl[2]); braces.children[2].position.set(0, 0, 0); braces.children[2].scale.y = (bounds[1][0] - bounds[0][0] + 2) / 24; }
     else { braces.position.set(0, h * 0.5 - mid, bounds[1][2] * 0.85); braces.children[2].position.set(0, 0, 0.65); braces.children[2].scale.y = 1; }
-    const molarBraces = braces.visible && no % 10 >= 6; // molars carry a band with a tube instead of a bonded bracket
+    const molarBraces = braces.visible && drawn && no % 10 >= 6; // only the drawn stand-in needs a band; the scanned tube is its own part
     band.visible = (str('orthoAppliance') === 'band' || molarBraces) && !gone && !implant;
     band.position.set(0, h * 0.45 - mid, 0);
     band.scale.set((bounds[1][0] - bounds[0][0]) / 9.6, 0.45, (bounds[1][2] - bounds[0][2]) / 9.6);
