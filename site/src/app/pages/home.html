@@ -85,6 +85,15 @@
   <p class="implant-note wrap">{{ c().implant.note }}</p>
 </section>
 
+<section class="implant braces dark-zone" id="braces" aria-labelledby="br-h">
+  <div class="implant-head wrap">
+    <h2 id="br-h">{{ c().braces.h2 }}</h2>
+    <p>{{ c().braces.lead }}</p>
+  </div>
+  <ds-braces class="implant-stage" [parts]="c().braces.parts" [label]="c().braces.label" [together]="c().braces.together" [apart]="c().braces.apart" [hint]="c().braces.hint" [allLabel]="c().braces.all" />
+  <p class="implant-note wrap">{{ c().braces.note }}</p>
+</section>
+
 <section class="clinic" id="clinic" aria-labelledby="clinic-h">
   <div class="wrap">
     <h2 id="clinic-h">{{ c().clinic.h2 }}</h2>

@@ -36,6 +36,18 @@ export const home = pair(
       ],
       note: 'In the chart today, a tooth marked as an implant replaces its root in the 3D view. Showing the four parts inside the chart is in development. This is an illustrative model of a typical single-tooth system, not a specific brand and not a treatment recommendation.',
     },
+    braces: {
+      h2: 'What braces do, tooth by tooth.',
+      lead: 'Braces are a system, not a shape. A bracket is bonded to each tooth, a tube sits on each back molar, and one wire runs through all of their slots. As the wire settles, it carries every tooth toward the curve of the arch. Move the slider to see the same mouth before and after.',
+      label: 'An upper dental arch with a bracket on every tooth and a silver archwire, shown crowded and then aligned.',
+      together: 'Crowded', apart: 'Aligned', hint: 'Drag to turn it. Tap a part to isolate it.', all: 'All parts',
+      parts: [
+        { h: 'Bracket', p: 'Bonded to the front of the tooth. The slot is cut across it, so the tooth can only sit the way the wire runs through it. Canine brackets carry a hook.' },
+        { h: 'Archwire', p: 'One continuous wire through every slot. When the teeth are crowded it has to bend to reach them, and it pulls each one toward its place as it straightens.' },
+        { h: 'Molar tube', p: 'The back molars take a tube instead of a bracket. The wire slides into it, and the tube holds the end of the arch steady.' },
+      ],
+      note: 'An illustrative model with an invented crowding pattern, not a patient and not a treatment plan. Real movement takes months and is planned by an orthodontist. In the chart, a tooth can be marked with a bracket, braces or a band, and it shows on the tooth in 3D.',
+    },
     schedule: {
       h2: 'Your whole day on one grid.',
       lead: 'Every chair, every dentist, every visit. This is a working demo with made-up patients: select a visit and move it through the day, or book a new one by clicking an empty slot or using the form.',
@@ -135,6 +147,18 @@ export const home = pair(
         { h: 'Implant', p: 'Le fût placé dans la mâchoire. Son diamètre suit la position de la dent remplacée : un site molaire reçoit un implant plus large qu’une incisive inférieure.' },
       ],
       note: 'Dans le schéma, aujourd’hui, une dent marquée comme implant remplace sa racine en 3D. L’affichage des quatre pièces dans le schéma est en cours de développement. Ce modèle illustre un système unitaire courant, ni une marque précise ni une recommandation de traitement.',
+    },
+    braces: {
+      h2: 'Ce que font les bagues, dent par dent.',
+      lead: 'Des bagues forment un système, pas une forme. Un bracket est collé sur chaque dent, un tube se place sur chaque grosse molaire, et un seul fil passe dans toutes leurs fentes. En se détendant, le fil entraîne chaque dent vers la courbe de l’arcade. Déplacez le curseur pour voir la même bouche avant et après.',
+      label: 'Une arcade dentaire supérieure avec un bracket sur chaque dent et un arc argenté, d’abord encombrée puis alignée.',
+      together: 'Encombrée', apart: 'Alignée', hint: 'Faites glisser pour la tourner. Touchez une pièce pour l’isoler.', all: 'Toutes les pièces',
+      parts: [
+        { h: 'Bracket', p: 'Collé sur la face avant de la dent. La fente le traverse : la dent ne peut se placer que comme le fil la guide. Les brackets de canine portent un crochet.' },
+        { h: 'Arc', p: 'Un seul fil continu dans toutes les fentes. Quand les dents sont encombrées, il doit se courber pour les atteindre, puis il tire chacune vers sa place en se redressant.' },
+        { h: 'Tube molaire', p: 'Les grosses molaires reçoivent un tube à la place d’un bracket. Le fil y coulisse et le tube maintient l’extrémité de l’arcade.' },
+      ],
+      note: 'Un modèle illustratif à l’encombrement inventé, ni un patient ni un plan de traitement. Le déplacement réel prend des mois et se planifie avec un orthodontiste. Dans le schéma, une dent peut être marquée avec un bracket, des bagues ou une bague de molaire, et cela s’affiche sur la dent en 3D.',
     },
     schedule: {
       h2: 'Toute votre journée sur une seule grille.',

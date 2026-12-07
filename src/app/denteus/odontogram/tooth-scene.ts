@@ -36,6 +36,12 @@ const impPart = (p: ImpPart): Promise<ArrayBuffer> => {
   return b;
 };
 
+/** The Dentaurum bracket and molar-tube scans seated on each crown (tools/tooth-lib/brackets.py), 1.3 MB, fetched when a chart first shows braces. */
+export interface BkPart { id: string; fdi: number; slot: number[]; vertexCount: number; indexCount: number; pos: number; nrm: number; idx: number }
+let bkLib: Promise<{ buf: ArrayBuffer; parts: Map<number, BkPart> }> | null = null;
+const loadBrackets = () => (bkLib ??= Promise.all([fetch('/models/teeth/brackets.json').then((r) => { if (!r.ok) throw new Error('brackets.json'); return r.json(); }), fetch('/models/teeth/brackets.bin').then((r) => r.arrayBuffer())])
+  .then(([m, buf]) => ({ buf, parts: new Map((m.parts as BkPart[]).map((p) => [p.fdi, p] as [number, BkPart])) })).catch((e) => { bkLib = null; throw e; }));
+
 const VERT = `attribute vec4 zoneA; attribute vec4 zoneB; varying vec3 vP; varying vec3 vN; varying vec4 vA; varying vec4 vB;
 void main(){ vP = position; vN = normalize(normalMatrix * normal); vA = zoneA; vB = zoneB; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
 // The weights come baked into the mesh: caries fades across a surface boundary, fillings and restorations keep a crisp edge.
@@ -191,12 +197,26 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
   const fixture = hw('hw-implant-fixture'), abutment = hw('hw-abutment'), healing = hw('hw-healing-cap', gold), cover = hw('hw-cover-screw'), bracket = hw('hw-bracket'), band = hw('hw-band');
   // Home-made hardware (not in the scan library): braces = bracket + archwire + elastic ties,.
   const braces = new T.Group();
-  { const wireM = new T.MeshStandardMaterial({ color: 0xcfd6dc, metalness: 0.7, roughness: 0.25 }), tie = new T.MeshStandardMaterial({ color: 0x1fb6a6, roughness: 0.6 });
+  { const wireM = new T.MeshStandardMaterial({ color: 0xdfe4e8, metalness: 0.95, roughness: 0.18 }), tie = new T.MeshStandardMaterial({ color: 0x1fb6a6, roughness: 0.6 });
     const bk = new T.Mesh(new T.BoxGeometry(3.4, 2.4, 1.1), new T.MeshStandardMaterial({ color: 0xe4e8ec, metalness: 0.4, roughness: 0.3 })); const slot = new T.Mesh(new T.BoxGeometry(3.4, 0.5, 0.5), new T.MeshStandardMaterial({ color: 0x40464c })); slot.position.z = 0.45;
-    const wire = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 24, 10), wireM); wire.rotation.z = Math.PI / 2; wire.position.z = 0.65;
+    const wire = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 24, 14), wireM); wire.rotation.z = Math.PI / 2; wire.position.z = 0.65;
     const ties = [-1.1, 1.1].map((x) => { const r = new T.Mesh(new T.TorusGeometry(0.42, 0.14, 8, 16), tie); r.position.set(x, 0, 0.65); r.rotation.y = Math.PI / 2; return r; });
     braces.add(bk, slot, wire, ...ties);
   }
+  // The real bracket (stainless steel, as scanned) and its silver archwire segment; the drawn ones above stand in until the scans arrive or if they fail.
+  const realBk = new T.Mesh(undefined, new T.MeshStandardMaterial({ color: 0xb9c0c7, metalness: 0.85, roughness: 0.32 })); realBk.visible = false;
+  const bkGeo = new Map<number, import('three').BufferGeometry>();
+  let bkSet: Map<number, BkPart> | null = null, bkAsked = false;
+  const bkGeometry = (no: number, buf: ArrayBuffer) => {
+    const hit = bkGeo.get(no); if (hit) return hit;
+    const p = bkSet?.get(no); if (!p) return null;
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(buf, p.pos, p.vertexCount * 3), 3));
+    g.setAttribute('normal', new T.BufferAttribute(new Float32Array(buf, p.nrm, p.vertexCount * 3), 3));
+    g.setIndex(new T.BufferAttribute(new Uint16Array(buf, p.idx, p.indexCount), 1));
+    bkGeo.set(no, g); return g;
+  };
+  let bkBuf: ArrayBuffer | null = null;
   const ringMat = new T.MeshStandardMaterial({ color: 0xe06a7a, roughness: 0.5 }), ring = new T.Mesh(new T.TorusGeometry(2.6, 0.45, 8, 28), ringMat); ring.rotation.x = Math.PI / 2; ring.visible = false; // inflamed gum collar around an implant
   band.material = new T.MeshStandardMaterial({ color: 0xc9d0d6, metalness: 0.7, roughness: 0.3, side: T.DoubleSide });
   braces.scale.setScalar(1.35);
@@ -269,7 +289,7 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
   const empty = new T.BufferGeometry();
   // Exploded view: the natural crown cut into its five surfaces, each its own mesh (same material, so colours and highlight carry over).
   const pieces = ZONES.map((z) => { const m = new T.Mesh(empty, crown.material); m.userData['zone'] = z; m.visible = false; return m; });
-  group.add(...pieces, crown, prep, shell, trunk, ...rootMeshes, pulp, fixture, abutment, healing, cover, bracket, band, braces, ring, hexSocket, impSet, mob, wound, pin, gum, ...contactDots, lesion);
+  group.add(...pieces, crown, prep, shell, trunk, ...rootMeshes, pulp, fixture, abutment, healing, cover, bracket, realBk, band, braces, ring, hexSocket, impSet, mob, wound, pin, gum, ...contactDots, lesion);
   scene.add(group, new T.AmbientLight(0xffffff, 0.8), new T.DirectionalLight(0xffffff, 1.5));
 
   let roots: { slot: number; key: string; tip: number[]; id: string; broken: string }[] = [];
@@ -380,7 +400,7 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     shared.uTop.value = top ? 1 : 0;
     shared.uExt.value.set(Math.max((bounds[1][0] - bounds[0][0]) / 2, 0.1), Math.max((bounds[1][2] - bounds[0][2]) / 2, 0.1), (bounds[1][0] + bounds[0][0]) / 2, (bounds[1][2] + bounds[0][2]) / 2);
     shared.uMes.value = mesial;
-    if (top) { for (const m of [...rootParts, pulp, lesion, fixture, abutment, healing, cover, bracket, band, braces, ring, hexSocket, mob, wound, pin, gum, ...contactDots, prep, ...pieces]) m.visible = false; }
+    if (top) { for (const m of [...rootParts, pulp, lesion, fixture, abutment, healing, cover, bracket, realBk, band, braces, ring, hexSocket, mob, wound, pin, gum, ...contactDots, prep, ...pieces]) m.visible = false; }
     if (pieces[0].visible) crown.visible = false;
     layout();
     // Implant hardware, all positioned at the neck.
@@ -409,7 +429,11 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     lesion.scale.setScalar((ymax - ymin) * (/abscess|cyst/.test(str('periapicalType') + str('apicalDx')) ? 0.06 : 0.035));
     lesion.position.set(0, ymin - mid + (ymax - ymin) * 0.02, 0);
     // Orthodontic appliance on the lip side.
-    bracket.visible = str('orthoAppliance') === 'bracket' && !gone && !implant;
+    const ortho = str('orthoAppliance'), wantBk = (ortho === 'bracket' || ortho === 'braces') && !gone && !implant;
+    if (wantBk && !bkAsked) { bkAsked = true; void loadBrackets().then((l) => { bkSet = l.parts; bkBuf = l.buf; if (last) apply(last[0], last[1], last[2]); }).catch(() => undefined); }
+    const real = wantBk && bkBuf ? bkGeometry(no, bkBuf) : null;
+    realBk.visible = !!real; if (real) { realBk.geometry = real; realBk.position.set(0, -mid, 0); }
+    bracket.visible = ortho === 'bracket' && !gone && !implant && !real;
     bracket.position.set(0, h * 0.5 - mid, bounds[1][2] * 0.85);
     // Malposition: rotation about the long axis, drift along the arch, vertical shift toward/away from the bite.
     const up = no < 30 ? -1 : 1, drift = str('orthoDrift'), vert = str('orthoVertical');
@@ -431,8 +455,12 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     gumMat.color.set(mc >= 3 ? 0xd9627a : 0xe58a9b);
     gum.scale.z = gum.scale.x; gum.position.set(0, -mid - [0, 0.4, 1.0, 1.7, 2.5][Math.max(mc, 0)], 0);
     contactDots.forEach((d, i) => { const on = !gone && !!flag(i === 0 ? 'contactMesial' : 'contactDistal'); d.visible = on; d.position.set((i === 0 ? mesial : -mesial) * (bounds[1][0] - bounds[0][0]) / 2, h * 0.7 - mid, 0); });
-    braces.visible = str('orthoAppliance') === 'braces' && !gone && !implant;
-    braces.position.set(0, h * 0.5 - mid, bounds[1][2] * 0.85);
+    braces.visible = ortho === 'braces' && !gone && !implant;
+    const sl = bkSet?.get(no)?.slot;
+    for (const [i, c] of braces.children.entries()) c.visible = i === 2 ? true : !real; // the drawn bracket, slot and ties give way to the scan; the wire stays
+    braces.scale.setScalar(real ? 1 : 1.35);
+    if (real && sl) { braces.position.set(sl[0], sl[1] - mid, sl[2]); braces.children[2].position.set(0, 0, 0); braces.children[2].scale.y = (bounds[1][0] - bounds[0][0] + 2) / 24; }
+    else { braces.position.set(0, h * 0.5 - mid, bounds[1][2] * 0.85); braces.children[2].position.set(0, 0, 0.65); braces.children[2].scale.y = 1; }
     const molarBraces = braces.visible && no % 10 >= 6; // molars carry a band with a tube instead of a bonded bracket
     band.visible = (str('orthoAppliance') === 'band' || molarBraces) && !gone && !implant;
     band.position.set(0, h * 0.45 - mid, 0);
