@@ -23,8 +23,10 @@ R = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]], float)  # scan -> tooth, a prop
 assert abs(np.linalg.det(R) - 1) < 1e-9
 out, parts, off = bytearray(), [], 0
 for d in sys.argv[1:]:
-    for f in sorted(glob.glob(d + '/*.stl')):
-        fdi = int(re.search(r'_(\d\d)_\d+-\d+-\d\d\.stl$', f).group(1))
+    # No second-molar tube was scanned: the first-molar tube is seated on each second molar too (same Roth .022 tube family), so 17/27/37/47 are not left bare.
+    jobs = [(f, int(re.search(r'_(\d\d)_\d+-\d+-\d\d\.stl$', f).group(1))) for f in sorted(glob.glob(d + '/*.stl'))]
+    jobs += [(f, fdi + 1) for f, fdi in jobs if fdi % 10 == 6]
+    for f, fdi in jobs:
         m = trimesh.load(f); m.merge_vertices(); m.update_faces(m.nondegenerate_faces())
         v, fc = fs.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), target_reduction=max(0, 1 - TRIS / len(m.faces)), agg=5)
         v = v @ R.T
@@ -66,5 +68,5 @@ for d in sys.argv[1:]:
         off = len(out); rec['bounds'] = [v.min(0).round(3).tolist(), v.max(0).round(3).tolist()]
         parts.append(rec); print(fdi, len(v), fc.shape[0], 'surf', round(float(surf), 2), 'tilt deg', round(tilt, 1))
 (ROOT / 'brackets.bin').write_bytes(out)
-json.dump(dict(units='mm', up='+y toward the bite', lip='+z', note='baked into each tooth frame at the facial axis, like the crowns', source='Dentaurum Discovery smart Roth .022 (11-15, 21-25, 31-35, 41-45) and Ortho Cast M Roth .022 molar tubes (16, 26, 36, 46), STL scans bought by the owner', parts=parts), open(ROOT / 'brackets.json', 'w'))
+json.dump(dict(units='mm', up='+y toward the bite', lip='+z', note='baked into each tooth frame at the facial axis, like the crowns', source='Dentaurum Discovery smart Roth .022 (11-15, 21-25, 31-35, 41-45) and Ortho Cast M Roth .022 molar tubes (16, 26, 36, 46, the same tube also seated on 17, 27, 37, 47), STL scans bought by the owner', parts=parts), open(ROOT / 'brackets.json', 'w'))
 print(len(out) / 1e6, 'MB')

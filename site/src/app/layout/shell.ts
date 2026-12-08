@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, ElementRef, HostListener, PLATFORM_ID, effect, inject, signal, computed } from '@angular/core';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
@@ -12,7 +12,7 @@ const NAV = [['home', ''], ['clinics', 'clinics'], ['partnership', 'partnership'
 
 @Component({
   selector: 'ds-shell',
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterOutlet, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
 })
