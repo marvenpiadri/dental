@@ -132,6 +132,8 @@ main { min-height: 60vh; }
 /* Home: scheduling demo and app screens */
 .schedule { padding-top: clamp(96px, 16vh, 180px); }
 .schedule .flow-head h2, .screens .flow-head h2 { font-size: clamp(2.2rem, 4.4vw, 4.4rem); } .schedule .flow-head p, .screens .flow-head p { color: var(--mute); font-size: 1.15rem; }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 clamp(20px, 3vw, 48px); margin: clamp(48px, 8vh, 96px) 0 0; }
+.facts > div { border-top: 1px solid var(--ink); padding-top: 18px; } .facts dt { font: 500 1.05rem/1.2 var(--sans); } .facts dd { margin: 10px 0 0; color: var(--mute); font-size: 15px; max-width: 32ch; }
 .sch-demo { margin-top: 56px; } .sch-note { margin-top: 18px; padding-bottom: 80px; font-size: 13px; color: var(--mute); }
 .screens { padding-top: clamp(96px, 16vh, 180px); background: var(--bg2); }
 
@@ -195,6 +197,7 @@ main { min-height: 60vh; }
   .bar--dark.bar--open { --bg: #050506; }
 }
 @media (max-width: 900px) {
+  .facts { grid-template-columns: 1fr 1fr; gap: 36px 28px; }
   .bar .btn--solid { display: none; }
   .nav .nav-cta { display: inline-flex; color: var(--bg); background: var(--ink); margin-top: 18px; border: 1px solid var(--ink); justify-content: center; border-radius: 2px; } .bar--dark .nav .nav-cta { color: #050506; background: #f4f4f5 !important; border-color: #f4f4f5; }
   .bar .nav .nav-cta { display: inline-flex; }

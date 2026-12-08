@@ -14,7 +14,7 @@ export interface Chapter { id: string; src: string; alt: string; h: string; p: s
           <p class="ch-p" [attr.aria-hidden]="sel() !== i">{{ it.p }}</p></li>
       }
     </ol>
-    <div class="stage" [class.ready]="ready()">
+    <div class="rig" [class.ready]="ready()">
       <canvas #c role="img" [attr.aria-label]="items()[sel()].alt"></canvas>
       @if (failed()) { <img class="still" [src]="items()[sel()].src" [alt]="items()[sel()].alt" width="2000" height="1250" /> }
       @if (ready()) { <p class="drag" aria-hidden="true">{{ hint() }}</p> }
@@ -27,12 +27,12 @@ export interface Chapter { id: string; src: string; alt: string; h: string; p: s
     button:hover, li.on button { color: var(--ink); } button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     .ch-p { display: grid; grid-template-rows: 0fr; margin: 0; color: var(--mute); max-width: 40ch; overflow: hidden; transition: grid-template-rows .4s cubic-bezier(.16, 1, .3, 1), padding .4s; font-size: 1rem; }
     .ch-p { display: block; max-height: 0; opacity: 0; transition: max-height .45s cubic-bezier(.16, 1, .3, 1), opacity .3s, padding .45s; } li.on .ch-p { max-height: 14em; opacity: 1; padding-bottom: 24px; }
-    .stage { position: relative; height: clamp(380px, 46vw, 620px); touch-action: pan-y; cursor: grab; } .stage:active { cursor: grabbing; }
+    .rig { position: relative; height: clamp(380px, 46vw, 620px); touch-action: pan-y; cursor: grab; } .rig:active { cursor: grabbing; }
     canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .5s; } .ready canvas { opacity: 1; }
     .still { position: absolute; inset: 8% 4%; width: 92%; height: auto; border-radius: 6px; border: 1px solid var(--rule); }
     .drag { position: absolute; inset: auto 0 0; text-align: center; font-size: 13px; color: var(--mute); margin: 0; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    @media (max-width: 900px) { :host { grid-template-columns: 1fr; } .stage { order: -1; height: clamp(300px, 58vw, 460px); } }
+    @media (max-width: 900px) { :host { grid-template-columns: 1fr; } .rig { order: -1; height: clamp(320px, 66vw, 540px); } }
     @media (prefers-reduced-motion: reduce) { .ch-p, canvas, button { transition: none; } }`,
 })
 export class Macbook {

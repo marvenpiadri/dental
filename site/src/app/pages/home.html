@@ -43,6 +43,9 @@
       <p>{{ c().screens.lead }}</p>
     </div>
     <ds-macbook [items]="c().screens.items" [label]="c().screens.h2" [hint]="c().screens.drag" />
+    <dl class="facts">
+      @for (f of c().screens.facts; track f.h) { <div><dt>{{ f.h }}</dt><dd>{{ f.p }}</dd></div> }
+    </dl>
     <p class="sch-note">{{ c().screens.note }}</p>
   </div>
 </section>

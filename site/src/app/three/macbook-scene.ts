@@ -1,7 +1,6 @@
 import type * as T from 'three';
 
 const DEG = Math.PI / 180;
-const SCREEN_ASPECT = 1.55; // the panel in the model; screenshots are 1.6, so they are cropped a little at the sides
 
 /** A MacBook Pro whose lid opens once and whose screen shows one app screenshot at a time, crossfading between them. */
 export class MacbookScene {
@@ -46,11 +45,10 @@ export class MacbookScene {
     g.setAttribute('uv', new T3.BufferAttribute(uv, 2));
     this.tex = tex; const maxA = this.renderer.capabilities.getMaxAnisotropy();
     for (const t of tex) { t.colorSpace = T3.SRGBColorSpace; t.anisotropy = maxA; t.generateMipmaps = true; t.minFilter = T3.LinearMipmapLinearFilter; t.needsUpdate = true; }
-    const crop = SCREEN_ASPECT / ((tex[0].image as HTMLImageElement).width / (tex[0].image as HTMLImageElement).height);
     this.screen = new T3.ShaderMaterial({
-      uniforms: { a: { value: tex[0] }, b: { value: tex[0] }, m: { value: 1 }, crop: { value: Math.min(1, crop) }, lit: { value: 0 } },
+      uniforms: { a: { value: tex[0] }, b: { value: tex[0] }, m: { value: 1 }, lit: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D a; uniform sampler2D b; uniform float m; uniform float crop; uniform float lit; varying vec2 vUv; void main(){ vec2 q = vec2(0.5 + (vUv.x - 0.5) * crop, vUv.y); gl_FragColor = vec4(mix(texture2D(a, q).rgb, texture2D(b, q).rgb, m) * lit, 1.0);\n#include <colorspace_fragment>\n}',
+      fragmentShader: 'uniform sampler2D a; uniform sampler2D b; uniform float m; uniform float lit; varying vec2 vUv; void main(){ vec2 q = (vUv - 0.5) * 1.08 + 0.5; float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0); gl_FragColor = vec4(mix(texture2D(a, q).rgb, texture2D(b, q).rgb, m) * lit * inside, 1.0);\n#include <colorspace_fragment>\n}',
       toneMapped: false,
     });
     pm_.material = this.screen;
@@ -105,7 +103,7 @@ export class MacbookScene {
   private frame = (now: number): void => {
     this.running = false; if (!this.visible || document.hidden) return;
     for (const a of this.anim.slice()) { const k = Math.min(1, (now - a.t0) / a.ms), e = a.ms === 1500 ? k * k * (3 - 2 * k) : k; a.set(a.from + (a.to - a.from) * e); if (k >= 1) { this.anim.splice(this.anim.indexOf(a), 1); a.done?.(); } }
-    this.camera.position.set(Math.sin(this.az) * Math.cos(this.el) * this.dist, Math.sin(this.el) * this.dist + 2, Math.cos(this.az) * Math.cos(this.el) * this.dist); this.camera.lookAt(0, 1, 0);
+    this.camera.position.set(Math.sin(this.az) * Math.cos(this.el) * this.dist, Math.sin(this.el) * this.dist + 2, Math.cos(this.az) * Math.cos(this.el) * this.dist); this.camera.lookAt(0, -0.6, 0);
     this.renderer.render(this.scene, this.camera);
     if (this.anim.length) this.kick();
   };

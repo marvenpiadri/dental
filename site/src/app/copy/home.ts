@@ -63,6 +63,12 @@ export const home = pair(
       lead: 'One app, one set of records. Reception sees who has arrived, the dentist opens the file, and the chart is already there.',
       note: 'Screens from the Dontalist app with made-up patients.',
       drag: 'Drag to turn the laptop.',
+      facts: [
+        { h: 'Six roles', p: 'Owner, administrator, dentist, assistant, receptionist and accountant, each with its own permissions.' },
+        { h: 'Invoices without gaps', p: 'Numbered in sequence, corrected with credit notes, with payments recorded by hand.' },
+        { h: 'FDI, Universal or Palmer', p: 'Read the chart in the tooth numbering you were taught.' },
+        { h: '50 steps of undo', p: 'Step back through chart changes, then forward again.' },
+      ],
       items: [
         { id: 'today', src: 'shots/today.webp', alt: 'The Dontalist Today screen: who is booked, who is waiting, who is in treatment.', h: 'Today', p: 'Who is booked, who is waiting and who is in the chair. Start or complete a visit in one tap. Tomorrow’s visits are listed with a WhatsApp message ready to send.' },
         { id: 'chart', src: 'shots/chart.webp', alt: 'A patient file in Dontalist showing the tooth chart.', h: 'The patient file', p: 'Procedures and chart, appointments, payments and invoices, quotes, visit notes, allergies and medications, prescriptions, imaging and files. Each has its own tab.' },
@@ -176,6 +182,12 @@ export const home = pair(
       lead: 'Une seule application, un seul dossier. L’accueil voit qui est arrivé, le dentiste ouvre le dossier, et le schéma est déjà là.',
       note: 'Écrans de l’application Dontalist avec des patients inventés.',
       drag: 'Faites glisser pour tourner l’ordinateur.',
+      facts: [
+        { h: 'Six rôles', p: 'Propriétaire, administrateur, dentiste, assistant, réceptionniste et comptable, chacun avec ses propres droits.' },
+        { h: 'Des factures sans trou', p: 'Numérotées à la suite, corrigées par des avoirs, avec les paiements saisis à la main.' },
+        { h: 'FDI, Universelle ou Palmer', p: 'Lisez le schéma dans la numérotation des dents que vous avez apprise.' },
+        { h: '50 niveaux d’annulation', p: 'Revenez en arrière dans les modifications du schéma, puis avancez à nouveau.' },
+      ],
       items: [
         { id: 'today', src: 'shots/today.webp', alt: 'L’écran Aujourd’hui de Dontalist : qui est attendu, qui patiente, qui est en soins.', h: 'Aujourd’hui', p: 'Qui est attendu, qui patiente et qui est au fauteuil. Démarrez ou terminez une visite d’un geste. Les visites de demain sont listées avec un message WhatsApp prêt à envoyer.' },
         { id: 'chart', src: 'shots/chart.webp', alt: 'Un dossier patient Dontalist avec le schéma dentaire.', h: 'Le dossier patient', p: 'Actes et schéma, rendez-vous, paiements et factures, devis, notes de visite, allergies et médicaments, ordonnances, imagerie et fichiers. Chacun a son onglet.' },
