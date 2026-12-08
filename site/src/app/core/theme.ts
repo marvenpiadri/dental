@@ -1,4 +1,4 @@
-import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -7,6 +7,16 @@ export type Theme = 'system' | 'light' | 'dark';
 export class ThemeService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly theme = signal<Theme>(this.read());
+  private readonly systemDark = signal(false);
+  /** The look actually on screen: 'system' follows the device. */
+  readonly resolved = computed<'light' | 'dark'>(() => (this.theme() === 'system' ? (this.systemDark() ? 'dark' : 'light') : (this.theme() as 'light' | 'dark')));
+
+  constructor() {
+    if (!this.browser) return;
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    this.systemDark.set(mq.matches);
+    mq.addEventListener('change', (e) => this.systemDark.set(e.matches));
+  }
 
   private read(): Theme {
     if (!this.browser) return 'system';

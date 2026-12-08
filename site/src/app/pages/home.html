@@ -42,7 +42,39 @@
       <h2 id="scr-h">{{ c().screens.h2 }}</h2>
       <p>{{ c().screens.lead }}</p>
     </div>
-    <ds-macbook [items]="c().screens.items" [label]="c().screens.h2" [hint]="c().screens.drag" />
+    <div class="ws-tabs" role="group" [attr.aria-label]="c().screens.h2">
+      @for (it of c().screens.items; track it.id; let i = $index) {
+        <button type="button" class="ws-tab" [attr.aria-pressed]="screen() === i" (click)="screen.set(i)">{{ it.h }}</button>
+      }
+    </div>
+    <div class="ws-layout">
+      <div class="ws-rail">
+        <div class="ws-narrative" aria-live="polite">
+          <h3>{{ current().h }}</h3>
+          <p>{{ current().p }}</p>
+        </div>
+        <div class="ws-list" role="group" [attr.aria-label]="c().screens.h2">
+          @for (it of c().screens.items; track it.id; let i = $index) {
+            <button type="button" class="ws-item" [attr.aria-pressed]="screen() === i" (click)="screen.set(i)">{{ it.h }}</button>
+          }
+        </div>
+        <div class="ws-cta">
+          <a class="btn btn--solid" [href]="appUrl">{{ c().hero.primary }}</a>
+          <button type="button" class="btn" (click)="zoom.showModal()">{{ c().screens.full }}</button>
+        </div>
+      </div>
+      <div class="ws-stage">
+        <ds-laptop [screens]="shots()" [activeId]="current().id" />
+        <div class="ws-arrows">
+          <button type="button" class="ws-arrow" [attr.aria-label]="c().screens.prev" (click)="stepScreen(-1)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12.500 4.500l-5.500 5.500 5.500 5.500"/></svg></button>
+          <button type="button" class="ws-arrow" [attr.aria-label]="c().screens.next" (click)="stepScreen(1)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7.500 4.500l5.500 5.500-5.500 5.500"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <dialog #zoom class="zoom" [attr.aria-label]="current().h" (click)="$event.target === zoom && zoom.close()">
+      <div class="zoom-bar"><span>{{ current().h }}</span><button type="button" class="btn btn--solid" (click)="zoom.close()">{{ c().screens.close }}</button></div>
+      <img [src]="shot(current().id)" [alt]="current().alt" width="1440" height="900" />
+    </dialog>
     <dl class="facts">
       @for (f of c().screens.facts; track f.h) { <div><dt>{{ f.h }}</dt><dd>{{ f.p }}</dd></div> }
     </dl>
@@ -53,11 +85,11 @@
 <section class="schedule" id="schedule" aria-labelledby="sch-h">
   <div class="wrap">
     <div class="flow-head">
-      <h2 id="sch-h">{{ c().schedule.h2 }}</h2>
-      <p>{{ c().schedule.lead }}</p>
+      <h2 id="sch-h">{{ c().scheduleHead.h2 }}</h2>
+      <p>{{ c().scheduleHead.lead }}</p>
     </div>
     <ds-schedule-demo class="sch-demo" [c]="c().schedule" />
-    <p class="sch-note">{{ c().schedule.note }}</p>
+    <p class="sch-note">{{ c().scheduleHead.note }}</p>
   </div>
 </section>
 

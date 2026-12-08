@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, afterNextRender, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SiteService } from '../core/site-service';
@@ -7,12 +7,13 @@ import { Jaw } from '../layout/jaw';
 import { Implant } from '../layout/implant';
 import { Braces } from '../layout/braces';
 import { ScheduleDemo } from '../layout/schedule-demo';
-import { Macbook } from '../layout/macbook';
+import { Laptop, LaptopScreenItem } from '../layout/laptop';
+import { ThemeService } from '../core/theme';
 import { STATE_DOT, ToothState } from '../three/jaw-scene';
 import { home } from '../copy/home';
 import { Seo } from '../core/seo';
 
-@Component({ selector: 'ds-home', imports: [RouterLink, Jaw, Implant, Braces, ScheduleDemo, Macbook], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './home.html' })
+@Component({ selector: 'ds-home', imports: [RouterLink, Jaw, Implant, Braces, ScheduleDemo, Laptop], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './home.html' })
 export class Home {
   protected readonly site = inject(SiteService);
   protected readonly c = this.site.pick(home);
@@ -25,6 +26,11 @@ export class Home {
   protected readonly dots = STATE_DOT;
   protected readonly states: ToothState[] = ['caries', 'filling', 'crown', 'implant', 'rootcanal', 'missing'];
   private swipeX = 0;
+  private readonly theme = inject(ThemeService);
+  /** The laptop section: one screen is on show; the screenshots exist per theme and language. */
+  protected readonly screen = signal(0);
+  protected readonly current = computed(() => this.c().screens.items[this.screen()]);
+  protected readonly shots = computed<LaptopScreenItem[]>(() => this.c().screens.items.map((s) => ({ id: s.id, alt: s.alt, src: this.shot(s.id) })));
 
   constructor() {
     inject(Seo).set(() => this.c().seo, '');
@@ -35,6 +41,8 @@ export class Home {
       if (reduced) { this.spin.set(false); this.motion.set(false); }
     });
   }
+  protected shot(id: string): string { return `landing/${id}-${this.theme.resolved()}-${this.site.lang()}.jpg`; }
+  protected stepScreen(d: number): void { const n = this.c().screens.items.length; this.screen.set((this.screen() + d + n) % n); }
   protected link(path: string): string[] { return path ? ['/', this.site.lang(), path] : ['/', this.site.lang()]; }
   protected hash(to: string): boolean { return to.startsWith('#'); }
   protected go(i: number): void { const n = this.c().reel.steps.length; this.step.set(((i % n) + n) % n); }

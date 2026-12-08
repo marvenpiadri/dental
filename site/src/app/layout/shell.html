@@ -8,14 +8,16 @@
     <a class="btn btn--solid nav-cta" [routerLink]="link('partnership')" fragment="inquiry">{{ t().become }}</a>
   </nav>
   <div class="bar-end">
-    <a class="open-app" [href]="appUrl" [attr.title]="t().openHint">{{ t().open }}</a>
+    <a class="btn" [href]="appUrl" [attr.title]="t().openHint">{{ t().open }}</a>
     <a class="btn btn--solid" [routerLink]="link('partnership')" fragment="inquiry">{{ t().become }}</a>
     <div class="settings">
-      <button type="button" class="icon-btn" [attr.aria-expanded]="settingsOpen()" aria-haspopup="true" [attr.aria-label]="t().settings" (click)="settingsOpen.set(!settingsOpen())">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.600 2.400 4 5.600 4 9s-1.400 6.600-4 9c-2.600-2.400-4-5.600-4-9s1.400-6.600 4-9z"/></svg>
+      <button type="button" class="pref-btn" [attr.aria-expanded]="settingsOpen()" aria-controls="prefs" (click)="settingsOpen.set(!settingsOpen())">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="currentColor"/><circle cx="15" cy="17" r="2.2" fill="currentColor"/></svg>
+        <span class="pref-label">{{ t().prefs }}</span>
+        <svg class="pref-chev" [class.is-open]="settingsOpen()" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 7.500l5 5 5-5"/></svg>
       </button>
       @if (settingsOpen()) {
-        <div class="panel" role="group" [attr.aria-label]="t().settings">
+        <div id="prefs" class="panel" role="group" [attr.aria-label]="t().settings">
           <p class="panel-h">{{ t().language }}</p>
           <div class="seg">
             @for (l of langs; track l) {
