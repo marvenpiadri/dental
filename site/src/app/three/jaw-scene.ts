@@ -204,7 +204,7 @@ export class JawScene {
     let moving = false;
     for (const key of ['az', 'el', 'd', 'up', 'low', 'scan', 'solid', 'show', 'dim'] as const) { const diff = g[key] - c[key]; if (Math.abs(diff) > 1e-3) { c[key] += diff * k; moving = true; } else c[key] = g[key]; }
     if (!this.dragging) { this.userAz += this.vel; this.vel *= 0.92; }
-    const auto = this.o.reduced || !this.autoOn || this.dragging ? 0 : this.hero ? 0.12 : this.step === 1 ? 0 : 0.04; this.userAz += auto * dt; if (auto) moving = true;
+    const auto = this.o.reduced || !this.autoOn || this.dragging ? 0 : this.hero ? 0.12 : this.step === 1 ? 0.07 : 0.04; this.userAz += auto * dt; if (auto) moving = true;
     this.jawU.up.value = c.up; this.jawU.low.value = c.low;
     for (const u of this.ghostU) u.uTime.value = this.t;
     for (const u of this.boneU) u.value = c.scan * (this.step === 0 ? 1 : 0.55);
