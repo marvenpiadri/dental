@@ -388,3 +388,55 @@ The redesign is not complete until all of the following are true:
 - Do not treat this document as permission to rewrite unrelated application architecture.
 
 **Definition of done:** Settings should feel like a deliberate control surface for a real dental clinic. The clinic owner edits one coherent clinic profile, configures one canonical location, sees the actual map and public-page preview, and can genuinely connect external services. The interface must make the underlying product relationships clear instead of hiding them inside generic forms.
+
+
+---
+
+## 10. Explicit design correction — no grid layouts in Settings
+
+This section is a direct clarification from the product owner and takes precedence over any earlier interpretation that Settings should use grids.
+
+The product owner originally requested grids, but after using the implementation found that they make Settings confusing: too many unrelated controls appear simultaneously, the relationship between settings becomes unclear, and it is difficult to tell which control belongs to which setting.
+
+**The decision is now explicit: do not use grid layouts as the organizing pattern anywhere in Settings.**
+
+Use the supplied Cloudflare Dashboard screenshot as the visual reference for the overall Settings experience. The desired quality is its coherent, vertical, section-by-section presentation.
+
+### Required visual structure
+
+- A vertical Settings navigation, with a clear active state.
+- A main content column that reads naturally from top to bottom.
+- A page title and short description.
+- Each setting group appears as a distinct vertical section.
+- Each individual setting appears as a horizontal row where appropriate: setting name and explanation on the left, control or action on the right.
+- Use thin dividers between setting rows and larger spacing between sections.
+- Keep related controls together in the same section, in a deliberate order.
+- Use tables only when the data is genuinely tabular (for example, a list of team members, connected accounts, or environment-like key/value records). Do not turn settings into a grid of tiles.
+- On narrow screens, stack the row label, explanation and control vertically without changing the logical order.
+
+### Do not do this
+
+- No card grids for settings categories.
+- No multi-column tile layouts for individual settings.
+- No dashboard-style collection of cards.
+- No arbitrary boxes around every setting.
+- No layout where every setting competes for attention at once.
+- No nested card inside card patterns.
+- No forced equal-height panels or decorative feature tiles.
+
+### Do this instead
+
+Think of the Cloudflare screenshot: a settings page is a long, readable, structured control surface. The user scrolls through related settings in a predictable order. The hierarchy comes from typography, spacing, alignment, section headings and dividers—not from a grid of containers.
+
+The screenshot is a layout and information-hierarchy reference only. Keep Dontalist's own brand, typography, colors, controls and interaction conventions.
+
+**This correction applies to every Settings section**, including Clinic Profile, Location & Regional, Practice, People & Access, Clinical Configuration, Messaging & Integrations, and Workspace Preferences. It does not prohibit grids in unrelated parts of the application where grids are appropriate.
+
+### Acceptance criteria addendum
+
+- [ ] No settings page uses a grid of cards or tiles as its primary layout.
+- [ ] Settings can be understood by reading vertically from top to bottom.
+- [ ] Individual setting rows have consistent label, description and control alignment.
+- [ ] Related settings are grouped by clear section headings and dividers.
+- [ ] The interface does not display every unrelated setting at once.
+- [ ] The supplied Cloudflare screenshot has been used as the reference for hierarchy and flow, not merely as loose inspiration.
