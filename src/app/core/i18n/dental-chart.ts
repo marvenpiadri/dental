@@ -1,5 +1,9 @@
 /** Dental chart strings: [English, French]. Split from en.ts/fr.ts to keep them readable; both spread them in. */
 const D = {
+  'procedure.choose': ['Choose a procedure first', 'Choisissez d’abord un acte'],
+  'procedure.selectTeeth': ['Select the teeth this procedure applies to in the chart below.', 'Sélectionnez les dents concernées dans le schéma ci-dessous.'],
+  'procedure.selectedTeeth': ['Selected teeth: {teeth}', 'Dents sélectionnées : {teeth}'],
+  'procedure.preview3d': ['Open 3D preview', 'Ouvrir l’aperçu 3D'],
   'dc.apical': ['Apical diagnosis', 'Diagnostic apical'],
   'dc.backToWorking': ['Back to the working chart', 'Retour au schéma en cours'],
   'dc.cancel': ['Cancel', 'Annuler'],
