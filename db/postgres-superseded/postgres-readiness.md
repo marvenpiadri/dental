@@ -1,3 +1,5 @@
+> **ARCHIVED PROTOTYPE — not the current backend readiness plan.** This document describes an IndexedDB-to-PostgreSQL prototype and is retained for historical schema ideas only. Verify every decision against `marvenpiadri/dental-api`; do not use these steps as current instructions. See [the documentation index](../../docs/README.md).
+
 # PostgreSQL readiness
 
 Status: the schema and a backup importer now exist in `db/` (see `db/README.md`) and are verified against a real PostgreSQL engine. Still no provider chosen, no backend, no auth change: the app stores everything in IndexedDB. Steps 3 and 4 below are done (every table the app stores now has a schema, including staff); the `clinic_id` and `version` columns exist in SQL but not yet in the browser models.
