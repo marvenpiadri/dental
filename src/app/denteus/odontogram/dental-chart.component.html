@@ -26,7 +26,7 @@
     </div>
     }
     <div class="actions">
-      @if (!locked() && viewing() === null) { <button type="button" class="btn" [class.on]="procMode()" [attr.aria-pressed]="procMode()" (click)="procMode() ? endProc() : (selected.set([]), procMode.set(true))"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ t('procedure.add') }}</button> }
+      @if (!locked() && viewing() === null) { <button type="button" class="btn" [class.on]="procMode()" [attr.aria-pressed]="procMode()" (click)="procMode() ? endProc() : procMode.set(true)"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ t('procedure.add') }}</button> }
       <select class="btn" [attr.aria-label]="t('dc.numbering')" (change)="setNumbering($any($event.target).value)">
         @for (s of numberings; track s) { <option [value]="s" [selected]="s === numbering()">{{ t(numLabel(s)) }}</option> }
       </select>
@@ -69,7 +69,7 @@
       <button type="button" class="btn" (click)="pending.set(null)">{{ t('dc.cancel') }}</button>
     </div>
   }
-  @if (procMode()) { <den-procedure-panel [patientId]="patientId()" [chart]="chart()" [teeth]="selected()" (highlight)="selected.set($event)" (preview3d)="open3d.set($event)" (closed)="endProc()" /> }
+  @if (procMode()) { <den-procedure-panel [patientId]="patientId()" [chart]="chart()" [teeth]="selected()" (highlight)="selected.set($event)" (closed)="endProc()" /> }
   @if (notice()) { <p class="banner warn" role="status"><i class="fa-solid fa-ban" aria-hidden="true"></i>{{ notice() }}</p> }
 
   @if (selected().length > 1 && !open3d() && !ro()) {
