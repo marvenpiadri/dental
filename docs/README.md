@@ -33,7 +33,6 @@ Read these only when working in the relevant area. They are not general product 
 |---|---|---|
 | [`DENTEUS.md`](../DENTEUS.md) | Calendar behavior, scheduling contract and backend invariants | Specialist calendar contract; some implementation history is retained |
 | [`odontogram-engine.md`](odontogram-engine.md) | Odontogram/periodontogram engine, 3D visualization, data integrity | Specialist clinical-engine reference |
-| [`odontogram-periodontal-ux-redesign.md`](odontogram-periodontal-ux-redesign.md) | Procedure-first tooth selection, periodontal entry, orthodontics and 3D workspace UX | Active clinical UX implementation brief |
 | [`medication-allergy-library.md`](medication-allergy-library.md) | Clinic-managed medication/allergy library behavior | Current domain behavior; not a national drug catalogue |
 | [`document-system.md`](document-system.md) | Shared document content model and print renderer | Contains IndexedDB-era storage details; verify current implementation before relying on persistence statements |
 | [`domain-model.md`](domain-model.md) | Domain ownership and historical backend mapping | Planning/reference only; not the live API or database schema |
