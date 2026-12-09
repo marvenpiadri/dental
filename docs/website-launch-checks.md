@@ -1,3 +1,5 @@
+> **DATED VERIFICATION SNAPSHOT — 26 November 2026.** This file records site claims and launch findings at that date. The deployment/public-clinic blockers may remain relevant, but feature availability and marketing claims must be cross-checked against the later status in `docs/implementation.md` and the current source before use. Do not treat this snapshot as a current feature inventory. See [the documentation index](README.md).
+
 # Dontalist website: launch checks (26 Nov 2026)
 
 Status of the open items from the refinement brief. Nothing here is a business or legal decision; items marked **Owner** need yours.
