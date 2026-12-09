@@ -16,7 +16,7 @@ const LOOK: Record<(typeof IMPLANT_PARTS)[number], { color: number; metalness: n
 export class ImplantScene {
   private renderer!: T.WebGLRenderer; private scene!: T.Scene; private camera!: T.PerspectiveCamera; private spin!: T.Group; private holder!: T.Group;
   private parts: { name: string; mesh: T.Mesh; base: T.Vector3; off: number; mat: T.MeshPhysicalMaterial }[] = [];
-  private unit!: T.Vector3; private midA = 0; private midB = 0; private t = 0; private sel = -1; private az = 0.6; private vel = 0; private dragging = false; private lastX = 0;
+  private unit!: T.Vector3; private midA = 0; private midB = 0; private t = 0; private sel = -1; private az = 0.6; private vel = 0; private tilt = 0.18; private auto = typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches; private dragging = false; private lastY = 0; private lastX = 0;
   private raf = 0; private running = false; private visible = true; private cleanup: (() => void)[] = [];
 
   static async create(canvas: HTMLCanvasElement, fdi = '46'): Promise<ImplantScene> {
@@ -74,8 +74,8 @@ export class ImplantScene {
     const ro = new ResizeObserver(() => this.resize()); ro.observe(canvas.parentElement ?? canvas); this.cleanup.push(() => ro.disconnect());
     const io = new IntersectionObserver((e) => { this.visible = e[0].isIntersecting; this.kick(); }); io.observe(canvas); this.cleanup.push(() => io.disconnect());
     const host = canvas.parentElement ?? canvas;
-    const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('button, input, label, mat-slider')) return; this.dragging = true; this.lastX = e.clientX; this.vel = 0; host.setPointerCapture?.(e.pointerId); this.kick(); };
-    const move = (e: PointerEvent) => { if (!this.dragging) return; const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.az += dx * 0.008; this.vel = dx * 0.008; this.kick(); };
+    const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('button, input, label, mat-slider')) return; this.dragging = true; this.auto = false; this.lastX = e.clientX; this.lastY = e.clientY; this.vel = 0; host.setPointerCapture?.(e.pointerId); this.kick(); };
+    const move = (e: PointerEvent) => { if (!this.dragging) return; const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.az += dx * 0.008; this.vel = dx * 0.008; this.tilt = Math.max(-0.7, Math.min(0.9, this.tilt + (e.clientY - this.lastY) * 0.006)); this.lastY = e.clientY; this.kick(); };
     const up2 = () => { this.dragging = false; };
     host.addEventListener('pointerdown', down); host.addEventListener('pointermove', move); window.addEventListener('pointerup', up2);
     this.cleanup.push(() => { host.removeEventListener('pointerdown', down); host.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up2); });
@@ -101,10 +101,10 @@ export class ImplantScene {
   private kick(): void { if (!this.running) { this.running = true; this.raf = requestAnimationFrame(this.frame); } }
   private frame = (): void => {
     if (!this.visible || document.hidden) { this.running = false; return; }
-    if (!this.dragging) { this.az += this.vel; this.vel *= 0.92; }
-    this.spin.rotation.y = this.az;
+    if (!this.dragging) { this.az += this.vel + (this.auto ? 0.004 : 0); this.vel *= 0.92; }
+    this.spin.rotation.y = this.az; this.spin.rotation.x = this.tilt;
     this.renderer.render(this.scene, this.camera);
-    if (this.dragging || Math.abs(this.vel) > 1e-4) this.raf = requestAnimationFrame(this.frame); else this.running = false;
+    if (this.dragging || this.auto || Math.abs(this.vel) > 1e-4) this.raf = requestAnimationFrame(this.frame); else this.running = false;
   };
 
   dispose(): void {
