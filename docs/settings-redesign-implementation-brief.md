@@ -84,6 +84,8 @@ The current data model also repeats location-related properties:
 
 This is a source-of-truth problem, not just a visual duplication. The map importer currently moves some values between these two objects, which makes it possible for the editor, publish validation, and regional settings to disagree.
 
+There is also a concrete consistency defect to investigate and fix: `ClinicProfileComponent.commitWithPlace()` strips `country`, `countryCode`, and `city` from the profile before saving them to the clinic record, while the same component's `p()`, `path()`, and `publishProblems()` read those values from `clinic.profile`. After a Maps import, the canonical clinic record can therefore contain location values while the profile editor and publish checks still see them as missing. The new joined profile view model must read these values from the canonical clinic location.
+
 **Required outcome:** one canonical clinic location record. Country, city, address, postal code, coordinates, Google Place ID, and map-related metadata must be saved once. The public profile must reference and display this same location; it must not maintain a second copy of the same fields.
 
 Keep genuinely different concepts separate:
@@ -167,6 +169,8 @@ The intended experience is a real **Connect WhatsApp Business** action:
 - If Meta app configuration, business verification, Tech Provider eligibility, App Review, permissions, or backend credentials are not ready, show a truthful setup-required state. Do not render a dead form or a fake connect button.
 
 Meta references:
+- https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/
+- https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation/
 - https://www.postman.com/meta/whatsapp-business-platform/collection/du6gzjv/embedded-signup
 - https://www.postman.com/meta/whatsapp-business-platform/overview
 
