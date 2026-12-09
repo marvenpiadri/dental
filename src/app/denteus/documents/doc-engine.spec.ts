@@ -79,8 +79,8 @@ describe('document engine', () => {
   it('repairs a damaged stored template instead of failing', () => {
     expect(normalizeTemplate(null)).toBeNull();
     const t = normalizeTemplate({ id: 'x', name: 'Mine', style: 'neon', accent: 'red', order: ['notes', 'notes', 'nope'], hidden: ['title', 'zzz'], logo: 'javascript:alert(1)', chartKinds: ['report', 'x'] })!;
-    expect(t.style).toBe('minimal');
-    expect(t.accent).toBe('#0a0a0a');
+    expect(t.style).toBe('modern');
+    expect(t.accent).toBe('#0f172a');
     expect(t.order[0]).toBe('notes');
     expect(new Set(t.order).size).toBe(7);
     expect(t.hidden).toEqual(['title']);
