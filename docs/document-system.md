@@ -1,3 +1,5 @@
+> **SPECIALIST REFERENCE — verify persistence details against current source.** This document includes IndexedDB-era template storage assumptions. The shared document model/renderer notes may remain useful, but do not assume its storage and backend statements describe the current deployed architecture. See [the documentation index](README.md).
+
 # Document system
 
 One content model (`DocContent`) and one renderer (`documents/doc-engine.ts`) serve every printed document: invoice, quote, receipt, care statement, prescription, tooth chart report, letters and referrals.
