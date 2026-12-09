@@ -19,6 +19,7 @@
       </div>
     }
   </div>
+  @if (!teeth().length) { <p class="hint empty-state">{{ t('dc.perio.noPresentTeeth') }}</p> }
   <div class="main">
     <div class="host" role="group" [attr.aria-label]="t('dc.pv.title')">
       @for (arch of arches(); track arch.key) {
