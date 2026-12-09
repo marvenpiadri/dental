@@ -26,7 +26,7 @@
     </div>
     }
     <div class="actions">
-      @if (!locked() && viewing() === null) { <button type="button" class="btn" [class.on]="procMode()" [attr.aria-pressed]="procMode()" (click)="procMode() ? endProc() : procMode.set(true)"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ t('procedure.add') }}</button> }
+      @if (!locked() && viewing() === null) { <button type="button" class="btn" [class.on]="procMode()" [attr.aria-pressed]="procMode()" (click)="procMode() ? endProc() : (selected.set([]), procMode.set(true))"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ t('procedure.add') }}</button> }
       <select class="btn" [attr.aria-label]="t('dc.numbering')" (change)="setNumbering($any($event.target).value)">
         @for (s of numberings; track s) { <option [value]="s" [selected]="s === numbering()">{{ t(numLabel(s)) }}</option> }
       </select>
