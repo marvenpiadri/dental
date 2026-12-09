@@ -151,8 +151,8 @@ function css(t: DocTemplate): string {
   .rows tr:last-child td strong { font-size: 16px; color: #0f172a; letter-spacing: -.02em; }
   h2 { font-size: 10px; line-height: 1.4; text-transform: uppercase; letter-spacing: .08em; color: #475569; margin: 20px 0 8px; }
   ul.list { list-style: none; counter-reset: prescription; margin: 0; padding: 0; }
-  ul.list li { counter-increment: prescription; position: relative; padding: 12px 12px 12px 42px; border-bottom: 1px solid var(--line); min-height: 42px; font-size: 12px; }
-  ul.list li::before { content: counter(prescription, decimal-leading-zero); position: absolute; left: 10px; top: 12px; color: #94a3b8; font-size: 9px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  ul.list li { counter-increment: prescription; position: relative; padding: 12px 12px 12px; padding-inline-start: 42px; border-bottom: 1px solid var(--line); min-height: 42px; font-size: 12px; }
+  ul.list li::before { content: counter(prescription, decimal-leading-zero); position: absolute; inset-inline-start: 10px; top: 12px; color: #94a3b8; font-size: 9px; font-weight: 750; font-variant-numeric: tabular-nums; }
   .text { margin: 0 0 12px; line-height: 1.75; white-space: normal; }
   .chart { border-top: 1px solid var(--line); padding-top: 12px; break-inside: avoid; }
   .chart svg { display: block; width: 100%; max-width: 520px; margin: 10px auto 0; height: auto; }
