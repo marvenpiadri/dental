@@ -12,18 +12,19 @@ These three documents are permanent project rules, not conversation-specific ins
 | [docs/implementation.md](docs/implementation.md) | The **broader roadmap**: execution order (S6, S7, S8, #79, 3D/implant, footer, homepage, other pages), what is postponed (self-service profile editing, deployment, live checks, backup drill), verification and tracker/report rules. | Picking or starting any roadmap task. |
 | [docs/homepage-about-finalization.md](docs/homepage-about-finalization.md) | The **specific public-site work**: homepage, About page, shared header/footer/SEO/accessibility, claim verification, acceptance criteria. | Any work on `site/`. |
 
-Also read the existing notes relevant to the task: `DESIGN.md` (app design and architecture notes), `DENTEUS.md` (calendar contract), `docs/website-launch-checks.md` (site launch checks and verified claims), `docs/product-audit.md`, `docs/odontogram-engine.md`.
+Also read the documentation index at `docs/README.md`. Read specialist references only when relevant: `DESIGN.md` (legacy design/architecture notes), `DENTEUS.md` (calendar contract), `docs/odontogram-engine.md`, `docs/document-system.md`, `docs/medication-allergy-library.md`, and `docs/third-party-assets.md`.
 
 ## Precedence and resolved conflicts
 
-1. The three documents above win over older notes where they explicitly speak to the same point. Unrelated architecture decisions and product constraints stay as they are.
-2. `docs/design-system.md` applies to every frontend change. `docs/implementation.md` decides order and scope of roadmap work. `docs/homepage-about-finalization.md` decides the homepage/About work.
-3. **Form labels:** `DESIGN.md` says "clear labels above fields"; `docs/design-system.md` section 7 says placeholders inside inputs and no floating or overlaying labels. For new or changed UI, use placeholders inside inputs **and** keep an accessible name (`aria-label` or a visually hidden `<label>`). Existing forms are not rewritten unless they are being changed anyway.
-4. **Cards:** `DESIGN.md` already says "grid, not floating cards"; the design system is stricter. Follow the stricter text.
-5. **Scope discipline:** a request limited to one area (for example "homepage and About only") does not start other roadmap tasks, even if they are next in `docs/implementation.md`.
-6. Deployment, live sign-in checks (S1) and the Neon backup drill (#80) stay pending/blocked until the owner has completed Cloudflare access. Never mark them done.
-7. **Licensing:** the owner has removed third-party asset licensing investigation from the launch checklist (30 Nov 2026). Do not spend time on it; leave the existing credits text unchanged.
-8. **Devices:** desktop and tablet only. Phone UI is out of scope until the phone app work; do not add or test phone layouts.
+1. `docs/README.md` classifies every Markdown document as current, specialist, historical or archived. Do not treat historical/archived documents as current instructions.
+2. `docs/design-system.md` applies to general frontend work. `docs/settings-redesign-implementation-brief.md` is more specific and overrides general layout rules for Settings only. `docs/implementation.md` is the only active implementation roadmap.
+3. Product and architecture decisions in current project instructions take precedence over historical handoffs, audits and proposals.
+4. **Form labels:** `DESIGN.md` says "clear labels above fields"; `docs/design-system.md` section 7 says placeholders inside inputs and no floating or overlaying labels. For new or changed UI, use placeholders inside inputs **and** keep an accessible name (`aria-label` or a visually hidden `<label>`). Existing forms are not rewritten unless they are being changed anyway.
+5. **Cards:** `DESIGN.md` already says "grid, not floating cards"; the design system is stricter. Follow the stricter text.
+6. **Scope discipline:** a request limited to one area (for example "homepage and About only") does not start other roadmap tasks, even if they are next in `docs/implementation.md`.
+7. Deployment, live sign-in checks (S1) and the Neon backup drill (#80) stay pending/blocked until the owner has completed Cloudflare access. Never mark them done.
+8. **Licensing:** the owner has removed third-party asset licensing investigation from the launch checklist (30 Nov 2026). Do not spend time on it; leave the existing credits text unchanged.
+9. **Devices:** desktop and tablet only. Phone UI is out of scope until the phone app work; do not add or test phone layouts.
 
 ## Working rules
 
