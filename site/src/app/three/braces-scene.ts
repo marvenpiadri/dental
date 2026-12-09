@@ -19,7 +19,7 @@ export class BracesScene {
   private renderer!: T.WebGLRenderer; private scene!: T.Scene; private camera!: T.PerspectiveCamera; private spin!: T.Group;
   private teeth: { rec: Rec; node: T.Group; slot: T.Vector3; corr: T.Vector3; arch: number }[] = [];
   private wires: T.Mesh[] = []; private rootMats: T.MeshPhysicalMaterial[] = []; private mats!: Record<'tooth' | 'bone' | 'bracket' | 'tube' | 'wire', T.MeshPhysicalMaterial>; private T3!: typeof T;
-  private t = 0; private az = 0; private dragging = false; private lastX = 0; private el = 0.1; private dist = 150;
+  private t = 0; private az = 0; private vel = 0; private dragging = false; private lastX = 0; private el = 0.1; private dist = 150;
   private raf = 0; private running = false; private visible = true; private cleanup: (() => void)[] = [];
 
   static async create(canvas: HTMLCanvasElement): Promise<BracesScene> {
@@ -81,8 +81,8 @@ export class BracesScene {
     const host = canvas.parentElement ?? canvas;
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.cleanup.push(() => ro.disconnect());
     const io = new IntersectionObserver((e) => { this.visible = e[0].isIntersecting; this.kick(); }); io.observe(canvas); this.cleanup.push(() => io.disconnect());
-    const down_ = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('button, input, label, mat-slider')) return; this.dragging = true; this.lastX = e.clientX; host.setPointerCapture?.(e.pointerId); this.kick(); };
-    const move = (e: PointerEvent) => { if (!this.dragging) return; const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.az = Math.max(-1.1, Math.min(1.1, this.az + dx * 0.006)); this.kick(); };
+    const down_ = (e: PointerEvent) => { if ((e.target as HTMLElement).closest('button, input, label, mat-slider')) return; this.dragging = true; this.lastX = e.clientX; this.vel = 0; host.setPointerCapture?.(e.pointerId); this.kick(); };
+    const move = (e: PointerEvent) => { if (!this.dragging) return; const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.az -= dx * 0.006; this.vel = -dx * 0.006; this.kick(); };
     const up = () => { this.dragging = false; };
     host.addEventListener('pointerdown', down_); host.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
     this.cleanup.push(() => { host.removeEventListener('pointerdown', down_); host.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); });
@@ -139,9 +139,11 @@ export class BracesScene {
   private kick(): void { if (!this.running) { this.running = true; this.raf = requestAnimationFrame(this.frame); } }
   private frame = (): void => {
     this.running = false; if (!this.visible || document.hidden) return;
+    if (!this.dragging) { this.az += this.vel; this.vel *= 0.92; }
     const r = this.dist, a = this.az, e = this.el;
     this.camera.position.set(Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, Math.cos(a) * Math.cos(e) * r); this.camera.lookAt(0, 0, 0);
     this.renderer.render(this.scene, this.camera);
+    if (this.dragging || Math.abs(this.vel) > 1e-4) this.kick();
   };
 
   dispose(): void {
