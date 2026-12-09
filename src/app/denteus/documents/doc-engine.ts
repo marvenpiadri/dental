@@ -176,7 +176,7 @@ function css(t: DocTemplate): string {
   @media print {
     html { background: #fff; }
     body { padding: 0; margin: 0; max-width: none; }
-    .top, .facts, table, .chart, .notes, .sign { break-inside: avoid; }
+    .top, .facts, .chart, .notes, .sign { break-inside: avoid; }
     thead { display: table-header-group; }
     tfoot { display: table-footer-group; }
     tr { break-inside: avoid; }
