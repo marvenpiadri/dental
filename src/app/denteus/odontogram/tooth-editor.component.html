@@ -148,7 +148,7 @@
       <label class="check"><input type="checkbox" [disabled]="off" [checked]="flag('brokenDistal')" (change)="setFlag('brokenDistal', $event)" />{{ t('dc.flag.brokenDistal') }}</label>
     </section>
 
-    <section class="grp" [hidden]="tab() !== 'ortho'">
+    <section class="grp" [hidden]="tab() !== 'wear'">
       <h3>{{ t('dc.group.ortho') }}</h3>
       <div class="two">
         <label class="field"><span class="label">{{ t('dc.orthoAppliance') }}</span>
