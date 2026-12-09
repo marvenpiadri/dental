@@ -10,7 +10,7 @@ const at = (html: string, s: string) => html.indexOf(s);
 describe('document engine', () => {
   it('gives Modern, Minimal and Bold their own look', () => {
     const [modern, minimal, bold] = PRESETS.map((t) => renderDocument(doc(), t, { preview: true }));
-    expect(modern).toContain('border-bottom: 2px solid var(--a)');
+    expect(modern).toContain('border-bottom: 2px solid #0f172a');
     expect(bold).toContain('background: var(--a); color: var(--on)');
     expect(minimal).not.toContain('background: var(--a)');
     expect(new Set([modern, minimal, bold]).size).toBe(3);
@@ -55,7 +55,7 @@ describe('document engine', () => {
     expect(normalizeTemplate({ id: 'x', name: 'Old', chartKinds: ['invoice', 'receipt', 'report', 'retired'] })!.chartKinds).toEqual(['report']);
   });
 
-  it('prints with the page size and opens the print dialog; the preview does not', () => {
+  it('uses the document kind to apply a dedicated print layout', () => {\n    expect(renderDocument(doc({ kind: 'prescription' }), DEFAULT_TEMPLATE, { preview: true })).toContain('document--prescription');\n    expect(renderDocument(doc({ kind: 'receipt' }), DEFAULT_TEMPLATE, { preview: true })).toContain('.document--receipt .rows');\n  });\n\n  it('uses the X-Facture-inspired Modern preset by default', () => {\n    expect(DEFAULT_TEMPLATE.id).toBe('modern');\n    expect(DEFAULT_TEMPLATE.accent).toBe('#0f172a');\n  });\n\n  it('prints with the page size and opens the print dialog; the preview does not', () => {
     const a5 = renderDocument(doc(), { ...DEFAULT_TEMPLATE, paper: 'a5' });
     expect(a5).toContain('size: A5');
     expect(a5).toContain('window.print()');
