@@ -1,7 +1,7 @@
 # Dontalist product direction: universal core, Morocco-first
 
 **Decision date:** 10 November 2026  
-**Status:** Product direction agreed; implementation deferred until the frontend scope is accepted.
+**Status:** Product boundaries and country strategy remain current. The original implementation-deferral wording below has been reconciled with the later backend delivery; consult `docs/implementation.md` for actual implementation status.
 
 ## Product strategy
 
@@ -52,13 +52,13 @@ This does not remove ordinary clinic billing: treatment plans, invoices, credit 
 - Routine dental acts must remain recordable without requiring chart or tooth selection.
 - Payments remain offline/manual; no online payment processing.
 - No full pharmacy/dispensing ERP or automatic prescribing engine.
-- Backend/database/authentication and production migration remain deferred until the frontend is accepted.
+- Backend/API/authentication are implemented in the separate `marvenpiadri/dental-api` repository; production deployment and live verification remain subject to the blockers recorded in `docs/implementation.md`.
 
 ## Implementation ownership
 
 **Good preparation work before backend:** product requirements, country-pack boundaries, field definitions, source/licence research, document inventories, test scenarios and documentation.
 
-**Reserve for complex implementation and verification:** country-configuration runtime architecture, tenant isolation, backend authorization, migrations, import/synchronisation jobs, local browser validation, production builds and regression debugging.
+**Implementation and verification:** country-configuration runtime architecture, tenant isolation, backend authorization, migrations, import/synchronisation jobs, local browser validation, production builds and regression debugging must be handled against the live backend architecture and verified in the relevant repository.
 
 ## Open inputs
 
