@@ -14,7 +14,7 @@
 |---|---|
 | Scheduling rules (`denteus/rules/scheduling-rules.ts`): overlap across dentist, chair and patient, 15 min to 8 h, status transition table, movable statuses | Real, pure functions. Check current specs for the exact regression coverage; do not rely on the historical test count below. |
 | UI: lane day view (by chair or by dentist), week, month, drag/resize with 15-min snap, rollback with explanation, editor, panel, waiting room, light/dark | Implemented. Browser acceptance must be recorded against the current branch; the old 30-check claim is historical. |
-| `DentalStore` (`denteus/services/dental-store.service.ts`) | Browser-side clinic persistence using IndexedDB. Replace the local persistence adapter with server-backed persistence when the backend phase is approved. |
+| `DentalStore` (`denteus/services/dental-store.service.ts`) | Application-facing clinic store backed by the separate API through `ClinicApi`. Do not reintroduce IndexedDB/local persistence; verify current API behavior in `dental-api` for server-side rules and persistence. |
 | Seed data (`denteus/data/dental-seed.ts`) | **Demo only.** Use `<den-calendar [seed]="false">` in production. |
 | Conflict authority and race protection | **Not in the frontend.** The frontend check is a convenience; the backend must be authoritative (below). |
 | Authorization, breaks / unavailable time, clinic hours | Role/permission UI and clinic schedule configuration exist in the frontend. This is not server-enforced security; backend authorisation remains required. Break/unavailable-time support needs separate verification. |
