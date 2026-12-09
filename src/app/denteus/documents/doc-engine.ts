@@ -68,11 +68,11 @@ export const esc = (text: string): string => text.replace(/[&<>"']/g, (c) => ESC
 
 const BASE_ORDER: SectionId[] = ['sender', 'title', 'facts', 'body', 'chart', 'notes', 'signature'];
 const preset = (id: DocStyle, name: string, font: DocFont): DocTemplate => ({
-  id, name, style: id, accent: '#0a0a0a', font, paper: 'a4', showLogo: true, headerNote: '', footerNote: '',
+  id, name, style: id, accent: '#0f172a', font, paper: 'a4', showLogo: true, headerNote: '', footerNote: '',
   order: [...BASE_ORDER], hidden: [], chartKinds: ['report'], builtin: true,
 });
 export const PRESETS: readonly DocTemplate[] = [preset('modern', 'Modern', 'sans'), preset('minimal', 'Minimal', 'sans'), preset('bold', 'Bold', 'sans')];
-export const DEFAULT_TEMPLATE: DocTemplate = PRESETS[1];
+export const DEFAULT_TEMPLATE: DocTemplate = PRESETS[0];
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const LOGO = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i;
@@ -87,7 +87,7 @@ export function normalizeTemplate(raw: unknown): DocTemplate | null {
   const order = [...(Array.isArray(r.order) ? r.order : []), ...SECTIONS].filter((s): s is SectionId => (SECTIONS as readonly string[]).includes(s) && !seen.has(s) && !!seen.add(s));
   return {
     id: r.id, name: r.name.slice(0, 40) || 'Template',
-    style: DOC_STYLES.includes(r.style as DocStyle) ? (r.style as DocStyle) : 'minimal',
+    style: DOC_STYLES.includes(r.style as DocStyle) ? (r.style as DocStyle) : 'modern',
     accent: HEX.test(r.accent ?? '') ? r.accent! : '#0a0a0a',
     font: r.font === 'serif' ? 'serif' : 'sans',
     paper: r.paper === 'a5' || r.paper === 'letter' ? r.paper : 'a4',
@@ -108,41 +108,98 @@ export function onAccent(hex: string): '#0a0a0a' | '#ffffff' {
 }
 
 const PAGE = { a4: 'A4', a5: 'A5', letter: 'Letter' } as const;
-const WIDTH = { a4: 760, a5: 540, letter: 780 } as const;
-const FONT = { sans: 'system-ui, "Segoe UI", Roboto, sans-serif', serif: 'Georgia, "Times New Roman", serif' } as const;
+const WIDTH = { a4: 794, a5: 560, letter: 816 } as const;
+const FONT = { sans: '"Inter", "Segoe UI", Arial, sans-serif', serif: 'Georgia, "Times New Roman", serif' } as const;
 
+/** X-Facture-inspired print system: precise hierarchy, restrained colour, disciplined tables and clinical layouts. */
 function css(t: DocTemplate): string {
   const on = onAccent(t.accent);
-  const common = `
-  :root { --a: ${t.accent}; --on: ${on}; --ink: #0a0a0a; --mut: #555; --line: #ccc; }
-  @page { size: ${PAGE[t.paper]}; margin: 14mm; }
+  const common = \`
+  :root { --a: \${t.accent}; --on: \${on}; --ink: #111827; --mut: #64748b; --line: #e2e8f0; --soft: #f8fafc; }
+  @page { size: \${PAGE[t.paper]}; margin: 15mm 16mm 17mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font: 14px/1.55 ${FONT[t.font]}; color: var(--ink); margin: 0 auto; padding: 32px; max-width: ${WIDTH[t.paper]}px; }
-  section, .top { margin: 0 0 20px; } .muted { color: var(--mut); }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; } .top > * { margin: 0; }
-  .sender { flex: 1; } .brand { display: flex; align-items: center; gap: 10px; } .brand img { max-height: 44px; max-width: 160px; object-fit: contain; }
-  .clinic { font-size: 17px; font-weight: 700; margin: 0; } .sender p { margin: 0; color: var(--mut); } .header-note { margin-top: 6px; font-size: 12px; }
-  .title { text-align: end; } .title h1 { margin: 0; font-size: 22px; } .title p { margin: 2px 0 0; color: var(--mut); }
-  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 24px; }
-  .facts div { display: flex; flex-direction: column; } .facts span { font-size: 12px; color: var(--mut); } .facts strong { font-weight: 600; }
-  table { width: 100%; border-collapse: collapse; margin: 0 0 12px; } th { text-align: start; font-weight: 600; padding: 8px 6px; } td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .n { text-align: end; font-variant-numeric: tabular-nums; } tfoot td { font-weight: 700; border-bottom: 0; }
-  h2 { font-size: 15px; margin: 18px 0 4px; } ul.list { margin: 0; padding-inline-start: 18px; } .text { margin: 0 0 8px; }
-  .chart { break-inside: avoid; } .chart svg { display: block; width: 100%; max-width: 300px; margin: 0 auto; height: auto; }
-  .notes p { margin: 0 0 4px; font-size: 12px; color: var(--mut); } .footer { margin-top: 28px; padding-top: 8px; font-size: 12px; color: var(--mut); text-align: center; }
-  .sign { margin-top: 48px; text-align: end; color: var(--mut); } .sign span { display: inline-block; min-width: 190px; border-top: 1px solid var(--ink); padding-top: 4px; }
-  @media print { body { padding: 0; max-width: none; } }`;
-  if (t.style === 'modern') return common + `
-  .top { border-bottom: 2px solid var(--a); padding-bottom: 14px; } .title h1 { color: var(--a); }
-  th { background: #f1f1f1; } th:first-child { border-radius: 6px 0 0 6px; } th:last-child { border-radius: 0 6px 6px 0; }
-  tfoot td { border-top: 2px solid var(--a); } .rows td strong { color: var(--a); }`;
-  if (t.style === 'bold') return common + `
-  .top { background: var(--a); color: var(--on); padding: 22px 26px; margin-bottom: 24px; } .top .sender p, .top .title p { color: var(--on); opacity: .85; }
-  .title h1 { font-size: 32px; font-weight: 800; letter-spacing: -.01em; } .clinic { font-size: 19px; }
-  th { border-bottom: 3px solid var(--a); } tfoot td { border-top: 3px solid var(--a); } .facts strong { font-size: 15px; }`;
-  return common + `
-  .top { border-bottom: 1px solid var(--line); padding-bottom: 16px; } .title h1 { font-size: 20px; font-weight: 500; }
-  th { color: var(--mut); font-size: 12px; font-weight: 500; border-bottom: 1px solid var(--ink); } tfoot td { border-top: 1px solid var(--ink); }`;
+  html { background: #f1f5f9; }
+  body { font: 12px/1.55 \${FONT[t.font]}; color: var(--ink); margin: 0 auto; padding: 34px; max-width: \${WIDTH[t.paper]}px; background: #fff; }
+  section, .top { margin: 0 0 22px; }
+  .muted { color: var(--mut); }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 28px; padding: 0 0 18px; border-bottom: 2px solid #0f172a; }
+  .top > * { margin: 0; min-width: 0; }
+  .sender { flex: 1 1 55%; min-width: 0; }
+  .brand { display: flex; align-items: flex-start; gap: 12px; }
+  .brand img { max-height: 54px; max-width: 150px; object-fit: contain; }
+  .clinic { font-size: 17px; line-height: 1.25; font-weight: 750; letter-spacing: -.025em; margin: 0 0 5px; color: #0f172a; }
+  .sender p { margin: 1px 0; color: #475569; font-size: 10.5px; line-height: 1.45; }
+  .header-note { margin-top: 7px !important; font-size: 10px !important; }
+  .title { flex: 0 0 auto; min-width: 180px; text-align: end; }
+  .title h1 { margin: 0; color: #0f172a; font-size: 25px; line-height: 1.15; font-weight: 800; letter-spacing: -.04em; }
+  .title p { margin: 5px 0 0; color: var(--mut); font-size: 10.5px; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 26px; padding: 13px 0 15px; border-bottom: 1px solid var(--line); }
+  .facts div { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; }
+  .facts span { font-size: 9px; line-height: 1.3; font-weight: 750; color: #64748b; text-transform: uppercase; letter-spacing: .075em; }
+  .facts strong { margin-top: 3px; font-size: 11.5px; font-weight: 650; color: #0f172a; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 12px; }
+  th { text-align: start; font-size: 9px; line-height: 1.3; text-transform: uppercase; letter-spacing: .07em; font-weight: 750; padding: 10px 9px; background: #0f172a; color: #fff; }
+  td { padding: 10px 9px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 11px; color: #1e293b; }
+  tbody tr:nth-child(even) td { background: #fbfcfe; }
+  .n { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tfoot td { font-weight: 750; border-top: 1px solid #94a3b8; border-bottom: 0; background: #fff !important; }
+  .rows { width: min(100%, 340px); margin: 16px 0 0 auto; border-collapse: collapse; }
+  .rows td { padding: 6px 8px; border-bottom: 1px solid #eef2f7; background: #fff !important; font-size: 11px; }
+  .rows td:first-child { color: #64748b; }
+  .rows td:last-child { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rows tr:last-child td { border-top: 1px solid #0f172a; border-bottom: 0; padding-top: 10px; }
+  .rows tr:last-child td strong { font-size: 16px; color: #0f172a; letter-spacing: -.02em; }
+  h2 { font-size: 10px; line-height: 1.4; text-transform: uppercase; letter-spacing: .08em; color: #475569; margin: 20px 0 8px; }
+  ul.list { list-style: none; counter-reset: prescription; margin: 0; padding: 0; }
+  ul.list li { counter-increment: prescription; position: relative; padding: 12px 12px 12px 42px; border-bottom: 1px solid var(--line); min-height: 42px; font-size: 12px; }
+  ul.list li::before { content: counter(prescription, decimal-leading-zero); position: absolute; left: 10px; top: 12px; color: #94a3b8; font-size: 9px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .text { margin: 0 0 12px; line-height: 1.75; white-space: normal; }
+  .chart { border-top: 1px solid var(--line); padding-top: 12px; break-inside: avoid; }
+  .chart svg { display: block; width: 100%; max-width: 520px; margin: 10px auto 0; height: auto; }
+  .notes { margin-top: 26px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .notes p { margin: 0 0 5px; font-size: 9.5px; line-height: 1.5; color: #64748b; }
+  .footer { margin-top: 30px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 9px; color: #94a3b8; text-align: center; }
+  .sign { margin-top: 56px; text-align: end; color: #64748b; font-size: 10px; }
+  .sign span { display: inline-block; min-width: 210px; border-top: 1px solid #64748b; padding-top: 7px; }
+  .document--receipt .rows { width: min(100%, 390px); margin-top: 20px; }
+  .document--receipt .rows tr:first-child td { padding-top: 12px; }
+  .document--receipt .rows tr:first-child strong { font-size: 19px; }
+  .document--receipt .notes p:first-child { color: #0f172a; font-size: 11px; font-weight: 650; }
+  .document--prescription .facts { grid-template-columns: 1fr 1fr; }
+  .document--prescription .list { margin-top: 18px; }
+  .document--prescription .sign { margin-top: 82px; }
+  .document--report .chart { margin-top: 10px; }
+  .document--letter .text { max-width: 100%; }
+  .document--quote .rows, .document--invoice .rows { margin-top: 18px; }
+  .document--quote .notes, .document--invoice .notes { margin-top: 24px; }
+  @media screen and (max-width: 700px) { body { padding: 20px; } .top { gap: 16px; } .title { min-width: 130px; } .title h1 { font-size: 20px; } }
+  @media print {
+    html { background: #fff; }
+    body { padding: 0; margin: 0; max-width: none; }
+    .top, .facts, table, .chart, .notes, .sign { break-inside: avoid; }
+    thead { display: table-header-group; }
+    tfoot { display: table-footer-group; }
+    tr { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }\`;
+  if (t.style === 'bold') return common + \`
+  .top { background: var(--a); color: var(--on); padding: 20px 22px; border: 0; }
+  .clinic, .title h1 { color: var(--on); }
+  .sender p, .title p { color: var(--on); opacity: .82; }
+  th { background: var(--a); }
+  .rows tr:last-child td { border-top: 2px solid var(--a); }
+  .rows tr:last-child td strong { color: var(--a); }\`;
+  if (t.style === 'minimal') return common + \`
+  .top { border-bottom: 1px solid #cbd5e1; }
+  th { background: #f1f5f9; color: #334155; border-bottom: 1px solid #cbd5e1; }
+  .rows tr:last-child td { border-top: 1px solid #64748b; }
+  .rows tr:last-child td strong { color: #0f172a; }\`;
+  return common + \`
+  .title h1 { color: var(--a); }
+  th { background: #0f172a; }
+  .rows tr:last-child td { border-top: 2px solid var(--a); }
+  .rows tr:last-child td strong { color: var(--a); }
+  .chart h2 { color: var(--a); }\`;
 }
 
 const cell = (v: string, i: number, right: number[], tag: 'td' | 'th') => `<${tag}${right.includes(i) ? ' class="n"' : ''}>${esc(v)}</${tag}>`;
@@ -189,7 +246,7 @@ export function renderDocument(c: DocContent, t: DocTemplate = DEFAULT_TEMPLATE,
     else out.push(`<p class="sign"><span>${esc(c.signature ?? '')}</span></p>`);
   }
   if (t.footerNote) out.push(`<p class="footer">${esc(t.footerNote)}</p>`);
-  return `<!doctype html><html lang="${esc(c.lang)}" dir="${c.dir}"><head><meta charset="utf-8"><title>${esc(c.title)}${c.number ? ' ' + esc(c.number) : ''}</title><style>${css(t)}</style></head><body>
+  return `<!doctype html><html lang="${esc(c.lang)}" dir="${c.dir}"><head><meta charset="utf-8"><title>${esc(c.title)}${c.number ? ' ' + esc(c.number) : ''}</title><style>${css(t)}</style></head><body class="document document--${c.kind}">
 ${out.join('\n')}
 ${o.preview ? '' : `<script>window.addEventListener('load', function () { window.print(); });</script>`}
 </body></html>`;
