@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 import { DentalStore } from '../services/dental-store.service';
 import { PROCEDURE_CHART } from '../patients/procedure-chart';
@@ -25,6 +25,7 @@ export class ProcedurePanelComponent {
   readonly teeth = input.required<readonly number[]>();
   /** Asks the chart to highlight these teeth (a quadrant, an arch, the mouth). */
   readonly highlight = output<readonly number[]>();
+  readonly preview3d = output<number>();
   readonly closed = output<void>();
 
   protected readonly t = inject(I18n).t;
@@ -45,13 +46,6 @@ export class ProcedurePanelComponent {
   protected readonly drawable = computed(() => PROCEDURE_CHART[this.procedure()] ?? null);
   protected readonly perTooth = computed(() => this.scope() === 'teeth');
   protected readonly summary = computed(() => (this.scope() === 'teeth' ? (this.teeth().length ? this.t('procedure.teeth', { n: this.teeth().length, list: this.teeth().join(', ') }) : this.t('procedure.hint')) : this.t(SCOPE_KEY[this.scope()])));
-
-  constructor() {
-    effect(() => {
-      const first = this.catalog()[0];
-      if (first && !this.procedure()) untracked(() => this.setProcedure(first.id));
-    });
-  }
 
   protected setProcedure(id: string): void {
     this.procedure.set(id);
