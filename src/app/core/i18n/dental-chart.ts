@@ -4,6 +4,7 @@ const D = {
   'procedure.selectTeeth': ['Select the teeth this procedure applies to in the chart below.', 'Sélectionnez les dents concernées dans le schéma ci-dessous.'],
   'procedure.selectedTeeth': ['Selected teeth: {teeth}', 'Dents sélectionnées : {teeth}'],
   'procedure.preview3d': ['Open 3D preview', 'Ouvrir l’aperçu 3D'],
+  'dc.perio.noPresentTeeth': ['No teeth are marked as present yet. In the chart, select each present tooth and set Tooth → Natural tooth (or Implant). Periodontal measurements will then be available here.', 'Aucune dent n’est encore indiquée comme présente. Dans le schéma, sélectionnez chaque dent présente puis choisissez Dent → Dent naturelle (ou Implant). Les mesures parodontales seront alors disponibles ici.'],
   'dc.apical': ['Apical diagnosis', 'Diagnostic apical'],
   'dc.backToWorking': ['Back to the working chart', 'Retour au schéma en cours'],
   'dc.cancel': ['Cancel', 'Annuler'],
