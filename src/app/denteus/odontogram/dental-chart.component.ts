@@ -182,10 +182,10 @@ export class DentalChartComponent {
   /** The tooth shown in the 3D overlay; closing it leaves the selection alone. */
   protected readonly open3d = signal<number | null>(null);
   protected readonly pulp3d = signal(false);
-  protected readonly otab = signal<'surf' | 'tooth' | 'endo' | 'wear' | 'plan' | 'history'>('surf');
-  protected readonly otabs = ['surf', 'tooth', 'endo', 'wear', 'plan', 'history'] as const;
+  protected readonly otab = signal<'surf' | 'tooth' | 'endo' | 'wear' | 'ortho' | 'plan' | 'history'>('surf');
+  protected readonly otabs = ['surf', 'tooth', 'endo', 'wear', 'ortho', 'plan', 'history'] as const;
   /** A tooth that is not natural has no surfaces to chart, so the panel opens on the tooth itself. */
-  protected tabNow(n: number): 'surf' | 'tooth' | 'endo' | 'wear' | 'plan' | 'history' {
+  protected tabNow(n: number): 'surf' | 'tooth' | 'endo' | 'wear' | 'ortho' | 'plan' | 'history' {
     const sel = String(this.stateOf(n).toothSelection);
     return this.otab() === 'surf' && sel !== 'tooth-base' && sel !== 'milktooth' ? 'tooth' : this.otab();
   }
