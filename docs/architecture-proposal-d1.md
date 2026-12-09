@@ -1,3 +1,5 @@
+> **SUPERSEDED — historical architecture proposal.** This document describes an earlier Cloudflare D1 design. The current frontend repository identifies the live backend as `marvenpiadri/dental-api` (Hono on Cloudflare Workers + Neon PostgreSQL). Do not implement this D1 proposal or use it as the current schema. See [the documentation index](README.md).
+
 # Dontalist — Phase 1: Relational architecture proposal (Cloudflare D1)
 
 Status: **PROPOSAL FOR REVIEW. Nothing in this document has been implemented.** No application code, IndexedDB structure, migration or existing clinical data was changed. The only artefact besides this file is `db/d1-sketch/0001_clinical_core.sql`, a design sketch that is applied nowhere (checked only by loading it into an in-memory SQLite and attempting the violations listed in §10).
