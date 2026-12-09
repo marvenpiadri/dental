@@ -1,3 +1,5 @@
+> **HISTORICAL HANDOFF — 10 November 2026.** This describes the pre-backend IndexedDB phase and says backend work is deferred. That status has since changed: the frontend repository now identifies `marvenpiadri/dental-api` as the separate Hono/Cloudflare Workers + Neon PostgreSQL backend. Retain this file only for migration context; do not follow its old sequencing or platform options. See [the documentation index](README.md).
+
 # Dontalist database readiness handoff
 
 **Date:** 10 November 2026  
