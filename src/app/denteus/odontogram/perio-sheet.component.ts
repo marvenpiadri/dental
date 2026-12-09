@@ -31,7 +31,6 @@ export function sheetRows(chart: Chart): SheetRow[] {
       </div>
       <span class="hint">{{ t('dc.perio.sheetHint') }}</span>
     </div>
-    @if (!rows().length) { <p class="hint empty-state">{{ t('dc.perio.noPresentTeeth') }}</p> }
     <div class="scroll"><table>
       <caption class="sr-only">{{ t('dc.perio.sheet') }}</caption>
       <thead><tr><th scope="col">#</th><th scope="colgroup" colspan="3">{{ t('dc.idx.buccal') }}</th><th scope="colgroup" colspan="3">{{ t('dc.idx.lingual') }}</th></tr></thead>
@@ -62,7 +61,6 @@ export function sheetRows(chart: Chart): SheetRow[] {
     .seg button.on { background: var(--app-text); color: var(--app-bg); }
     .seg button:focus-visible { outline: 2px solid var(--app-text); outline-offset: 2px; }
     .hint { font-size: 12px; color: var(--app-muted); }
-    .empty-state { margin: 0; padding: 14px 16px; border: 1px dashed var(--app-line); border-radius: 10px; line-height: 1.5; }
     .scroll { overflow: auto; max-height: 420px; border: 1px solid var(--app-line); border-radius: 12px; }
     table { border-collapse: collapse; font-size: 13px; width: 100%; }
     th, td { padding: 3px 4px; text-align: center; border-bottom: 1px solid var(--app-line); }
