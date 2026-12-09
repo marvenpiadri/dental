@@ -88,7 +88,7 @@ export class DentalChartComponent {
   protected numLabel(s: NumberingSystem): Key { return `dc.num.${s}`; }
   protected readonly selected = signal<readonly number[]>([]);
   private readonly emitSelection = effect(() => this.selection.emit(this.selected()));
-  protected readonly tab = signal<Tab>('perio');
+  protected readonly tab = signal<Tab>('findings');
   protected readonly pending = signal<Pending | null>(null);
   protected readonly notice = signal('');
   protected readonly viewing = signal<Examination | null>(null);
@@ -164,15 +164,9 @@ export class DentalChartComponent {
 
   protected pick(n: number, ev: MouseEvent): void {
     const cur = this.selected();
-    if (this.procMode()) {
-      // Procedure-first workflow: click teeth to add/remove them from this procedure.
-      this.selected.set(cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]);
-      this.open3d.set(null);
-    } else {
-      if (ev.ctrlKey || ev.metaKey || ev.shiftKey) this.selected.set(cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]);
-      else this.selected.set([n]);
-      this.open3d.set(ev.ctrlKey || ev.metaKey || ev.shiftKey ? null : n);
-    }
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) this.selected.set(cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]);
+    else this.selected.set([n]);
+    this.open3d.set(ev.ctrlKey || ev.metaKey || ev.shiftKey ? null : n); // a plain click opens the tooth; Shift/Ctrl builds a group to edit together
     this.areas.set([]);
   }
   /** The teeth the overlay edits: the whole group when the open tooth belongs to it. */
@@ -182,10 +176,10 @@ export class DentalChartComponent {
   /** The tooth shown in the 3D overlay; closing it leaves the selection alone. */
   protected readonly open3d = signal<number | null>(null);
   protected readonly pulp3d = signal(false);
-  protected readonly otab = signal<'surf' | 'tooth' | 'endo' | 'wear' | 'ortho' | 'plan' | 'history'>('surf');
-  protected readonly otabs = ['surf', 'tooth', 'endo', 'wear', 'ortho', 'plan', 'history'] as const;
+  protected readonly otab = signal<'surf' | 'tooth' | 'endo' | 'wear' | 'plan' | 'history'>('surf');
+  protected readonly otabs = ['surf', 'tooth', 'endo', 'wear', 'plan', 'history'] as const;
   /** A tooth that is not natural has no surfaces to chart, so the panel opens on the tooth itself. */
-  protected tabNow(n: number): 'surf' | 'tooth' | 'endo' | 'wear' | 'ortho' | 'plan' | 'history' {
+  protected tabNow(n: number): 'surf' | 'tooth' | 'endo' | 'wear' | 'plan' | 'history' {
     const sel = String(this.stateOf(n).toothSelection);
     return this.otab() === 'surf' && sel !== 'tooth-base' && sel !== 'milktooth' ? 'tooth' : this.otab();
   }
