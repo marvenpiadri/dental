@@ -88,7 +88,7 @@ export class DentalChartComponent {
   protected numLabel(s: NumberingSystem): Key { return `dc.num.${s}`; }
   protected readonly selected = signal<readonly number[]>([]);
   private readonly emitSelection = effect(() => this.selection.emit(this.selected()));
-  protected readonly tab = signal<Tab>('findings');
+  protected readonly tab = signal<Tab>('perio');
   protected readonly pending = signal<Pending | null>(null);
   protected readonly notice = signal('');
   protected readonly viewing = signal<Examination | null>(null);
@@ -164,9 +164,15 @@ export class DentalChartComponent {
 
   protected pick(n: number, ev: MouseEvent): void {
     const cur = this.selected();
-    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) this.selected.set(cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]);
-    else this.selected.set([n]);
-    this.open3d.set(ev.ctrlKey || ev.metaKey || ev.shiftKey ? null : n); // a plain click opens the tooth; Shift/Ctrl builds a group to edit together
+    if (this.procMode()) {
+      // Procedure-first workflow: click teeth to add/remove them from this procedure.
+      this.selected.set(cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]);
+      this.open3d.set(null);
+    } else {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey) this.selected.set(cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]);
+      else this.selected.set([n]);
+      this.open3d.set(ev.ctrlKey || ev.metaKey || ev.shiftKey ? null : n);
+    }
     this.areas.set([]);
   }
   /** The teeth the overlay edits: the whole group when the open tooth belongs to it. */
