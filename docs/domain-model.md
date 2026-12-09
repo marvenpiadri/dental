@@ -1,3 +1,5 @@
+> **REFERENCE ONLY — not the live database schema.** This document originated as Phase 3 planning for the IndexedDB-era frontend. Some domain invariants remain useful, but table names, persistence ownership and integration design may differ from the live `dental-api` implementation. Verify against that repository before changing backend behavior. See [the documentation index](README.md).
+
 # Dontalist domain model and Phase 3 readiness
 
 Phase 2 is local only (IndexedDB in the browser). This file records what each record is, who owns it, and what Phase 3 (PostgreSQL + API) must do about it. Nothing here is implemented as a backend.
