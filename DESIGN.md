@@ -97,3 +97,8 @@ Today lists patients whose last completed visit is 6+ months old with nothing bo
 ## Product and country configuration
 
 Dontalist follows a universal-core, country-pack model. Morocco is the first supported market; country-specific rules and workflows belong in a Morocco pack rather than being hardcoded into universal components. See [docs/product-direction-country-packs.md](docs/product-direction-country-packs.md). Country, language, currency and time zone are separate settings.
+
+
+## Documentation precedence
+
+This file is a legacy app design/architecture note, not the universal UI authority. For general UI work, follow `docs/design-system.md`. For Settings specifically, follow `docs/settings-redesign-implementation-brief.md`, which explicitly overrides the grid-oriented language in this file. The calendar's grid structure remains intentional; that does not imply Settings should use grids. See `docs/README.md` for document status and precedence.
