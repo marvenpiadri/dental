@@ -159,17 +159,17 @@
     <div class="path-list">
       @for (p of c().paths.items; track p.id) {
         <div><h3>{{ p.h }}</h3><p>{{ p.p }}</p>
-          @if (p.to === 'app') { <a class="link" [href]="appUrl">{{ p.cta }}</a> } @else { <a class="link" [routerLink]="link(p.to.split('#')[0])" [fragment]="p.to.split('#')[1]">{{ p.cta }}</a> }
+          @if (p.to === 'app') { <a class="btn" [href]="appUrl">{{ p.cta }}</a> } @else { <a class="btn" [routerLink]="link(p.to.split('#')[0])" [fragment]="p.to.split('#')[1]">{{ p.cta }}</a> }
         </div>
       }
     </div>
   </div>
 </section>
 
-<section class="final wrap" aria-labelledby="final">
+<section class="final" aria-labelledby="final"><div class="wrap">
   <h2 id="final">{{ c().final.h2 }}</h2>
   <div class="final-cta">
     <a class="btn btn--solid" [href]="appUrl">{{ c().final.primary }}</a>
     <a class="btn" [routerLink]="link('partnership')">{{ c().final.secondary }}</a>
   </div>
-</section>
+</div></section>

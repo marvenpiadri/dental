@@ -3,14 +3,14 @@
 
 /* Tokens. Black and white, neutral greys, and the cyan from the Dontalist mark used only as light (the 3D scene, focus, status). */
 :root {
-  --bg: #fff; --bg2: #f4f4f5; --ink: #0a0a0a; --mute: #55555c; --rule: #d9d9de; --accent: #00e5ff; --focus: #0a0a0a;
+  --bg: #fff; --bg2: #f5f6f8; --ink: #0a0a0a; --mute: #55555c; --rule: #e2e5ec; --accent: #00e5ff; --focus: #0a0a0a;
   --display: 'Geist Variable', system-ui, sans-serif; --sans: 'Geist Variable', system-ui, sans-serif; --mono: 'Geist Mono Variable', ui-monospace, monospace;
   --gutter: clamp(24px, 4.5vw, 72px); --max: 1280px; --bar: 72px;
   color-scheme: light dark;
 }
-:root[data-theme='dark'] { --bg: #060607; --bg2: #101012; --ink: #f4f4f5; --mute: #a3a3ab; --rule: #27282c; --focus: #00e5ff; color-scheme: dark; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #060607; --bg2: #101012; --ink: #f4f4f5; --mute: #a3a3ab; --rule: #27282c; --focus: #00e5ff; } }
-.dark-zone { --bg: #050506; --bg2: #0e0f11; --ink: #f4f4f5; --mute: #a8a8b0; --rule: #2a2b30; --focus: #00e5ff; background: var(--bg); color: var(--ink); }
+:root[data-theme='dark'] { --bg: #07080a; --bg2: #101216; --ink: #f4f4f5; --mute: #a3a3ab; --rule: #23262e; --focus: #00e5ff; color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #07080a; --bg2: #101216; --ink: #f4f4f5; --mute: #a3a3ab; --rule: #23262e; --focus: #00e5ff; } }
+.dark-zone { --bg: #050608; --bg2: #0d0f14; --ink: #f4f4f5; --mute: #a8a8b0; --rule: #23262e; --focus: #00e5ff; background: var(--bg); color: var(--ink); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -197,7 +197,7 @@ main { min-height: 60vh; }
 .path-list > div + div { padding-left: clamp(20px, 3vw, 44px); border-left: 1px solid var(--rule); }
 .path-list h3 { font-size: clamp(1.8rem, 2.6vw, 2.5rem); }
 .path-list p { color: var(--mute); flex: 1; }
-.path-list .link { align-self: flex-start; }
+.path-list .btn { align-self: flex-start; margin-top: auto; }
 
 /* Home: final */
 .final { padding-block: clamp(100px, 18vh, 200px); text-align: left; }
@@ -255,3 +255,9 @@ main { min-height: 60vh; }
 @media (max-width: 900px) {
   .stage::after { content: ''; position: absolute; inset: 40% 0 0; z-index: 1; pointer-events: none; background: linear-gradient(to bottom, transparent, #060607e6 60%); }
 }
+
+/* Home: every section is a band with a hairline under it; bands alternate between the page colour and the soft grey. */
+main > * > section { border-bottom: 1px solid var(--rule); }
+.schedule, .clinic, .paths { background: var(--bg); }
+.eco, .final { background: var(--bg2); }
+.final { border-top: 0; }
