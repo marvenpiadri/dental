@@ -1,3 +1,5 @@
+> **SUPERSEDED — historical decision questionnaire.** This file records unresolved D1-era options. Those questions are not current implementation instructions. Use the current backend repository and [the documentation index](README.md) for authority and status.
+
 # Dontalist — decisions awaiting your approval (before Phase 2)
 
 Companion to `docs/architecture-proposal-d1.md` §17. **Nothing here is implemented.** Order: the ones that block everything first.
