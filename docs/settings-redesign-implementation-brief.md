@@ -412,7 +412,7 @@ Use the supplied Cloudflare Dashboard screenshot as the visual reference for the
 - Use thin dividers between setting rows and larger spacing between sections.
 - Keep related controls together in the same section, in a deliberate order.
 - Use tables only when the data is genuinely tabular (for example, a list of team members, connected accounts, or environment-like key/value records). Do not turn settings into a grid of tiles.
-- On narrow screens, stack the row label, explanation and control vertically without changing the logical order.
+- At supported desktop/tablet widths, keep the row label, explanation and control aligned consistently; do not introduce phone-specific layouts in this task.
 
 ### Do not do this
 
