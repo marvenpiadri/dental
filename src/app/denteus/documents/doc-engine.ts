@@ -88,7 +88,7 @@ export function normalizeTemplate(raw: unknown): DocTemplate | null {
   return {
     id: r.id, name: r.name.slice(0, 40) || 'Template',
     style: DOC_STYLES.includes(r.style as DocStyle) ? (r.style as DocStyle) : 'modern',
-    accent: HEX.test(r.accent ?? '') ? r.accent! : '#0a0a0a',
+    accent: HEX.test(r.accent ?? '') ? r.accent! : '#0f172a',
     font: r.font === 'serif' ? 'serif' : 'sans',
     paper: r.paper === 'a5' || r.paper === 'letter' ? r.paper : 'a4',
     logo: typeof r.logo === 'string' && r.logo.length <= MAX_LOGO && LOGO.test(r.logo) ? r.logo : undefined,
@@ -114,12 +114,12 @@ const FONT = { sans: '"Inter", "Segoe UI", Arial, sans-serif', serif: 'Georgia, 
 /** X-Facture-inspired print system: precise hierarchy, restrained colour, disciplined tables and clinical layouts. */
 function css(t: DocTemplate): string {
   const on = onAccent(t.accent);
-  const common = \`
-  :root { --a: \${t.accent}; --on: \${on}; --ink: #111827; --mut: #64748b; --line: #e2e8f0; --soft: #f8fafc; }
-  @page { size: \${PAGE[t.paper]}; margin: 15mm 16mm 17mm; }
+  const common = `
+  :root { --a: ${t.accent}; --on: ${on}; --ink: #111827; --mut: #64748b; --line: #e2e8f0; --soft: #f8fafc; }
+  @page { size: ${PAGE[t.paper]}; margin: 15mm 16mm 17mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html { background: #f1f5f9; }
-  body { font: 12px/1.55 \${FONT[t.font]}; color: var(--ink); margin: 0 auto; padding: 34px; max-width: \${WIDTH[t.paper]}px; background: #fff; }
+  body { font: 12px/1.55 ${FONT[t.font]}; color: var(--ink); margin: 0 auto; padding: 34px; max-width: ${WIDTH[t.paper]}px; background: #fff; }
   section, .top { margin: 0 0 22px; }
   .muted { color: var(--mut); }
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 28px; padding: 0 0 18px; border-bottom: 2px solid #0f172a; }
@@ -181,25 +181,25 @@ function css(t: DocTemplate): string {
     tfoot { display: table-footer-group; }
     tr { break-inside: avoid; }
     a { color: inherit; text-decoration: none; }
-  }\`;
-  if (t.style === 'bold') return common + \`
+  }`;
+  if (t.style === 'bold') return common + `
   .top { background: var(--a); color: var(--on); padding: 20px 22px; border: 0; }
   .clinic, .title h1 { color: var(--on); }
   .sender p, .title p { color: var(--on); opacity: .82; }
   th { background: var(--a); }
   .rows tr:last-child td { border-top: 2px solid var(--a); }
-  .rows tr:last-child td strong { color: var(--a); }\`;
-  if (t.style === 'minimal') return common + \`
+  .rows tr:last-child td strong { color: var(--a); }`;
+  if (t.style === 'minimal') return common + `
   .top { border-bottom: 1px solid #cbd5e1; }
   th { background: #f1f5f9; color: #334155; border-bottom: 1px solid #cbd5e1; }
   .rows tr:last-child td { border-top: 1px solid #64748b; }
-  .rows tr:last-child td strong { color: #0f172a; }\`;
-  return common + \`
+  .rows tr:last-child td strong { color: #0f172a; }`;
+  return common + `
   .title h1 { color: var(--a); }
   th { background: #0f172a; }
   .rows tr:last-child td { border-top: 2px solid var(--a); }
   .rows tr:last-child td strong { color: var(--a); }
-  .chart h2 { color: var(--a); }\`;
+  .chart h2 { color: var(--a); }`;
 }
 
 const cell = (v: string, i: number, right: number[], tag: 'td' | 'th') => `<${tag}${right.includes(i) ? ' class="n"' : ''}>${esc(v)}</${tag}>`;
