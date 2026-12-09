@@ -9,7 +9,7 @@
       </label>
     }
     <label class="f wide"><span>{{ t('plan.procedure') }}</span>
-      <select (change)="setProcedure($any($event.target).value)">@for (e of catalog(); track e.id) { <option [value]="e.id" [selected]="procedure() === e.id">{{ nameOf(e.id, e.name) }}</option> }</select>
+      <select required [value]="procedure()" (change)="setProcedure($any($event.target).value)"><option value="">{{ t('procedure.choose') }}</option>@for (e of catalog(); track e.id) { <option [value]="e.id">{{ nameOf(e.id, e.name) }}</option> }</select>
     </label>
     <label class="f narrow"><span>{{ t('procedure.date') }}</span><input type="date" required [value]="date()" (input)="date.set($any($event.target).value)" /></label>
     <label class="f narrow"><span>{{ perTooth() ? t('procedure.priceEach') : t('procedure.price') }}</span><input inputmode="numeric" [value]="price()" (input)="price.set($any($event.target).value); invalid.set(false)" [attr.aria-invalid]="invalid() ? 'true' : null" /></label>
@@ -22,10 +22,12 @@
   </div>
   <div class="foot">
     <p class="sum" [class.bad]="invalid()">{{ invalid() ? t('procedure.invalid') : summary() }}</p>
+    @if (perTooth()) { <p class="sum">{{ teeth().length ? t('procedure.selectedTeeth', { teeth: teeth().join(', ') }) : t('procedure.selectTeeth') }}</p> }
+    @if (procedure() && teeth().length) { <button type="button" class="b" (click)="preview3d.emit(teeth()[0])">{{ t('procedure.preview3d') }}</button> }
     @if (drawable() && perTooth()) { <label class="draw"><input type="checkbox" [checked]="draw()" (change)="draw.set($any($event.target).checked)" /> {{ t('procedure.draw') }}</label> }
     @if (!catalog().length) { <p class="sum bad">{{ t('plan.catalog.empty') }}</p> }
     @if (saveError()) { <p class="sum bad" role="alert">{{ saveError() }}</p> }
     <button type="button" class="b" (click)="closed.emit()">{{ t('procedure.cancel') }}</button>
-    <button type="button" class="b go" [disabled]="!catalog().length || saving()" (click)="save()">{{ t('procedure.save') }}</button>
+    <button type="button" class="b go" [disabled]="!catalog().length || !procedure() || saving()" (click)="save()">{{ t('procedure.save') }}</button>
   </div>
 </section>
