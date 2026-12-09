@@ -1,3 +1,5 @@
+> **COMPLETED IMPLEMENTATION BRIEF — historical reference.** The homepage/About work described here is recorded as completed in `docs/implementation.md` (2 Dec 2026). Do not restart or repeat this redesign unless the product owner explicitly reopens it. Use `docs/website-launch-checks.md` for current public-site launch blockers. See [the documentation index](README.md).
+
 # Dontalist Homepage & About Page — Recommended Finalization Plan
 
 **Purpose:** Turn the current public site into a finished, trustworthy product website without losing the visual direction that is already working.
