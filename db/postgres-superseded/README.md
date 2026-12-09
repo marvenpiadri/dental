@@ -1,3 +1,5 @@
+> **ARCHIVED PROTOTYPE — not the current backend.** This directory contains an earlier PostgreSQL schema/import experiment. Its opening note says D1 replaced it, but that statement is itself stale: the current frontend repository identifies `marvenpiadri/dental-api` using Hono, Cloudflare Workers and Neon PostgreSQL. Do not apply these migrations to any live database. See [the documentation index](../../docs/README.md).
+
 # Superseded: PostgreSQL work
 
 Replaced by the Cloudflare D1 direction in `docs/architecture-proposal-d1.md`. Kept for reference only; Neon is no longer used. Paths inside the tools were rewritten for this folder and the tools were not re-run after the move.
