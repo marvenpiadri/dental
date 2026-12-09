@@ -37,7 +37,7 @@ export class Documents {
     if (locations[0]) await this.store.saveLocations([{ ...locations[0], [key]: value } as ClinicLocation, ...locations.slice(1)]);
   }
 
-  /** The template a document of this kind prints with; Minimal when none was chosen or the chosen one was deleted. */
+  /** The template a document of this kind prints with; Modern when none was chosen or the chosen one was deleted. */
   templateFor(kind: DocKind): DocTemplate {
     const t = this.all().find((x) => x.id === this.defaults()[kind]) ?? DEFAULT_TEMPLATE;
     const logo = this.clinicLogo();
