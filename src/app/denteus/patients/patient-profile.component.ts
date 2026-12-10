@@ -141,7 +141,7 @@ export class PatientProfileComponent {
   protected readonly kindKey = { appointment: 'profile.remind.appt', balance: 'profile.remind.balance', recall: 'profile.remind.recall' } as const;
   protected readonly statusKey = { prepared: 'wa.status.prepared', sent: 'wa.status.sent', delivered: 'wa.status.delivered', read: 'wa.status.read', failed: 'wa.status.failed' } as const;
   protected day2(iso: string): string { return this.i18n.date(new Date(iso), { day: 'numeric', month: 'short', year: 'numeric' }); }
-  protected wa(phone: string): string | null { const n = whatsappNumber(phone); return n ? `https://wa.me/${n}` : null; }
+  protected wa(phone: string | null | undefined): string | null { const n = whatsappNumber(phone); return n ? `https://wa.me/${n}` : null; }
   /** Everything that happened to this patient, newest first: acts done, payments, visit notes and appointments. */
   protected readonly feed = computed(() => {
     const p = this.patient();

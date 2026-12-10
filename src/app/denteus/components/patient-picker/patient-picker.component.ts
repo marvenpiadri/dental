@@ -31,7 +31,7 @@ export class PatientPickerComponent {
     const digits = q.replace(/\D/g, '');
     const list = this.patients();
     const hits = q
-      ? list.filter((p) => p.fullName.toLowerCase().includes(q) || (digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits)))
+      ? list.filter((p) => p.fullName.toLowerCase().includes(q) || (digits.length >= 3 && (p.phone ?? '').replace(/\D/g, '').includes(digits)))
       : list;
     return hits.slice(0, 7);
   });
