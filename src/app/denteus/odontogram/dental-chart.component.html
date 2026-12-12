@@ -1,4 +1,10 @@
 <div class="chart-root" (document:keydown)="onKey($event)">
+  @if (!hasChart()) {
+    <div class="startchart">
+      <span>{{ t('dc.none') }}</span>
+      <button type="button" class="btn" (click)="started.set(true)"><i class="fa-solid fa-tooth" aria-hidden="true"></i>{{ t('dc.start') }}</button>
+    </div>
+  } @else {
   @if (locked()) {
     <p class="banner danger" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>{{ reviewable() ? t('dc.review') : t('dc.locked') }}</span>@if (reviewable()) { <button type="button" class="btn" (click)="issuesOpen.set(true)">{{ t('dc.show') }}</button> <button type="button" class="btn btn--primary" (click)="keepAndContinue()">{{ t('dc.review.keep') }}</button> }</p>
   }
@@ -249,4 +255,5 @@
   </section>
   }
   </div>
+  }
 </div>

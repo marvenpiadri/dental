@@ -333,6 +333,9 @@ export class DentalChartComponent {
       return false;
     } finally { this.chartSaving.set(false); }
   }
+  /** A patient may have no odontogram: nothing is created until the dentist starts one (the first Save creates it). */
+  protected readonly started = signal(false);
+  protected readonly hasChart = computed(() => !this.historyBar() || this.raw() != null || this.started() || this.dirty());
   protected readonly perioKind = signal<PerioKind>('review');
   protected readonly perioNote = signal('');
   /** A periodontal exam is its own record: it stores the chart as charted (no procedure, no price) and freezes it with a kind. Missing sites stay missing. */

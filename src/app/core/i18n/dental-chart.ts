@@ -67,6 +67,8 @@ const D = {
   'dc.history.compare': ['Compare', 'Comparer'],
   'dc.history.none': ['No examination saved yet. Save one at the end of each visit to keep a history you can compare.', 'Aucun examen enregistré. Enregistrez-en un à chaque visite pour garder un historique comparable.'],
   'dc.history.perio.sites': ['Periodontal sites that changed (probing depth, attachment level, mm)', 'Sites parodontaux modifiés (profondeur de sondage, niveau d’attache, mm)'],
+  'dc.none': ['This patient has no odontogram. It is optional: consultations, procedures, prescriptions and billing work without one.', 'Ce patient n’a pas d’odontogramme. Il est facultatif : consultations, actes, ordonnances et facturation fonctionnent sans.'],
+  'dc.start': ['Start odontogram', 'Commencer l’odontogramme'],
   'dc.perio.pd': ['PD', 'PS'],
   'dc.perio.cal': ['CAL', 'NA'],
   'dc.perio.kind.screening': ['Screening', 'Dépistage'],

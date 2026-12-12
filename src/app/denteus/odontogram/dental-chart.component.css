@@ -102,3 +102,4 @@ code { font-size: 11px; padding: 1px 6px; background: var(--app-hover); }
 
 .perioexam { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block: 8px; }
 .perioexam .input[type=text] { flex: 1 1 220px; min-width: 0; }
+.startchart { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 4px 0; color: var(--app-muted); }
