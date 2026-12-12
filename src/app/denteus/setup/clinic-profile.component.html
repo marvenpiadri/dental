@@ -51,26 +51,7 @@
 
 <section class="card" aria-labelledby="geo-title">
   <header class="card-head"><h2 class="card-title" id="geo-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ t('prof.location') }}</h2></header>
-  <form class="row link" (submit)="$event.preventDefault(); importLink(link.value)">
-    <label class="field grow">{{ t('prof.link') }}<input #link class="input" type="url" inputmode="url" autocomplete="off" [placeholder]="t('prof.link.ph')" /></label>
-    <button type="submit" class="btn btn--primary" [disabled]="linkState() === 'busy'">{{ t('prof.link.go') }}</button>
-  </form>
-  @switch (linkState()) {
-    @case ('bad') { <p class="row banner" role="alert">{{ t('prof.link.bad') }}</p> }
-    @case ('ok') { <p class="row ok" role="status"><i class="fa-solid fa-check" aria-hidden="true"></i>{{ t('prof.link.ok') }}</p> }
-  }
-  <p class="row hint">{{ t('prof.link.hint') }}</p>
-  @if (maps.available) {
-    <div class="grid one">
-      <label class="field">{{ t('prof.search') }}<input class="input" type="search" autocomplete="off" role="combobox" [attr.aria-expanded]="suggestions().length > 0" (input)="search($any($event.target).value)" /></label>
-      @if (suggestions().length) {
-        <ul class="sug" role="listbox">
-          @for (s of suggestions(); track s.placeId) { <li role="none"><button type="button" role="option" class="btn" (click)="pick(s)">{{ s.text }}</button></li> }
-        </ul>
-      }
-    </div>
-  }
-  @if (needsPlace()) { <p class="row banner" role="status">{{ t('prof.needPlace') }} <a routerLink="/setup/location">{{ t('prof.needPlace.link') }}</a></p> }
+  <p class="row hint">{{ placeSummary() || t('prof.needPlace') }} <a routerLink="/setup/location">{{ t('prof.location.edit') }}</a></p>
   @if (mapUrl(); as u) { <p class="row hint"><a [href]="u" target="_blank" rel="noopener">{{ t('prof.checkMap') }}</a></p> }
 </section>
 

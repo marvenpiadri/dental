@@ -10,7 +10,7 @@ type Dto = Record<string, unknown>;
 /** The keys the server keeps in the clinic settings document (the rest of the location is the clinic row). */
 const SETTINGS = ['legalName', 'taxId', 'bank', 'invoiceNote', 'paymentDays', 'address', 'phone', 'email', 'website', 'countryCode', 'city', 'postalCode', 'hours', 'payerTypes', 'payers', 'customProviders', 'docTemplates', 'docDefaults', 'prefs', 'waTemplates', 'hiddenPages', 'logo'] as const;
 /** The profile keys the server accepts; `closures` live in their own table. */
-const PROFILE = ['state', 'displayName', 'intro', 'description', 'cover', 'gallery', 'whatsapp', 'website', 'instagram', 'facebook', 'countryCode', 'country', 'region', 'city', 'lat', 'lng', 'placeId', 'slug', 'previousSlugs', 'languages', 'services', 'specialties', 'publishedAt'] as const;
+const PROFILE = ['state', 'displayName', 'intro', 'description', 'cover', 'gallery', 'whatsapp', 'website', 'instagram', 'facebook', 'country', 'region', 'lat', 'lng', 'placeId', 'slug', 'previousSlugs', 'languages', 'services', 'specialties', 'publishedAt'] as const;
 const DEFAULT_COLOR = '#2563eb';
 
 const dropNull = (o: Dto): Dto => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
@@ -50,7 +50,7 @@ export class ClinicApi {
     this.closureIds = new Map(closures.items.map((c) => [this.key(c), c.id]));
     const location: ClinicLocation = { ...(clinic.settings as object), id: clinicId, name: clinic.name, code: 'MAIN', timezone: clinic.timezone, active: true, ...(clinic.currency ? { currency: clinic.currency } : {}) } as ClinicLocation;
     const closureList = closures.items.map(({ from, to, reason }) => ({ from, to, ...(reason ? { reason } : {}) }));
-    if (prof.profile || closureList.length) location.profile = { ...(prof.profile ?? { state: 'draft' }), closures: closureList } as ClinicProfile;
+    if (prof.profile || closureList.length) location.profile = { ...(prof.profile ?? { state: 'draft' }), ...pick(location as unknown as Dto, ['countryCode', 'city']), closures: closureList } as ClinicProfile; // the place is stored once, in the clinic settings; the profile only mirrors it for the publish checks
     return { location, dentists: dentists.items.map((r) => toDentist(r, this.photoUrl)), chairs: chairs.items.map(toChair) };
   }
 

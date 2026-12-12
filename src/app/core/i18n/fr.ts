@@ -429,6 +429,7 @@ export const fr: Record<keyof typeof en, string> = {
   'prof.instagram': 'Lien Instagram',
   'prof.facebook': 'Lien Facebook',
   'prof.location': 'Localisation',
+  'prof.location.edit': 'Modifier dans Lieu et région',
   'prof.search': 'Cherchez votre cabinet ou adresse sur Google',
   'prof.checkMap': 'Vérifier sur Google Maps',
   'prof.url': 'Adresse de la page',

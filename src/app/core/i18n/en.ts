@@ -431,6 +431,7 @@ export const en = {
   'prof.instagram': 'Instagram link',
   'prof.facebook': 'Facebook link',
   'prof.location': 'Location',
+  'prof.location.edit': 'Edit in Location and regional',
   'prof.search': 'Search your clinic or address on Google',
   'prof.checkMap': 'Check on Google Maps',
   'prof.url': 'Page address',
