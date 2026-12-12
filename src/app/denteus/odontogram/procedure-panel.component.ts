@@ -47,7 +47,7 @@ export class ProcedurePanelComponent {
   protected readonly invalid = signal(false);
   protected readonly drawable = computed(() => PROCEDURE_CHART[this.procedure()] ?? null);
   protected readonly perTooth = computed(() => this.scope() === 'teeth');
-  protected readonly summary = computed(() => (this.scope() === 'teeth' ? (this.teeth().length ? this.t('procedure.teeth', { n: this.teeth().length, list: this.teeth().join(', ') }) : this.t('procedure.hint')) : this.t(SCOPE_KEY[this.scope()])));
+  protected readonly summary = computed(() => (this.scope() === 'teeth' ? (this.teeth().length ? this.t('procedure.teeth', { n: this.teeth().length, list: this.teeth().join(', ') + (this.teeth().length === 1 && this.surfaces()?.length ? ' · ' + this.surfaces()!.map((x) => this.t(`dc.a.${x}` as 'dc.a.mesial')).join(', ') : '') }) : this.t('procedure.hint')) : this.t(SCOPE_KEY[this.scope()])));
 
   constructor() {
     effect(() => {

@@ -119,7 +119,7 @@ export class DentalChartComponent {
   protected readonly readOnly = computed(() => this.locked() || this.viewing() !== null);
   /** From the open tooth: keep it selected and move to the procedure row. */
   protected readonly procSurfaces = signal<TreatmentItem['surfaces']>(undefined);
-  protected addFromOverlay(): void { const s = this.areas().filter((a) => ['buccal', 'mesial', 'occlusal', 'distal', 'lingual'].includes(a)); this.procSurfaces.set(s.length && this.editTeeth().length === 1 ? (s as TreatmentItem['surfaces']) : undefined); this.selected.set(this.editTeeth()); this.procMode.set(true); this.open3d.set(null); }
+  protected addFromOverlay(): void { const s = this.areas().filter((a) => ['buccal', 'mesial', 'occlusal', 'distal', 'lingual'].includes(a)); this.procSurfaces.set(s.length && this.editTeeth().length === 1 ? (s as TreatmentItem['surfaces']) : undefined); this.selected.set(this.editTeeth()); this.procMode.set(true); this.closeTooth(); }
   /** Leave procedure mode. Saving a procedure updates the stored chart, which resets this one; cancelling keeps any unsaved chart changes. */
   protected endProc(): void {
     this.procMode.set(false); this.selected.set([]); this.open3d.set(null);
@@ -171,19 +171,18 @@ export class DentalChartComponent {
     else this.selected.set([n]);
     // A click only selects (Shift/Ctrl builds a group). A workspace that is already open follows a plain click to the new tooth.
     if (!(ev.ctrlKey || ev.metaKey || ev.shiftKey) && this.open3d() !== null) this.open3d.set(n);
-    this.areas.set([]);
+    if (this.areasTooth !== n) { this.areas.set([]); this.areasTooth = n; }
   }
   /** Opens the tooth workspace on purpose: the first selected tooth, or the one given (double-click). */
   protected openTooth(n: number | undefined = this.selected()[0]): void {
     if (n === undefined) return;
     if (!this.selected().includes(n)) this.selected.set([n]);
-    this.open3d.set(n); this.areas.set([]);
-    if (typeof document !== 'undefined') setTimeout(() => document.querySelector('den-dental-chart .ov')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    if (this.areasTooth !== n) this.areas.set([]);
+    this.areasTooth = n; this.open3d.set(n);
+    if (typeof document !== 'undefined') { if (document.activeElement instanceof HTMLElement && !document.activeElement.closest('.ov')) this.opener = document.activeElement; setTimeout(() => document.querySelector<HTMLElement>('den-dental-chart .ov')?.focus()); }
   }
   /** The teeth the overlay edits: the whole group when the open tooth belongs to it. */
-  protected editTeeth(): readonly number[] { const n = this.open3d(); return n !== null && this.selected().includes(n) ? this.selected() : n === null ? [] : [n];
-    this.areas.set([]);
-  }
+  protected editTeeth(): readonly number[] { const n = this.open3d(); return n !== null && this.selected().includes(n) ? this.selected() : n === null ? [] : [n]; }
   /** The tooth shown in the 3D overlay; closing it leaves the selection alone. */
   protected readonly open3d = signal<number | null>(null);
   protected readonly pulp3d = signal(false);
@@ -211,9 +210,24 @@ export class DentalChartComponent {
   protected readonly roots3d = signal<{ slot: number; key: string }[]>([]);
   /** A zone clicked on a top-view tile: it cycles clean → caries → filling like the cube faces. */
   protected pickSurface(n: number, id: string): void { this.selected.set([n]); this.cube(n, id as CubeSurface); }
-  protected pickArea(id: string, additive: boolean): void {
+  /** A click on a zone adds it to the selection, or removes it when it is already selected. */
+  protected pickArea(id: string): void {
     const cur = this.areas();
-    this.areas.set(additive ? (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]) : cur.length === 1 && cur[0] === id ? [] : [id]);
+    this.areas.set(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+  }
+  /** The tooth the picked zones belong to: the selection survives closing and reopening the workspace on it. */
+  private areasTooth: number | null = null;
+  private opener: HTMLElement | null = null;
+  protected closeTooth(): void {
+    this.open3d.set(null);
+    if (typeof document !== 'undefined') setTimeout(() => { const t = document.querySelector<HTMLElement>('den-dental-chart .tc.sel button'); (this.opener?.isConnected ? this.opener : t)?.focus(); });
+  }
+  /** Keeps Tab inside the open workspace. */
+  protected trapTab(e: Event, back: boolean): void {
+    const root = (e.currentTarget as HTMLElement), f = [...root.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], at = document.activeElement;
+    if (back && (at === first || at === root)) { e.preventDefault(); last.focus(); } else if (!back && at === last) { e.preventDefault(); first.focus(); }
   }
   /** Dental names for this tooth: front teeth have an incisal edge and a labial face, upper teeth a palatal face. */
   protected readonly areaNames = computed<Record<string, string>>(() => {
