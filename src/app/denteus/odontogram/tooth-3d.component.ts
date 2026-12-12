@@ -68,6 +68,7 @@ export class Tooth3dComponent implements OnDestroy {
     const layer = document.createElement('div'); layer.className = 'lbl-layer'; el.appendChild(layer);
     const IDS = ['occlusal', 'buccal', 'lingual', 'mesial', 'distal', 'cervical', 'root-1', 'root-2', 'root-3'];
     const btns = new Map(IDS.map((id) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'lbl'; b.addEventListener('click', (e) => this.area.emit({ id, additive: e.shiftKey || e.ctrlKey || e.metaKey })); b.addEventListener('pointerenter', () => { this.hovered = id; this.hover.emit(id); this.highlight?.(id, this.selected()); }); b.addEventListener('pointerleave', () => { this.hovered = null; this.hover.emit(null); this.highlight?.(null, this.selected()); }); layer.appendChild(b); return [id, b] as const; }));
+    const pos = new Map<HTMLButtonElement, { x: number; y: number }>();
     const place = () => {
       const w = el.clientWidth, hgt = el.clientHeight, names = this.labels(), sel = this.selected(), v = new T.Vector3();
       const pts = s.anchors();
@@ -76,6 +77,13 @@ export class Tooth3dComponent implements OnDestroy {
         v.copy(p).project(s.camera);
         b.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * hgt}px) translate(-50%, -50%)`;
         b.textContent = names[id] ?? id; b.classList.toggle('on', sel.includes(id)); b.classList.toggle('hov', this.hovered === id);
+        pos.set(b, { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * hgt });
+      }
+      // Labels that would sit on top of each other are moved apart vertically, so each one stays readable and clickable.
+      const shown = [...btns.values()].filter((b) => !b.hidden).sort((a, c) => pos.get(a)!.y - pos.get(c)!.y);
+      for (let i = 1; i < shown.length; i++) for (let j = 0; j < i; j++) {
+        const a = pos.get(shown[j])!, c = pos.get(shown[i])!, wa = shown[j].offsetWidth || 70, wc = shown[i].offsetWidth || 70;
+        if (Math.abs(a.x - c.x) < (wa + wc) / 2 && Math.abs(a.y - c.y) < 20) { c.y = a.y + 22; shown[i].style.transform = `translate(${c.x}px, ${c.y}px) translate(-50%, -50%)`; }
       }
     };
     const s = makeToothScene(T, data, renderer, () => { if (controls) { controls.target.set(0, 0, 0); s.camera.position.set(2.5, 1, 7.5).setLength(9); controls.update(); } }, place);

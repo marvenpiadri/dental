@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
-import { DentalStore } from '../services/dental-store.service';
+import { DentalStore, PartialProcedureError } from '../services/dental-store.service';
 import { PROCEDURE_CHART } from '../patients/procedure-chart';
 import { SCOPES, SCOPE_KEY, buildProcedures, teethOfScope, type ProcedureScope } from '../patients/procedure-record';
 import { parsePrice, procedureName } from '../patients/treatment-rules';
@@ -83,8 +83,12 @@ export class ProcedurePanelComponent {
     this.saveError.set(''); this.saving.set(true);
     try {
       // The chart as it was before any recorded work is the baseline the Initial view shows; the store takes it the first time.
-      await this.store.recordProcedure({ patientId: id, items, before: structuredClone(writeChart(before)) as unknown as Record<string, unknown>, after: structuredClone(writeChart(chart)) as unknown as Record<string, unknown>, date: this.date(), name, baselineNote: this.t('dc.exam.baseline') });
-    } catch (e) { this.saveError.set(apiMessage(e, this.t('er.denied'))); this.saving.set(false); return; }
+      const res = await this.store.recordProcedure({ patientId: id, items, before: structuredClone(writeChart(before)) as unknown as Record<string, unknown>, after: structuredClone(writeChart(chart)) as unknown as Record<string, unknown>, date: this.date(), name, baselineNote: this.t('dc.exam.baseline') });
+      if (res.chartError) this.store.persistenceError.set(this.t('procedure.chartNotSaved', { why: res.chartError })); // the procedure is saved; the chart changes stay on screen to save with Save
+    } catch (e) {
+      this.saveError.set(e instanceof PartialProcedureError ? this.t('procedure.partial', { saved: e.saved, total: e.total }) : apiMessage(e, this.t('er.denied')));
+      this.saving.set(false); return;
+    }
     this.saving.set(false);
     this.closed.emit();
   }

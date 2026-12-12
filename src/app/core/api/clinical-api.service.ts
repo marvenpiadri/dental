@@ -86,11 +86,11 @@ export class ClinicalApi {
     let params = new HttpParams().set('withCharts', 'true').set('limit', String(o.limit ?? 10)).set('order', o.order ?? 'desc');
     if (o.cursor) params = params.set('cursor', o.cursor);
     const r = await firstValueFrom(this.http.get<{ items: Dto[]; nextCursor: string | null }>(this.url(id, '/exams'), { params }));
-    return { nextCursor: r.nextCursor, items: r.items.filter((x) => !x['voidedAt']).map((x) => ({ id: String(x['id']), patientId: id, date: String(x['at']).slice(0, 10), ...(x['note'] ? { note: String(x['note']) } : {}), chart: x['chart'] as Examination['chart'] })) };
+    return { nextCursor: r.nextCursor, items: r.items.filter((x) => !x['voidedAt']).map((x) => ({ id: String(x['id']), patientId: id, date: String(x['at']).slice(0, 10), ...(x['note'] ? { note: String(x['note']) } : {}), ...(x['kind'] ? { kind: x['kind'] as Examination['kind'] } : {}), chart: x['chart'] as Examination['chart'] })) };
   }
   /** The server snapshots the chart it has stored, so save the chart first. */
-  async addExam(id: string, o: { at?: Date; note?: string; dentistId?: string }): Promise<string> {
-    return (await firstValueFrom(this.http.post<{ id: string }>(this.url(id, '/exams'), { ...(o.at ? { at: o.at.toISOString() } : {}), note: o.note ?? null, dentistId: o.dentistId ?? null }))).id;
+  async addExam(id: string, o: { at?: Date; note?: string; dentistId?: string; kind?: Examination['kind'] }): Promise<string> {
+    return (await firstValueFrom(this.http.post<{ id: string }>(this.url(id, '/exams'), { ...(o.at ? { at: o.at.toISOString() } : {}), note: o.note ?? null, dentistId: o.dentistId ?? null, ...(o.kind ? { kind: o.kind } : {}) }))).id;
   }
 
   /** One page of the plan, oldest first. */

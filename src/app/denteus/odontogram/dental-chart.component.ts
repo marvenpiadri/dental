@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { I18n, type Key } from '../../core/i18n/i18n.service';
 import { Documents } from '../documents/documents.service';
 import { ALL_TEETH, WISDOM_TEETH, isBlankTooth, needsReview, newChart, readChart, writeChart, type Chart, type ChartPayload, type ImportIssue, type ToothRecord } from './engine/chart';
 import type { ToothEdit } from './engine/edits';
 import { chartPageHtml } from '../documents/chart-export';
 import { exportFhir, exportJson, importFhir, importJson } from './engine/io';
-import { compareExaminations, makeExamination, suggestedDiagnoses, type Examination, type SuggestedDiagnosis } from './engine/exam';
+import { compareExaminations, makeExamination, suggestedDiagnoses, type Examination, type PerioKind, type SuggestedDiagnosis } from './engine/exam';
 import { editChart, plannedTeeth, setEdentulous, type ChartMode } from './engine/plan';
 import { defaultState } from './engine/vendor/state/payload';
 import { label } from './labels';
@@ -22,6 +22,7 @@ import { ProcedurePanelComponent } from './procedure-panel.component';
 import { ToothEditorComponent } from './tooth-editor.component';
 import { ToothFilesComponent } from './tooth-files.component';
 import { DentalStore } from '../services/dental-store.service';
+import { apiMessage } from '../../core/api/api.interceptor';
 import { Tooth3dComponent } from './tooth-3d.component';
 import { type CubeSurface } from './surface-cube.component';
 import { CrownTopComponent } from './crown-top.component';
@@ -112,14 +113,14 @@ export class DentalChartComponent {
   protected readonly procMode = signal(false);
   /** The perio site chosen in the table or the 3D view: one signal, so both always show the same one. */
   protected readonly perioSel = signal<PerioSel | null>(null);
-  protected readonly ro = computed(() => this.readonlyView() && !this.procMode());
-  protected readonly readOnly = computed(() => this.locked() || this.viewing() !== null || this.ro());
+  /** The compact Initial / Current / Plan switch is shown on the patient page; editing is available either way. */
+  protected readonly historyBar = computed(() => this.readonlyView());
+  protected readonly readOnly = computed(() => this.locked() || this.viewing() !== null);
   /** From the open tooth: keep it selected and move to the procedure row. */
   protected addFromOverlay(): void { this.selected.set(this.editTeeth()); this.procMode.set(true); this.open3d.set(null); }
-  /** Leave procedure mode. Saving updates the stored chart, which resets this one; cancelling resets it here. */
+  /** Leave procedure mode. Saving a procedure updates the stored chart, which resets this one; cancelling keeps any unsaved chart changes. */
   protected endProc(): void {
     this.procMode.set(false); this.selected.set([]); this.open3d.set(null);
-    this.chart.set(this.source().chart ?? newChart()); this.undoStack.set([]); this.redoStack.set([]);
   }
   /** Wisdom teeth can be hidden for a cleaner chart, but never when something is recorded on them. */
   /** Display only, per browser: not part of the chart. */
@@ -166,8 +167,16 @@ export class DentalChartComponent {
     const cur = this.selected();
     if (ev.ctrlKey || ev.metaKey || ev.shiftKey) this.selected.set(cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]);
     else this.selected.set([n]);
-    this.open3d.set(ev.ctrlKey || ev.metaKey || ev.shiftKey ? null : n); // a plain click opens the tooth; Shift/Ctrl builds a group to edit together
+    // A click only selects (Shift/Ctrl builds a group). A workspace that is already open follows a plain click to the new tooth.
+    if (!(ev.ctrlKey || ev.metaKey || ev.shiftKey) && this.open3d() !== null) this.open3d.set(n);
     this.areas.set([]);
+  }
+  /** Opens the tooth workspace on purpose: the first selected tooth, or the one given (double-click). */
+  protected openTooth(n: number | undefined = this.selected()[0]): void {
+    if (n === undefined) return;
+    if (!this.selected().includes(n)) this.selected.set([n]);
+    this.open3d.set(n); this.areas.set([]);
+    if (typeof document !== 'undefined') setTimeout(() => document.querySelector('den-dental-chart .ov')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
   /** The teeth the overlay edits: the whole group when the open tooth belongs to it. */
   protected editTeeth(): readonly number[] { const n = this.open3d(); return n !== null && this.selected().includes(n) ? this.selected() : n === null ? [] : [n];
@@ -278,17 +287,78 @@ export class DentalChartComponent {
   private commit(next: Chart): void {
     this.undoStack.update((u) => [...u.slice(-49), this.chart()]);
     this.redoStack.set([]);
-    this.chart.set(next); this.save.emit(writeChart(next));
+    this.chart.set(next);
+  }
+
+  /** What is stored, as text: the working chart differs from it exactly when there is something to save. */
+  private readonly storedJson = computed(() => JSON.stringify(writeChart(this.source().chart ?? newChart())));
+  protected readonly dirty = computed(() => !this.locked() && this.viewing() === null && JSON.stringify(writeChart(this.chart())) !== this.storedJson());
+  protected readonly chartSaving = signal(false);
+  protected readonly saveMessage = signal<{ ok: boolean; text: string } | null>(null);
+  private draftKey = (): string => `dontalist.chartDraft.${this.patientId()}`;
+  /** Unsaved changes survive a reload or a failed save: they are kept in this browser until confirmed or discarded. */
+  private readonly keepDraft = effect(() => {
+    const dirty = this.dirty(), json = dirty ? JSON.stringify(writeChart(this.chart())) : null, key = this.draftKey();
+    untracked(() => { try { if (json) localStorage.setItem(key, json); else localStorage.removeItem(key); } catch { /* storage unavailable: the changes stay in memory */ } });
+  });
+  private restoredFor = '';
+  private readonly restoreDraft = effect(() => {
+    const id = this.patientId(), locked = this.locked(), stored = this.storedJson();
+    if (this.restoredFor === id || locked) return;
+    this.restoredFor = id;
+    untracked(() => {
+      try {
+        const raw = localStorage.getItem(this.draftKey());
+        if (!raw || raw === stored) return;
+        const r = readChart(JSON.parse(raw));
+        if (r.chart && !needsReview(r.issues)) { this.chart.set(r.chart); this.saveMessage.set({ ok: true, text: this.t('dc.draftRestored') }); }
+      } catch { /* an unreadable draft is ignored */ }
+    });
+  });
+  @HostListener('window:beforeunload', ['$event']) protected warnUnsaved(e: BeforeUnloadEvent): void { if (this.dirty()) e.preventDefault(); }
+  /** The explicit confirmation: stores the working chart. On failure the working chart stays exactly as it was. */
+  protected async saveFindings(): Promise<boolean> {
+    if (!this.dirty() || this.chartSaving()) return false;
+    const attempt = this.chart(), payload = writeChart(attempt);
+    this.chartSaving.set(true); this.saveMessage.set(null);
+    try {
+      await this.store.saveChart(this.patientId(), payload as unknown as Record<string, unknown>);
+      this.undoStack.set([]); this.redoStack.set([]);
+      this.save.emit(payload);
+      this.saveMessage.set({ ok: true, text: this.t('dc.savedOk') });
+      return true;
+    } catch (e) {
+      this.chart.set(attempt); // a failed save may have reloaded the stored chart; the dentist's changes are put back
+      this.saveMessage.set({ ok: false, text: this.t('dc.saveFailed', { why: apiMessage(e) }) });
+      return false;
+    } finally { this.chartSaving.set(false); }
+  }
+  protected readonly perioKind = signal<PerioKind>('review');
+  protected readonly perioNote = signal('');
+  /** A periodontal exam is its own record: it stores the chart as charted (no procedure, no price) and freezes it with a kind. Missing sites stay missing. */
+  protected async recordPerioExam(): Promise<void> {
+    if (this.chartSaving() || this.readOnly()) return;
+    if (this.dirty() && !(await this.saveFindings())) return;
+    this.chartSaving.set(true);
+    try {
+      await this.store.recordExam(this.patientId(), makeExamination(this.patientId(), this.chart(), { id: crypto.randomUUID(), date: this.today(), note: this.perioNote().trim() || undefined, kind: this.perioKind() }));
+      this.perioNote.set(''); this.saveMessage.set({ ok: true, text: this.t('dc.perio.exam.done') });
+    } catch (e) { this.saveMessage.set({ ok: false, text: this.t('dc.perio.exam.failed', { why: apiMessage(e) }) }); }
+    finally { this.chartSaving.set(false); }
+  }
+  protected kindLabel(k: PerioKind): string { return this.t(`dc.perio.kind.${k}` as never); }
+  protected discardChanges(): void {
+    this.chart.set(this.source().chart ?? newChart()); this.undoStack.set([]); this.redoStack.set([]); this.saveMessage.set(null); this.pending.set(null);
   }
   protected undo(): void {
     const u = this.undoStack(); if (!u.length || this.readOnly()) return;
     this.redoStack.update((r) => [...r, this.chart()]); this.undoStack.set(u.slice(0, -1));
-    this.chart.set(u[u.length - 1]); this.save.emit(writeChart(u[u.length - 1]));
+    this.chart.set(u[u.length - 1]);
   }
   protected redo(): void {
     const r = this.redoStack(); if (!r.length || this.readOnly()) return;
     this.undoStack.update((u) => [...u, this.chart()]); this.redoStack.set(r.slice(0, -1));
-    this.chart.set(r[r.length - 1]); this.save.emit(writeChart(r[r.length - 1]));
+    this.chart.set(r[r.length - 1]);
   }
   protected onKey(e: KeyboardEvent): void {
     const el = e.target as HTMLElement | null;

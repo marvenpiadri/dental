@@ -168,6 +168,16 @@ describe('examinations', () => {
     expect(d.teeth.map((t) => t.tooth)).toEqual([16]);
     expect(d.teeth[0]!.fields.some((f) => f.field === 'caries')).toBe(true);
   });
+  it('compares periodontal exams site by site; sites charted in one exam only are not zeros', () => {
+    const t1 = applied(editChart(base, 'status', [16], { kind: 'perio', site: 'MB', pd: 3 }));
+    const t2 = applied(editChart(t1, 'status', [16], { kind: 'perio', site: 'MB', pd: 6 }));
+    const t3 = applied(editChart(t2, 'status', [16], { kind: 'perio', site: 'B', pd: 4 }));
+    const e1 = makeExamination('p1', t1, { id: 'p-a', date: '2026-01-10', kind: 'baseline' }), e3 = makeExamination('p1', t3, { id: 'p-c', date: '2026-06-10', kind: 'review' });
+    const d = compareExaminations(e1, e3);
+    expect(d.teeth).toEqual([]); // probing is listed in `perio`, not as a raw tooth field
+    expect(d.perio.changed.map((s) => [s.toothNo, s.site, s.pdFrom, s.pdTo])).toEqual([[16, 'MB', 3, 6], [16, 'B', null, 4]]);
+    expect(e3.kind).toBe('review');
+  });
   it('suggests, with a code, a diagnosis from findings', () => {
     expect(suggestedDiagnoses(worse).some((s) => s.tooth === 16 && s.key === 'caries')).toBe(true);
     expect(suggestedDiagnoses(base)).toEqual([]);

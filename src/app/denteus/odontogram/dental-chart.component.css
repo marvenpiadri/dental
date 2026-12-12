@@ -58,14 +58,16 @@ code { font-size: 11px; padding: 1px 6px; background: var(--app-hover); }
 .num { text-align: center; font-size: 12px; font-weight: 600; color: var(--app-muted); padding-block: 4px; }
 .incisal { justify-self: center; width: 22px; height: 12px; border-radius: 50%; border: 1px solid var(--app-line); background: var(--app-subtle); }
 
-.ov-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(0 0 0 / .7); backdrop-filter: blur(14px) saturate(.8); -webkit-backdrop-filter: blur(14px) saturate(.8); }
-.ov { --app-bg: #0a0a0a; --app-surface: #0a0a0a; --app-panel: rgb(255 255 255 / .05); --app-subtle: rgb(255 255 255 / .06); --app-hover: rgb(255 255 255 / .1); --app-line: rgb(255 255 255 / .12); --app-text: #f2f2f2; --app-muted: #a3a3a3; color: var(--app-text); color-scheme: dark;
-  width: min(1120px, 96vw); height: min(800px, 92vh); display: grid; grid-template-rows: auto 1fr; background: radial-gradient(120% 90% at 30% 20%, #1a1a1a 0%, #000 70%); border: 1px solid rgb(255 255 255 / .1); border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgb(0 0 0 / .55); }
+.ov { color: var(--app-text);
+  min-width: 0; height: min(760px, 86vh); display: grid; grid-template-rows: auto 1fr; background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 14px; overflow: hidden; }
+.body.split > .ov { grid-column: 1 / -1; scroll-margin-top: 8px; }
+.ov { height: min(720px, 84vh); }
+.ov-3d { background: var(--app-subtle); }
 .ov-acts { display: flex; gap: 8px; }
-.ov-tabs { display: flex; gap: 4px; flex-wrap: wrap; position: sticky; top: -12px; z-index: 2; margin: -12px -14px 4px; padding: 10px 14px; background: #0a0a0a; border-bottom: 1px solid var(--app-line); }
+.ov-tabs { display: flex; gap: 4px; flex-wrap: wrap; position: sticky; top: -12px; z-index: 2; margin: -12px -14px 4px; padding: 10px 14px; background: var(--app-surface); border-bottom: 1px solid var(--app-line); }
 .ov-tabs button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--app-muted); }
 .ov-tabs button:hover { color: var(--app-text); background: var(--app-hover); }
-.ov-tabs button.on { background: var(--app-text); color: #0a0a0a; }
+.ov-tabs button.on { background: var(--app-text); color: var(--app-bg); }
 .ov-tabs button:focus-visible { outline: 2px solid var(--app-text); outline-offset: 2px; }
 .fold > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 12px; border: 1px solid var(--app-line); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--app-muted); }
 .fold > summary::before { content: '▸'; font-size: 10px; }
@@ -78,10 +80,10 @@ code { font-size: 11px; padding: 1px 6px; background: var(--app-hover); }
 .multi strong { flex: 1; }
 .ov-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
 .ov-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); min-height: 0; }
-.ov-3d { position: relative; min-height: 320px; }
+.ov-3d { position: relative; min-height: 320px; background: var(--app-subtle); }
 .ov-3d den-tooth-3d { position: absolute; inset: 0; }
 .ov-cube { position: absolute; inset-inline-start: 12px; inset-block-end: 12px; width: 190px; --crown-top: 190px; }
-.ov-side { background: rgb(255 255 255 / .03); border-inline-start: 1px solid var(--app-line); overflow-y: auto; padding: 12px 14px; display: grid; gap: 10px; align-content: start; }
+.ov-side { background: transparent; border-inline-start: 1px solid var(--app-line); overflow-y: auto; padding: 12px 14px; display: grid; gap: 10px; align-content: start; }
 .ov-h { margin: 6px 0 0; font-size: 13px; }
 .ov-row { margin: 0; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--app-line); }
 @media (max-width: 800px) { .ov-body { grid-template-columns: 1fr; overflow-y: auto; } .ov-3d { height: 38vh; } }
@@ -95,3 +97,8 @@ code { font-size: 11px; padding: 1px 6px; background: var(--app-hover); }
 .legend i.absent { background: transparent; border: 1px dashed var(--app-muted); }
 .legend i.plan { background: color-mix(in srgb, #3b82f6 15%, transparent); border: 1px dashed #3b82f6; }
 .ov-explode { position: absolute; left: 12px; top: 10px; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; z-index: 2; background: color-mix(in srgb, var(--app-surface) 80%, transparent); padding: 2px 6px; border-radius: 6px; }
+
+.savebar { position: sticky; top: 0; z-index: 3; }
+
+.perioexam { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block: 8px; }
+.perioexam .input[type=text] { flex: 1 1 220px; min-width: 0; }
