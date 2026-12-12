@@ -59,12 +59,12 @@ code { font-size: 11px; padding: 1px 6px; background: var(--app-hover); }
 .incisal { justify-self: center; width: 22px; height: 12px; border-radius: 50%; border: 1px solid var(--app-line); background: var(--app-subtle); }
 
 .ov { color: var(--app-text);
-  min-width: 0; height: min(760px, 86vh); display: grid; grid-template-rows: auto 1fr; background: var(--app-surface); border: 1px solid var(--app-line); border-radius: 14px; overflow: hidden; }
+  min-width: 0; height: min(760px, 86vh); display: grid; grid-template-rows: auto 1fr; background: var(--app-panel); border: 1px solid var(--app-line); border-radius: 14px; overflow: hidden; }
 .body.split > .ov { grid-column: 1 / -1; scroll-margin-top: 8px; }
 .ov { height: min(720px, 84vh); }
 .ov-3d { background: var(--app-subtle); }
 .ov-acts { display: flex; gap: 8px; }
-.ov-tabs { display: flex; gap: 4px; flex-wrap: wrap; position: sticky; top: -12px; z-index: 2; margin: -12px -14px 4px; padding: 10px 14px; background: var(--app-surface); border-bottom: 1px solid var(--app-line); }
+.ov-tabs { display: flex; gap: 4px; flex-wrap: wrap; position: sticky; top: -12px; z-index: 2; margin: -12px -14px 4px; padding: 10px 14px; background: var(--app-panel); border-bottom: 1px solid var(--app-line); }
 .ov-tabs button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--app-muted); }
 .ov-tabs button:hover { color: var(--app-text); background: var(--app-hover); }
 .ov-tabs button.on { background: var(--app-text); color: var(--app-bg); }
@@ -96,7 +96,7 @@ code { font-size: 11px; padding: 1px 6px; background: var(--app-hover); }
 .legend i { width: 11px; height: 11px; border-radius: 3px; border: 1px solid rgb(0 0 0 / .15); }
 .legend i.absent { background: transparent; border: 1px dashed var(--app-muted); }
 .legend i.plan { background: color-mix(in srgb, #3b82f6 15%, transparent); border: 1px dashed #3b82f6; }
-.ov-explode { position: absolute; left: 12px; top: 10px; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; z-index: 2; background: color-mix(in srgb, var(--app-surface) 80%, transparent); padding: 2px 6px; border-radius: 6px; }
+.ov-explode { position: absolute; left: 12px; top: 10px; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; z-index: 2; background: color-mix(in srgb, var(--app-panel) 80%, transparent); padding: 2px 6px; border-radius: 6px; }
 
 .savebar { position: sticky; top: 0; z-index: 3; }
 

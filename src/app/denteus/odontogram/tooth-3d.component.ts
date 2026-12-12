@@ -11,7 +11,7 @@ import { loadLib, makeToothScene, type Three } from './tooth-scene';
   template: `<div #host class="host" role="img" [attr.aria-label]="t('dc.tooth3d')"></div>`,
   styles: `:host { display: block; position: relative; } .host { width: 100%; height: 100%; min-height: 280px; touch-action: none; position: relative; overflow: hidden; }
     .host ::ng-deep .lbl-layer { position: absolute; inset: 0; pointer-events: none; }
-    .host ::ng-deep .lbl { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; font: 600 11px/1 system-ui, sans-serif; padding: 3px 6px; border: 1px solid var(--app-line, #ccc); background: var(--app-surface, #fff); color: var(--app-text, #111); white-space: nowrap; opacity: .85; }
+    .host ::ng-deep .lbl { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; font: 600 11px/1 system-ui, sans-serif; padding: 3px 6px; border: 1px solid var(--app-line, #ccc); background: var(--app-panel, #fff); color: var(--app-text, #111); white-space: nowrap; opacity: .85; }
     .host ::ng-deep .lbl.hov { opacity: 1; background: #22d3ee; color: #083344; border-color: #22d3ee; }
     .host ::ng-deep .lbl.on { background: #ff9f0a; color: #1c1200; border-color: #ff9f0a; opacity: 1; }`,
 })
