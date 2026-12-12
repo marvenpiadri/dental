@@ -330,6 +330,8 @@ export interface TreatmentItem {
   tooth?: string;
   /** What a tooth-less procedure covers; absent means one tooth (`tooth`) or no tooth at all. */
   scope?: 'quadrant' | 'upper' | 'lower' | 'mouth';
+  /** Surfaces of `tooth` the procedure covers (a filling's occlusal and distal, say). Absent = not recorded per surface. */
+  surfaces?: ('buccal' | 'mesial' | 'occlusal' | 'distal' | 'lingual')[];
   /** 1–4, only with `scope: 'quadrant'`. */
   quadrant?: 1 | 2 | 3 | 4;
   /** A catalog entry's id: one of `PROCEDURES` for the built-ins, otherwise generated. */

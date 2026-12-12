@@ -5,6 +5,7 @@ import { ALL_TEETH, WISDOM_TEETH, isBlankTooth, needsReview, newChart, readChart
 import type { ToothEdit } from './engine/edits';
 import { chartPageHtml } from '../documents/chart-export';
 import { exportFhir, exportJson, importFhir, importJson } from './engine/io';
+import type { TreatmentItem } from '../models/dental.models';
 import { compareExaminations, makeExamination, suggestedDiagnoses, type Examination, type PerioKind, type SuggestedDiagnosis } from './engine/exam';
 import { editChart, plannedTeeth, setEdentulous, type ChartMode } from './engine/plan';
 import { defaultState } from './engine/vendor/state/payload';
@@ -117,7 +118,8 @@ export class DentalChartComponent {
   protected readonly historyBar = computed(() => this.readonlyView());
   protected readonly readOnly = computed(() => this.locked() || this.viewing() !== null);
   /** From the open tooth: keep it selected and move to the procedure row. */
-  protected addFromOverlay(): void { this.selected.set(this.editTeeth()); this.procMode.set(true); this.open3d.set(null); }
+  protected readonly procSurfaces = signal<TreatmentItem['surfaces']>(undefined);
+  protected addFromOverlay(): void { const s = this.areas().filter((a) => ['buccal', 'mesial', 'occlusal', 'distal', 'lingual'].includes(a)); this.procSurfaces.set(s.length && this.editTeeth().length === 1 ? (s as TreatmentItem['surfaces']) : undefined); this.selected.set(this.editTeeth()); this.procMode.set(true); this.open3d.set(null); }
   /** Leave procedure mode. Saving a procedure updates the stored chart, which resets this one; cancelling keeps any unsaved chart changes. */
   protected endProc(): void {
     this.procMode.set(false); this.selected.set([]); this.open3d.set(null);

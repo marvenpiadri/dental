@@ -73,7 +73,7 @@
       <button type="button" class="btn" (click)="pending.set(null)">{{ t('dc.cancel') }}</button>
     </div>
   }
-  @if (procMode()) { <den-procedure-panel [patientId]="patientId()" [chart]="chart()" [teeth]="selected()" (highlight)="selected.set($event)" (closed)="endProc()" /> }
+  @if (procMode()) { <den-procedure-panel [patientId]="patientId()" [chart]="chart()" [teeth]="selected()" [surfaces]="procSurfaces()" (highlight)="selected.set($event)" (closed)="endProc()" /> }
   @if (dirty()) {
     <div class="banner warn savebar" role="status"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>{{ t('dc.unsaved') }}</span>
       <button type="button" class="btn btn--primary" [disabled]="chartSaving()" (click)="saveFindings()">{{ t('dc.saveFindings') }}</button>

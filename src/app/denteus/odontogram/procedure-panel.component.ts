@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import type { TreatmentItem } from '../models/dental.models';
 import { I18n } from '../../core/i18n/i18n.service';
 import { DentalStore, PartialProcedureError } from '../services/dental-store.service';
 import { PROCEDURE_CHART } from '../patients/procedure-chart';
@@ -23,6 +24,8 @@ export class ProcedurePanelComponent {
   /** The working chart: saved together with the procedure so what was drawn and what was recorded stay in step. */
   readonly chart = input.required<Chart>();
   readonly teeth = input.required<readonly number[]>();
+  /** Surfaces picked in the 3D workspace; recorded on a one-tooth procedure so the plan says where on the tooth. */
+  readonly surfaces = input<TreatmentItem['surfaces']>(undefined);
   /** Asks the chart to highlight these teeth (a quadrant, an arch, the mouth). */
   readonly highlight = output<readonly number[]>();
   readonly closed = output<void>();
@@ -71,7 +74,9 @@ export class ProcedurePanelComponent {
     const teeth = this.scope() === 'teeth' ? this.teeth() : [];
     if (!entry || price === null || !/^\d{4}-\d{2}-\d{2}$/.test(this.date()) || (this.scope() === 'teeth' && !teeth.length)) { this.invalid.set(true); return; }
     const name = this.nameOf(entry.id, entry.name);
+    const surf = this.surfaces();
     const items = buildProcedures({ procedure: entry.id, name, price, done: this.done(), date: this.date(), scope: this.scope(), quadrant: this.quadrant(), teeth }, () => crypto.randomUUID());
+    if (surf?.length) for (const it of items) if (it.tooth && teeth.length === 1) it.surfaces = [...surf];
     const id = this.patientId();
     const before = this.chart();
     let chart = before;
