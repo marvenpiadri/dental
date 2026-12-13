@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, viewChild } from '@angular/core';
 import type { ToothRecord } from './engine/chart';
 import { DentalStore } from '../services/dental-store.service';
 import { SurfaceCubeComponent, type CubeSurface } from './surface-cube.component';
 import { ToothSnap } from './tooth-snap.service';
+import { LiveTeeth } from './live-teeth.service';
 
 /** A tooth's crown from the biting side, as a 3D picture cut into its five surfaces with visible borders; a click names the surface. The flat drawing only shows when the 3D setting is off; while a picture renders the cell stays empty. */
 @Component({
@@ -10,19 +11,17 @@ import { ToothSnap } from './tooth-snap.service';
   imports: [SurfaceCubeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (src(); as s) {
-      <img [src]="s" alt="" draggable="false" [class.ro]="readonly()" (click)="click($event)" />
-    } @else if (!store.view3d()) {
-      <den-surface-cube [no]="no()" [state]="state()" [readonly]="readonly()" [marked]="marked()" (pick)="pick.emit($event)" />
+    @if (store.view3d()) {
+      <span class="live" #liveEl [class.skeleton]="!ready()" [class.ro]="readonly()" aria-hidden="true" (click)="click($event)"></span>
     } @else {
-      <span class="skeleton wait" aria-hidden="true"></span>
+      <den-surface-cube [no]="no()" [state]="state()" [readonly]="readonly()" [marked]="marked()" (pick)="pick.emit($event)" />
     }
   `,
   styles: `
     :host { display: block; width: 100%; max-width: var(--crown-top, 52px); margin-inline: auto; aspect-ratio: 1; }
-    img { width: 100%; height: 100%; display: block; cursor: pointer; object-fit: contain; }
+    .live { width: 100%; height: 100%; display: block; cursor: pointer; border-radius: 8px; }
     .wait { min-height: 0; display: block; width: 78%; height: 78%; margin: 11% auto; border-radius: 10px; }
-    img.ro { cursor: default; }
+    .live.ro { cursor: default; }
   `,
 })
 export class CrownTopComponent {
@@ -35,15 +34,20 @@ export class CrownTopComponent {
 
   private readonly snap = inject(ToothSnap);
   protected readonly store = inject(DentalStore);
-  private readonly url = signal<string | null>(null);
-  protected readonly src = computed(() => (this.store.view3d() ? this.url() : null));
+  private readonly liveTeeth = inject(LiveTeeth);
+  private readonly liveEl = viewChild<ElementRef<HTMLElement>>('liveEl');
+  private liveNo: number | null = null;
+  protected readonly ready = computed(() => this.liveTeeth.drawn().has(this.liveTeeth.key(this.no(), 'top')));
 
   constructor() {
     effect(() => {
-      if (!this.store.view3d()) return;
-      const no = this.no(), st = this.state(), mk = this.marked();
-      void this.snap.snap(no, st, false, true, mk).then((u) => { if (no === this.no()) this.url.set(u); });
+      const el = this.liveEl()?.nativeElement, no = this.no(), st = this.state(), mk = this.marked();
+      if (this.liveNo !== null && (this.liveNo !== no || !el)) { this.liveTeeth.remove(this.liveNo, 'top'); this.liveNo = null; }
+      if (!el) return;
+      this.liveNo = no;
+      this.liveTeeth.set(no, 'top', el, st, false, mk);
     });
+    inject(DestroyRef).onDestroy(() => { if (this.liveNo !== null) this.liveTeeth.remove(this.liveNo, 'top'); });
   }
 
   protected click(e: MouseEvent): void {

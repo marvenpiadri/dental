@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { LiveTeeth } from './live-teeth.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, HostListener, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
 import { I18n, type Key } from '../../core/i18n/i18n.service';
 import { Documents } from '../documents/documents.service';
 import { ALL_TEETH, WISDOM_TEETH, isBlankTooth, needsReview, newChart, readChart, writeChart, type Chart, type ChartPayload, type ImportIssue, type ToothRecord } from './engine/chart';
@@ -50,6 +51,11 @@ interface Pending { edit: ToothEdit | 'edentulous'; teeth: number[]; diverging: 
   styleUrl: './dental-chart.component.css',
 })
 export class DentalChartComponent {
+  private readonly liveTeeth = inject(LiveTeeth);
+  private readonly archesEl = viewChild<ElementRef<HTMLElement>>('arches');
+  private readonly attachLive = effect(() => { const el = this.archesEl()?.nativeElement ?? null; if (el) this.liveTeeth.attach(el); });
+  private readonly detachLive = inject(DestroyRef).onDestroy(() => { const el = this.archesEl()?.nativeElement; if (el) this.liveTeeth.detach(el); });
+
   private readonly i18n = inject(I18n);
   private readonly docs = inject(Documents);
   protected readonly store = inject(DentalStore);

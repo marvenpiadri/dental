@@ -17,7 +17,7 @@
 .examform { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; padding: 14px; border: 1px solid var(--app-line); border-radius: 14px; }
 .examform .wide { grid-column: 1 / -1; }
 .row { display: flex; gap: 8px; }
-.arches { display: grid; overflow-x: auto; border: 1px solid var(--app-line); background: var(--app-panel); }
+.arches { position: relative; display: grid; overflow-x: auto; border: 1px solid var(--app-line); background: var(--app-panel); }
 .xfer { flex-wrap: wrap; }
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--app-line); border-radius: 12px; overflow: hidden; }
 .tabs button { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px; font-weight: 600; font-size: 13px; color: var(--app-muted); white-space: nowrap; }

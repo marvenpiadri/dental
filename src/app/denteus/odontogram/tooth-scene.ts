@@ -430,7 +430,8 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     lesion.position.set(0, ymin - mid + (ymax - ymin) * 0.02, 0);
     // Orthodontic appliance on the lip side.
     const ortho = str('orthoAppliance'), wantBk = (ortho === 'bracket' || ortho === 'braces') && !gone && !implant;
-    if (wantBk && !bkAsked) { bkAsked = true; void loadBrackets().then((l) => { bkSet = l.parts; bkBuf = l.buf; if (last) apply(last[0], last[1], last[2]); }).catch(() => { bkFailed = true; if (last) apply(last[0], last[1], last[2]); }); }
+    // no scan exists for the third molars: they carry the second molar's tube
+    if (wantBk && !bkAsked) { bkAsked = true; void loadBrackets().then((l) => { bkSet = l.parts; bkBuf = l.buf; for (const q of [10, 20, 30, 40]) { const m = bkSet.get(q + 7); if (m && !bkSet.has(q + 8)) bkSet.set(q + 8, { ...m, fdi: q + 8 }); } if (last) apply(last[0], last[1], last[2]); }).catch(() => { bkFailed = true; if (last) apply(last[0], last[1], last[2]); }); }
     const real = wantBk && bkBuf ? bkGeometry(no, bkBuf) : null;
     realBk.visible = !!real; if (real) { realBk.geometry = real; realBk.position.set(0, -mid, 0); }
     const drawn = bkFailed && !real; // the drawn stand-ins only when the scans could not load, never while they are on their way

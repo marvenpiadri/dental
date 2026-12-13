@@ -102,7 +102,7 @@
     </ul></details>
   }
 
-  <div class="arches" role="group" [attr.aria-label]="t('dc.chart')">
+  <div class="arches" #arches role="group" [attr.aria-label]="t('dc.chart')">
     @for (arch of [upper, lower]; track $index) {
       <div class="arch" [class.low]="$index === 1">
         @for (n of arch; track n) {
