@@ -1,17 +1,28 @@
 <fieldset class="fs" [disabled]="!editable()">
 @let pr = p();
-<section class="card" aria-labelledby="pub-title">
-  <header class="card-head">
-    <h2 class="card-title" id="pub-title"><i class="fa-solid fa-globe" aria-hidden="true"></i>{{ t('prof.public') }}</h2>
-    <span class="state" [attr.data-state]="pr.state">{{ t(stateKey[pr.state]) }}</span>
-  </header>
-  <p class="intro hint">{{ t('prof.public.hint') }}</p>
+<div class="bar">
+  <div class="seg" role="group" [attr.aria-label]="t('prof.mode')">
+    <button type="button" class="segbtn" [class.on]="mode() === 'edit'" [attr.aria-pressed]="mode() === 'edit'" (click)="mode.set('edit')">{{ t('prof.mode.edit') }}</button>
+    <button type="button" class="segbtn" [class.on]="mode() === 'preview'" [attr.aria-pressed]="mode() === 'preview'" (click)="mode.set('preview')">{{ t('prof.mode.preview') }}</button>
+  </div>
+  <span class="state" [attr.data-state]="pr.state">{{ t(stateKey[pr.state]) }}</span>
+  <span class="grow"></span>
+  <span class="save" role="status" aria-live="polite">
+    @switch (status()) {
+      @case ('saving') { {{ t('prof.saving') }} }
+      @case ('saved') { <i class="fa-solid fa-check" aria-hidden="true"></i> {{ t('set.saved') }} }
+      @case ('failed') { <span class="bad">{{ t('setup.error') }}</span> }
+    }
+  </span>
+</div>
+
+<section class="sec" aria-labelledby="pub-title">
+  <h2 class="sec-title" id="pub-title">{{ t('prof.public') }}</h2>
+  <p class="hint">{{ t('prof.public.hint') }}</p>
   @if (pr.state !== 'published' && problems().length) {
-    <ul class="row needs" aria-live="polite">
-      @for (x of problems(); track x) { <li>{{ t(problemKey[x]) }}</li> }
-    </ul>
+    <ul class="needs" aria-live="polite">@for (x of problems(); track x) { <li>{{ t(problemKey[x]) }}</li> }</ul>
   }
-  <div class="row actions">
+  <div class="actions">
     @if (pr.state === 'published' || pr.state === 'closed') {
       <button type="button" class="btn" (click)="setState('unpublished')">{{ t('prof.unpublish') }}</button>
       @if (pr.state === 'published') { <button type="button" class="btn" (click)="setState('closed')">{{ t('prof.close') }}</button> }
@@ -22,96 +33,109 @@
     <button type="button" class="btn" (click)="exportPublic()"><i class="fa-solid fa-download" aria-hidden="true"></i>{{ t('prof.export') }}</button>
     <a class="btn" routerLink="/preview" target="_blank" rel="noopener"><i class="fa-solid fa-eye" aria-hidden="true"></i>{{ t('prof.preview') }}</a>
   </div>
-  <p class="row hint">{{ t('prof.backend') }} {{ t('prof.export.hint') }}</p>
+  <p class="hint">{{ t('prof.backend') }} {{ t('prof.export.hint') }}</p>
 </section>
 
-<section class="card" aria-labelledby="idn-title">
-  <header class="card-head"><h2 class="card-title" id="idn-title"><i class="fa-solid fa-hospital" aria-hidden="true"></i>{{ t('set.identity') }}</h2></header>
-  <div class="grid">
-    @for (f of identity; track f.k) {
-      <label class="field">{{ t(f.label) }}<input class="input" [type]="f.type ?? 'text'" [value]="value(f)" [attr.maxlength]="f.max" (change)="edit(f, $any($event.target).value)" [attr.aria-invalid]="f.k === 'name' && status() === 'needName' ? 'true' : null" /></label>
+@if (mode() === 'preview') {
+  <section class="sec framed" [attr.aria-label]="t('prof.mode.preview')">
+    @if (record(); as r) { <den-clinic-page [clinic]="r" [draft]="pr.state !== 'published'" /> } @else { <p class="hint">{{ t('prof.preview.need') }}</p> }
+  </section>
+} @else {
+
+<section class="sec page" aria-labelledby="hero-title">
+  <h2 class="sr-only" id="hero-title">{{ t('set.identity') }}</h2>
+  <p class="where">{{ place() || t('prof.needPlace') }} <a routerLink="/setup/location">{{ t('prof.location.edit') }}</a></p>
+  <input class="inl name" [value]="clinic().name" maxlength="80" [placeholder]="t('set.name')" [attr.aria-label]="t('set.name')" [attr.aria-invalid]="status() === 'needName' ? 'true' : null" (change)="edit(fName, $any($event.target).value)" />
+  @if (status() === 'needName') { <p class="bad" role="alert">{{ t('set.needName') }}</p> }
+  <input class="inl small" [value]="pr.displayName ?? ''" maxlength="80" [placeholder]="t('prof.display')" [attr.aria-label]="t('prof.display')" (change)="edit(fDisplay, $any($event.target).value)" />
+  <input class="inl lead" [value]="pr.intro ?? ''" maxlength="155" [placeholder]="t('prof.intro')" [attr.aria-label]="t('prof.intro')" (change)="setProfile({ intro: $any($event.target).value.trim() || undefined })" />
+  <input class="inl" [value]="list('specialties')" [placeholder]="t('prof.list.specialties')" [attr.aria-label]="t('prof.list.specialties')" (change)="editList('specialties', $any($event.target).value)" />
+  @if (pr.specialties?.length) { <ul class="tags">@for (s of pr.specialties!; track s) { <li>{{ s }}</li> }</ul> }
+  <p class="hint">{{ t('prof.list.hint') }}</p>
+</section>
+
+<section class="sec" aria-labelledby="cover-title">
+  <h2 class="sec-title" id="cover-title">{{ t('prof.cover') }}</h2>
+  @if (pr.cover) { <img class="cover" [src]="pr.cover" [alt]="t('prof.cover')" /> }
+  <div class="actions">
+    <label class="btn"><i class="fa-solid fa-image" aria-hidden="true"></i>{{ t('prof.cover') }}<input class="sr" type="file" accept="image/*" (change)="addImage($any($event.target).files?.[0], 'cover'); $any($event.target).value = ''" /></label>
+    @if (pr.cover) { <button type="button" class="btn" (click)="setProfile({ cover: undefined })">{{ t('common.delete') }}</button> }
+  </div>
+  @if (status() === 'image') { <p class="bad" role="alert">{{ t('prof.image.bad') }}</p> }
+</section>
+
+<section class="sec" aria-labelledby="about-title">
+  <h2 class="sec-title" id="about-title">{{ t('prof.description') }}</h2>
+  <textarea class="inl" rows="5" maxlength="1500" [value]="pr.description ?? ''" [placeholder]="t('prof.description')" [attr.aria-label]="t('prof.description')" (change)="setProfile({ description: $any($event.target).value.trim() || undefined })"></textarea>
+</section>
+
+<section class="sec" aria-labelledby="svc-title">
+  <h2 class="sec-title" id="svc-title">{{ t('prof.list.services') }}</h2>
+  <input class="inl" [value]="list('services')" [placeholder]="t('prof.list.services')" [attr.aria-label]="t('prof.list.services')" (change)="editList('services', $any($event.target).value)" />
+</section>
+
+<section class="sec" aria-labelledby="img-title">
+  <h2 class="sec-title" id="img-title">{{ t('prof.images') }}</h2>
+  <div class="thumbs">
+    @for (g of pr.gallery ?? []; track $index) {
+      <figure><img [src]="g" [alt]="t('prof.gallery.item', { n: $index + 1 })" /><button type="button" class="btn btn--icon" [attr.aria-label]="t('common.delete')" (click)="removeGallery($index)"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></figure>
     }
   </div>
-  @if (status() === 'needName') { <p class="row banner" role="alert">{{ t('set.needName') }}</p> }
-  <p class="row hint">{{ t('prof.display.hint') }}</p>
-  <div class="grid one">
-    <label class="field">{{ t('prof.intro') }}<input class="input" [value]="pr.intro ?? ''" maxlength="155" (change)="setProfile({ intro: $any($event.target).value.trim() || undefined })" /></label>
-    <label class="field">{{ t('prof.description') }}<textarea class="input" rows="4" maxlength="1500" [value]="pr.description ?? ''" (change)="setProfile({ description: $any($event.target).value.trim() || undefined })"></textarea></label>
+  <div class="actions"><label class="btn"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ t('prof.gallery.add') }}<input class="sr" type="file" accept="image/*" (change)="addImage($any($event.target).files?.[0], 'gallery'); $any($event.target).value = ''" /></label></div>
+  <p class="hint">{{ t('prof.images.hint') }}</p>
+</section>
+
+<section class="sec" aria-labelledby="geo-title">
+  <h2 class="sec-title" id="geo-title">{{ t('prof.location') }}</h2>
+  <p class="hint">{{ placeSummary() || t('prof.needPlace') }} <a routerLink="/setup/location">{{ t('prof.location.edit') }}</a></p>
+  @if (clinic().profile?.lat !== undefined && clinic().profile?.lng !== undefined) {
+    <den-clinic-map [lat]="clinic().profile!.lat!" [lng]="clinic().profile!.lng!" [name]="clinic().name" [address]="clinic().address" [label]="t('prof.mode.preview')" googleLabel="Google Maps" />
+  }
+</section>
+
+<section class="sec" aria-labelledby="hours-title">
+  <h2 class="sec-title" id="hours-title">{{ t('prof.ops') }}</h2>
+  <p class="hint"><a routerLink="/setup/schedule">{{ t('prof.hours.link') }}</a></p>
+  @for (x of pr.closures ?? []; track $index) {
+    <div class="line"><span class="grow">{{ x.from }} → {{ x.to }}{{ x.reason ? ' · ' + x.reason : '' }}</span>
+      <button type="button" class="btn btn--icon" [attr.aria-label]="t('common.delete')" (click)="removeClosure($index)"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
+  }
+  <div class="line">
+    <input #cf class="input" type="date" [attr.aria-label]="t('prof.closure.from')" />
+    <input #ct class="input" type="date" [attr.aria-label]="t('prof.closure.to')" />
+    <input #cr class="input grow" maxlength="80" [placeholder]="t('prof.closure.reason')" [attr.aria-label]="t('prof.closure.reason')" />
+    <button type="button" class="btn" (click)="addClosure(cf.value, ct.value, cr.value); cf.value = ''; ct.value = ''; cr.value = ''">{{ t('prof.closure.add') }}</button>
   </div>
 </section>
 
-<section class="card" aria-labelledby="con-title">
-  <header class="card-head"><h2 class="card-title" id="con-title"><i class="fa-solid fa-address-book" aria-hidden="true"></i>{{ t('prof.contact') }}</h2></header>
-  <div class="grid">
-    @for (f of contact; track f.k) {
-      <label class="field">{{ t(f.label) }}<input class="input" [type]="f.type ?? 'text'" [value]="value(f)" [attr.maxlength]="f.max" (change)="edit(f, $any($event.target).value)" /></label>
-    }
-  </div>
+<section class="sec" aria-labelledby="con-title">
+  <h2 class="sec-title" id="con-title">{{ t('prof.contact') }}</h2>
+  @for (f of contact; track f.k) {
+    <div class="srow"><label class="slabel" [attr.for]="'c-' + f.k">{{ t(f.label) }}</label>
+      <input class="input" [id]="'c-' + f.k" [type]="f.type ?? 'text'" [value]="value(f)" [attr.maxlength]="f.max" [placeholder]="t(f.label)" (change)="edit(f, $any($event.target).value)" /></div>
+  }
+  <div class="srow"><label class="slabel" for="c-lang">{{ t('prof.list.languages') }}</label>
+    <input class="input" id="c-lang" [value]="list('languages')" [placeholder]="t('prof.list.languages')" (change)="editList('languages', $any($event.target).value)" /></div>
 </section>
+}
 
-<section class="card" aria-labelledby="geo-title">
-  <header class="card-head"><h2 class="card-title" id="geo-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ t('prof.location') }}</h2></header>
-  <p class="row hint">{{ placeSummary() || t('prof.needPlace') }} <a routerLink="/setup/location">{{ t('prof.location.edit') }}</a></p>
-  @if (mapUrl(); as u) { <p class="row hint"><a [href]="u" target="_blank" rel="noopener">{{ t('prof.checkMap') }}</a></p> }
-</section>
-
-<section class="card" aria-labelledby="url-title">
-  <header class="card-head"><h2 class="card-title" id="url-title"><i class="fa-solid fa-link" aria-hidden="true"></i>{{ t('prof.url') }}</h2></header>
-  <div class="grid one">
-    <label class="field">{{ t('prof.slug') }}<input class="input" [value]="pr.slug ?? ''" maxlength="60" (change)="editSlug($any($event.target).value)" [attr.aria-invalid]="slugBad() ? 'true' : null" /></label>
-  </div>
-  @if (!pr.slug) { <p class="row"><button type="button" class="btn" (click)="setProfile({ slug: suggested() })">{{ t('prof.slug.use', { slug: suggested() }) }}</button></p> }
-  @if (slugBad(); as bad) { <p class="row banner" role="alert">{{ t(bad === 'reserved' ? 'prof.slug.reserved' : 'prof.slug.bad') }}</p> }
-  @if (path(); as u) { <p class="row hint">dontalist.com<strong>{{ u }}</strong></p> }
+<section class="sec" aria-labelledby="url-title">
+  <h2 class="sec-title" id="url-title">{{ t('prof.url') }}</h2>
+  <div class="srow"><label class="slabel" for="slug">{{ t('prof.slug') }}</label>
+    <input class="input" id="slug" [value]="pr.slug ?? ''" maxlength="60" [placeholder]="t('prof.slug')" (change)="editSlug($any($event.target).value)" [attr.aria-invalid]="slugBad() ? 'true' : null" /></div>
+  @if (!pr.slug) { <p><button type="button" class="btn" (click)="setProfile({ slug: suggested() })">{{ t('prof.slug.use', { slug: suggested() }) }}</button></p> }
+  @if (slugBad(); as bad) { <p class="bad" role="alert">{{ t(bad === 'reserved' ? 'prof.slug.reserved' : 'prof.slug.bad') }}</p> }
+  @if (path(); as u) { <p class="hint">dontalist.com<strong>{{ u }}</strong></p> }
   @if (pendingSlug(); as next) {
-    <div class="row confirm" role="alertdialog" aria-labelledby="slug-ask">
+    <div class="confirm" role="alertdialog" aria-labelledby="slug-ask">
       <div class="grow"><strong id="slug-ask">{{ t('prof.slug.change', { slug: next }) }}</strong><span class="hint">{{ t('prof.slug.change.body') }}</span></div>
       <button type="button" class="btn" (click)="pendingSlug.set(null)">{{ t('common.cancel') }}</button>
       <button type="button" class="btn btn--primary" (click)="confirmSlug()">{{ t('prof.slug.change.yes') }}</button>
     </div>
   }
-  @if (pr.previousSlugs?.length) { <p class="row hint">{{ t('prof.slug.previous') }}: {{ pr.previousSlugs!.join(', ') }}</p> }
-  <p class="row hint">{{ t('prof.slug.backend') }}</p>
+  @if (pr.previousSlugs?.length) { <p class="hint">{{ t('prof.slug.previous') }}: {{ pr.previousSlugs!.join(', ') }}</p> }
+  <p class="hint">{{ t('prof.slug.backend') }}</p>
 </section>
-
-<section class="card" aria-labelledby="ops-title">
-  <header class="card-head"><h2 class="card-title" id="ops-title"><i class="fa-solid fa-list-check" aria-hidden="true"></i>{{ t('prof.ops') }}</h2></header>
-  <div class="grid one">
-    @for (k of lists; track k) {
-      <label class="field">{{ t(listKey[k]) }}<input class="input" [value]="list(k)" (change)="editList(k, $any($event.target).value)" /></label>
-    }
-  </div>
-  <p class="row hint">{{ t('prof.list.hint') }} <a routerLink="/setup/schedule">{{ t('prof.hours.link') }}</a></p>
-  @for (x of pr.closures ?? []; track $index) {
-    <div class="row"><span class="grow">{{ x.from }} → {{ x.to }}{{ x.reason ? ' · ' + x.reason : '' }}</span>
-      <button type="button" class="btn btn--icon" [attr.aria-label]="t('common.delete')" (click)="removeClosure($index)"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div>
-  }
-  <div class="row">
-    <label class="field">{{ t('prof.closure.from') }}<input #cf class="input" type="date" /></label>
-    <label class="field">{{ t('prof.closure.to') }}<input #ct class="input" type="date" /></label>
-    <label class="field grow">{{ t('prof.closure.reason') }}<input #cr class="input" maxlength="80" /></label>
-    <button type="button" class="btn" (click)="addClosure(cf.value, ct.value, cr.value); cf.value = ''; ct.value = ''; cr.value = ''">{{ t('prof.closure.add') }}</button>
-  </div>
-</section>
-
-<section class="card" aria-labelledby="img-title">
-  <header class="card-head"><h2 class="card-title" id="img-title"><i class="fa-regular fa-images" aria-hidden="true"></i>{{ t('prof.images') }}</h2></header>
-  <div class="row">
-    <label class="btn"><i class="fa-solid fa-image" aria-hidden="true"></i>{{ t('prof.cover') }}<input class="sr" type="file" accept="image/*" (change)="addImage($any($event.target).files?.[0], 'cover'); $any($event.target).value = ''" /></label>
-    <label class="btn"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ t('prof.gallery.add') }}<input class="sr" type="file" accept="image/*" (change)="addImage($any($event.target).files?.[0], 'gallery'); $any($event.target).value = ''" /></label>
-  </div>
-  @if (status() === 'image') { <p class="row banner" role="alert">{{ t('prof.image.bad') }}</p> }
-  <div class="thumbs">
-    @if (pr.cover) { <figure><img [src]="pr.cover" [alt]="t('prof.cover')" /><figcaption>{{ t('prof.cover') }}</figcaption></figure> }
-    @for (g of pr.gallery ?? []; track $index) {
-      <figure><img [src]="g" [alt]="t('prof.gallery.item', { n: $index + 1 })" /><button type="button" class="btn btn--icon" [attr.aria-label]="t('common.delete')" (click)="removeGallery($index)"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></figure>
-    }
-  </div>
-  <p class="row hint">{{ t('prof.images.hint') }}</p>
-</section>
-
-@if (status() === 'saved') { <p class="ok" role="status"><i class="fa-solid fa-check" aria-hidden="true"></i>{{ t('set.saved') }}</p> }
-@if (status() === 'failed') { <p class="banner" role="alert">{{ t('setup.error') }}</p> }
 
 </fieldset>
-@if (!editable()) { <p class="hint ro" role="status">{{ t('prof.readonly') }}</p> }
+@if (!editable()) { <p class="hint" role="status">{{ t('prof.readonly') }}</p> }

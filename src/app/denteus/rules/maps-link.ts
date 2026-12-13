@@ -2,11 +2,11 @@
 export interface MapsLink { lat?: number; lng?: number; name?: string; placeId?: string }
 
 /** Only Google's own hosts are ever opened or followed (stops the link import being used to reach other servers). */
-const HOSTS = /^(www\.|maps\.)?google\.[a-z.]{2,6}$|^maps\.app\.goo\.gl$|^goo\.gl$|^g\.page$|^consent\.google\.com$/;
+const HOSTS = /^(www\.|maps\.)?google\.[a-z.]{2,6}$|^maps\.app\.goo\.gl$|^goo\.gl$|^g\.page$|^share\.google$|^consent\.google\.com$/;
 export const isMapsHost = (host: string): boolean => HOSTS.test(host.toLowerCase());
 
-/** Short links (maps.app.goo.gl/…) carry nothing until they are followed. */
-export const isShortLink = (u: URL): boolean => /^(maps\.app\.goo\.gl|goo\.gl|g\.page)$/.test(u.hostname.toLowerCase());
+/** Short links (maps.app.goo.gl/…, share.google/…) carry nothing until they are followed. */
+export const isShortLink = (u: URL): boolean => /^(maps\.app\.goo\.gl|goo\.gl|g\.page|share\.google)$/.test(u.hostname.toLowerCase());
 
 const num = (s: string | undefined | null): number | undefined => {
   const n = Number(s);

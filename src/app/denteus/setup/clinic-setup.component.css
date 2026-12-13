@@ -18,25 +18,26 @@
 .hint { color: var(--app-muted); font-size: 13px; margin: 0; }
 
 .row .input.time { flex: none; width: 104px; }
-.pages-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-.page-opt { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--app-line); border-inline-end: 1px solid var(--app-line); cursor: pointer; }
-.page-opt i { color: var(--app-muted); width: 18px; text-align: center; }
 
-.pages { display: flex; overflow-x: auto; background: var(--app-panel); border-bottom: 1px solid var(--app-line); }
-.page-link { display: flex; align-items: center; gap: 8px; padding: 14px 20px; color: var(--app-muted); font-weight: 600; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; margin-bottom: -1px; }
-.page-link:hover { background: var(--app-hover); color: var(--app-text); }
-.page-link.on { color: var(--app-text); border-bottom-color: var(--app-text); }
-.page-link:focus-visible { outline: 2px solid var(--app-text); outline-offset: -2px; }
 textarea.input { resize: vertical; }
-:host { grid-template-rows: 64px auto minmax(0, 1fr); }
+:host { grid-template-rows: 64px minmax(0, 1fr); }
 .head-sub { margin: 0; color: var(--app-muted); font-size: 13px; }
 .ds-head-main { display: flex; align-items: center; gap: 12px; }
-.index { grid-row: 2 / 4; overflow-y: auto; background: var(--app-panel); }
-.index-row { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--app-line); color: var(--app-text); text-decoration: none; }
-.index-row:hover { background: var(--app-hover); }
-.index-row:focus-visible { outline: 2px solid var(--app-text); outline-offset: -2px; }
-.index-row > i:first-child { width: 22px; text-align: center; color: var(--app-muted); }
-.index-text { flex: 1; display: grid; gap: 2px; }
-.index-text span { color: var(--app-muted); font-size: 13px; }
-.go { color: var(--app-muted); font-size: 12px; }
-.ds-body { grid-row: 3; }
+
+/* Settings shell: persistent vertical navigation on the left, one readable column on the right. */
+.set-shell { display: flex; align-items: stretch; background: var(--app-bg); }
+.snav { flex: none; width: 248px; border-inline-end: 1px solid var(--app-line); }
+.snav-in { position: sticky; top: 0; max-height: 100%; overflow-y: auto; padding: 20px 12px 32px; }
+.sgroup + .sgroup { margin-top: 20px; }
+.sgroup-title { margin: 0 0 6px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--app-muted); }
+.slink { display: block; padding: 7px 10px; border-radius: var(--radius-control); color: var(--app-text); text-decoration: none; font-size: 14px; }
+.slink:hover { background: var(--app-hover); }
+.slink.on { background: var(--app-hover); font-weight: 650; box-shadow: inset 2px 0 0 var(--app-text); }
+.slink:focus-visible { outline: 2px solid var(--app-text); outline-offset: -2px; }
+.smain { flex: 1; min-width: 0; max-width: 920px; padding: 28px 40px 72px; }
+.spage { padding-bottom: 20px; }
+.spage-title { margin: 0 0 4px; font-size: 22px; font-weight: 650; letter-spacing: -0.015em; }
+.spage-text { margin: 0; color: var(--app-muted); font-size: 14px; max-width: 64ch; }
+/* A list of choices is one column of rows, divided by thin lines. */
+.pages-grid { display: block; }
+.page-opt { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--app-line); cursor: pointer; }

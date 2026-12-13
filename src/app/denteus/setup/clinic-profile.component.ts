@@ -7,6 +7,8 @@ import { DentalStore } from '../services/dental-store.service';
 import { changeSlug, clinicPath, displayName, freeSlug, publishProblems, slugProblem, slugify } from '../rules/clinic-profile-rules';
 import { mapsLink } from '../rules/places-rules';
 import { publicRecord } from '../rules/public-record';
+import { ClinicPageComponent } from '../public/clinic-page.component';
+import { ClinicMapComponent } from '../public/clinic-map.component';
 
 interface Field { k: string; label: Key; root?: boolean; type?: string; max?: number }
 const IDENTITY: Field[] = [
@@ -39,7 +41,7 @@ const resize = (file: File, max: number): Promise<string> => new Promise((done, 
   selector: 'den-clinic-profile',
   templateUrl: './clinic-profile.component.html',
   styleUrl: './clinic-profile.component.css',
-  imports: [RouterLink],
+  imports: [RouterLink, ClinicPageComponent, ClinicMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClinicProfileComponent {
@@ -59,8 +61,13 @@ export class ClinicProfileComponent {
   protected readonly slugBad = computed(() => this.p().slug ? slugProblem(this.p().slug) : null);
   /** Read-only: the place is edited once, in Location and regional. */
   protected readonly placeSummary = computed(() => [this.clinic().address, this.clinic().city, this.p().country].filter(Boolean).join(', '));
+  protected readonly place = computed(() => [this.clinic().city, this.p().country].filter(Boolean).join(', '));
+  protected readonly mode = signal<'edit' | 'preview'>('edit');
+  /** The same record the public page renders, so the preview cannot differ from what is published. */
+  protected readonly record = computed(() => publicRecord(this.clinic(), this.i18n.lang() === 'fr' ? 'fr' : 'en'));
+  protected readonly fName: Field = IDENTITY[0]; protected readonly fDisplay: Field = IDENTITY[1];
   protected readonly pendingSlug = signal<string | null>(null);
-  protected readonly status = signal<'saved' | 'failed' | 'needName' | 'image' | null>(null);
+  protected readonly status = signal<'saving' | 'saved' | 'failed' | 'needName' | 'image' | null>(null);
   protected readonly stateKey: Record<PublishState, Key> = { draft: 'prof.state.draft', published: 'prof.state.published', unpublished: 'prof.state.unpublished', closed: 'prof.state.closed' };
   protected readonly problemKey: Record<string, Key> = { name: 'prof.need.name', country: 'prof.need.country', city: 'prof.need.city', slug: 'prof.need.slug', contact: 'prof.need.contact', location: 'prof.need.location' };
   protected readonly listKey: Record<(typeof LISTS)[number], Key> = { languages: 'prof.list.languages', specialties: 'prof.list.specialties', services: 'prof.list.services' };
@@ -69,6 +76,7 @@ export class ClinicProfileComponent {
   protected list(k: (typeof LISTS)[number]): string { return (this.p()[k] ?? []).join(', '); }
 
   private async commit(next: ClinicLocation): Promise<void> {
+    this.status.set('saving');
     try { await this.store.saveLocations([next, ...this.store.locations().slice(1)]); this.status.set('saved'); } catch { this.status.set('failed'); }
   }
   protected async setRoot(patch: Partial<ClinicLocation>): Promise<void> {

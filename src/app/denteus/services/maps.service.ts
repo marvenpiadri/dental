@@ -4,6 +4,8 @@ import { PLACE_FIELDS, PlaceResult } from '../rules/places-rules';
 import { MapsLink, isShortLink, parseMapsLink } from '../rules/maps-link';
 
 export interface Suggestion { placeId: string; text: string }
+export type LinkError = 'signin' | 'rate' | 'bad' | 'google';
+export type LinkResult = { link: MapsLink; geo?: PlaceResult } | { error: LinkError };
 
 /**
  * Google Places boundary. The browser key comes from `<meta name="dontalist-maps-key">` in index.html, set at deploy time;
@@ -36,17 +38,21 @@ export class MapsService {
   /**
    * Reads a pasted Google Maps link. The server follows short links and, when it has a geocoding key, adds the address;
    * if the server can't be reached a full link is still read here, so coordinates always work.
+   * Failures say why: `signin` (401), `rate` (429), `bad` (not a readable Google Maps link), `google` (Google did not answer).
    */
-  async fromLink(raw: string, lang: string): Promise<{ link: MapsLink; geo?: PlaceResult } | null> {
+  async fromLink(raw: string, lang: string): Promise<LinkResult> {
     try {
       const res = await fetch(`/api/maps-link?u=${encodeURIComponent(raw)}&lang=${lang}`);
       if (res.ok) { const { geo, address: _a, ...link } = (await res.json()) as MapsLink & { geo?: PlaceResult; address?: string }; return { link, geo }; }
-      if (res.status === 422 || res.status === 429) return null;
+      if (res.status === 401) return { error: 'signin' };
+      if (res.status === 429) return { error: 'rate' };
+      if (res.status === 422) return { error: 'bad' };
+      if (res.status === 502 || res.status === 504) return { error: 'google' };
     } catch { /* offline: fall through to the local reading */ }
     let url: URL | null = null;
-    try { url = new URL(raw.trim()); } catch { return null; }
+    try { url = new URL(raw.trim()); } catch { return { error: 'bad' }; }
     const link = isShortLink(url) ? null : parseMapsLink(raw);
-    return link ? { link } : null;
+    return link ? { link } : { error: isShortLink(url) ? 'google' : 'bad' };
   }
 
   /** Autocomplete suggestions for establishments and addresses. One session token per search keeps billing to one session. */

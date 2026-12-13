@@ -1,39 +1,26 @@
 <header class="ds-head">
-  <div class="ds-head-main">
-    @if (category(); as c) {
-      <a class="btn btn--icon" routerLink="/setup" [attr.aria-label]="t('set.back')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
-      <div><h1 class="ds-title">{{ t($any('set.cat.' + c.id)) }}</h1><p class="head-sub">{{ t($any('set.cat.' + c.id + '.text')) }}</p></div>
-    } @else {
-      <div><h1 class="ds-title">{{ t('nav.setup') }}</h1><p class="head-sub">{{ t('set.index.text') }}</p></div>
-    }
-  </div>
+  <div class="ds-head-main"><h1 class="ds-title">{{ t('nav.setup') }}</h1></div>
 </header>
 
-@if (category(); as c) {
-  @if (c.items.length > 1) {
-    <nav class="pages" [attr.aria-label]="t('set.sections')">
-      @for (x of c.items; track x.id) {
-        <a class="page-link" [routerLink]="['/setup', x.id]" [class.on]="current() === x.id" [attr.aria-current]="current() === x.id ? 'page' : null">
-          <i [class]="x.icon.includes(' ') ? x.icon : 'fa-solid ' + x.icon" aria-hidden="true"></i><span>{{ t(x.key) }}</span>
-        </a>
-      }
-    </nav>
-  }
-} @else {
-  <nav class="index" [attr.aria-label]="t('set.sections')">
+@if (current(); as cur) {
+<div class="ds-body set-shell">
+  <nav class="snav" [attr.aria-label]="t('set.sections')">
+   <div class="snav-in">
     @for (c of categories(); track c.id) {
-      <a class="index-row" [routerLink]="['/setup', c.items[0].id]">
-        <i [class]="'fa-solid ' + c.icon" aria-hidden="true"></i>
-        <span class="index-text"><strong>{{ t($any('set.cat.' + c.id)) }}</strong><span>{{ t($any('set.cat.' + c.id + '.text')) }}</span></span>
-        <i class="fa-solid fa-chevron-right go" aria-hidden="true"></i>
-      </a>
+      <div class="sgroup">
+        @if (c.items.length > 1) { <h2 class="sgroup-title">{{ t($any('set.cat.' + c.id)) }}</h2> }
+        @for (x of c.items; track x.id) {
+          <a class="slink" [routerLink]="['/setup', x.id]" [class.on]="cur === x.id" [attr.aria-current]="cur === x.id ? 'page' : null">{{ c.items.length > 1 ? t(x.key) : t($any('set.cat.' + c.id)) }}</a>
+        }
+      </div>
     }
+   </div>
   </nav>
-}
-
-@if (current()) {
-<div class="ds-body canvas">
-  <div class="grid-wide">
+  <div class="smain">
+    <header class="spage">
+      <h1 class="spage-title">{{ t(pageKey(cur)) }}</h1>
+      <p class="spage-text">{{ t($any('set.page.' + cur + '.text')) }}</p>
+    </header>
     @if (failed()) {
       <p class="banner" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ t('setup.error') }}</p>
     }
