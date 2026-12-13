@@ -19,8 +19,8 @@ import { LiveTeeth } from './live-teeth.service';
   `,
   styles: `
     :host { display: block; width: 100%; max-width: var(--crown-top, 52px); margin-inline: auto; aspect-ratio: 1; }
-    .live { width: 100%; height: 100%; display: block; cursor: pointer; border-radius: 8px; }
-    .wait { min-height: 0; display: block; width: 78%; height: 78%; margin: 11% auto; border-radius: 10px; }
+    .live { width: 100%; height: 100%; display: block; cursor: pointer; border-radius: 0; }
+    .wait { min-height: 0; display: block; width: 78%; height: 78%; margin: 11% auto; border-radius: 0; }
     .live.ro { cursor: default; }
   `,
 })
