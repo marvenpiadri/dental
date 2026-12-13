@@ -463,11 +463,10 @@ body.cal-dragging * {
 /* Two columns of panels on wide screens, one on narrow ones. */
 .grid-wide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); align-items: stretch; }
 
-/* Settings: sections read top to bottom, separated by thin lines; the screens' own panels lose their boxes. */
-.smain .card { border: 0; border-top: 1px solid var(--app-line); background: none; }
-.smain .card-head { padding: 24px 0 6px; }
+/* Settings: every section is one full-width box with a line under it; inside, controls stack with space between them, never with lines. */
+.smain .card { display: flex; flex-direction: column; gap: 16px; border: 0; border-bottom: 1px solid var(--app-line); border-radius: 0; background: none; box-shadow: none; padding: 32px 0; }
+.smain .card-head { padding: 0; }
 .smain .card-title { font-size: 15px; }
 .smain .card-title i { display: none; }
-.smain .intro, .smain .card > .hint, .smain .card > .muted { padding: 0 0 12px; margin: 0; }
-.set-shell .smain .row { padding: 10px 0; border-top: 1px solid var(--app-line); }
-.set-shell .smain .row:first-of-type { border-top: 0; }
+.smain .intro, .smain .card > .hint, .smain .card > .muted { padding: 0; margin: 0; }
+.set-shell .smain .row { padding: 0; border: 0; }

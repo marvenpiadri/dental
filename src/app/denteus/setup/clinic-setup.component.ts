@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ClinicProfileComponent } from './clinic-profile.component';
 import { LocationSettingsComponent } from './location-settings.component';
 import { PayerSettingsComponent } from './financial-settings.component';
+import { WhatsappSettingsComponent } from './whatsapp-settings.component';
 import { IntegrationsSettingsComponent } from './integrations-settings.component';
 import { TeamComponent } from './team.component';
 import { RxSetupComponent } from '../rx/rx-setup.component';
@@ -59,7 +60,7 @@ const CATEGORIES = [
   selector: 'den-clinic-setup',
   templateUrl: './clinic-setup.component.html',
   styleUrl: './clinic-setup.component.css',
-  imports: [RouterLink, LocationSettingsComponent, PayerSettingsComponent, IntegrationsSettingsComponent, ClinicProfileComponent, TeamComponent, DocDesignerComponent, RxSetupComponent, MedicationLibraryComponent, AllergyLibraryComponent],
+  imports: [RouterLink, WhatsappSettingsComponent, LocationSettingsComponent, PayerSettingsComponent, IntegrationsSettingsComponent, ClinicProfileComponent, TeamComponent, DocDesignerComponent, RxSetupComponent, MedicationLibraryComponent, AllergyLibraryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ds-page' },
 })

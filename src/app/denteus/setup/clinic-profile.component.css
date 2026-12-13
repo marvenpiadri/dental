@@ -11,7 +11,7 @@
 .grow { flex: 1; min-width: 0; }
 .save { font-size: 13px; color: var(--app-ok); min-height: 18px; }
 .bad { color: var(--app-danger); margin: 4px 0 0; }
-.sec { padding: 32px 0; border-top: 1px solid var(--app-line); display: grid; gap: 16px; justify-items: start; }
+.sec { padding: 32px 0; border-bottom: 1px solid var(--app-line); display: grid; gap: 16px; justify-items: start; }
 .sec > * { max-width: 100%; }
 .sec-title { margin: 0; font-size: 15px; font-weight: 700; }
 .hint { color: var(--app-muted); font-size: 13px; margin: 0; }
@@ -38,8 +38,7 @@ textarea.inl { resize: vertical; line-height: 1.5; }
 .thumbs .btn--icon { position: absolute; top: 4px; inset-inline-end: 4px; background: var(--app-panel); }
 .line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; }
 /* A setting: its name on the left, its control on the right. */
-.srow { display: flex; align-items: center; gap: 24px; width: 100%; padding: 10px 0; border-top: 1px solid var(--app-line); }
-.srow:first-of-type { border-top: 0; }
+.srow { display: flex; align-items: center; gap: 24px; width: 100%; padding: 0; }
 .slabel { flex: 0 0 200px; font-weight: 600; font-size: 14px; }
 .srow .input { flex: 1; min-width: 0; }
 .confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; padding: 12px 14px; border: 1px solid var(--app-warn); border-radius: var(--radius-control); background: var(--app-subtle); }
