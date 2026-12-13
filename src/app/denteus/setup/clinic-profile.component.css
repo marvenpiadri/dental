@@ -11,7 +11,7 @@
 .grow { flex: 1; min-width: 0; }
 .save { font-size: 13px; color: var(--app-ok); min-height: 18px; }
 .bad { color: var(--app-danger); margin: 4px 0 0; }
-.sec { padding: 24px 0; border-top: 1px solid var(--app-line); display: grid; gap: 12px; justify-items: start; }
+.sec { padding: 32px 0; border-top: 1px solid var(--app-line); display: grid; gap: 16px; justify-items: start; }
 .sec > * { max-width: 100%; }
 .sec-title { margin: 0; font-size: 15px; font-weight: 700; }
 .hint { color: var(--app-muted); font-size: 13px; margin: 0; }
@@ -21,13 +21,13 @@
 .page { gap: 6px; }
 .where { margin: 0; color: var(--app-muted); font-size: 14px; }
 /* Directly editable text: it reads as the page, and shows its edge on hover and focus. */
-.inl { width: 100%; box-sizing: border-box; padding: 6px 8px; margin-inline: -8px; border: 1px solid transparent; border-radius: var(--radius-control); background: none; color: var(--app-text); font: inherit; }
-.inl:hover { border-color: var(--app-line); }
+.inl { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 1px solid var(--app-field); border-radius: var(--radius-control); background: none; color: var(--app-text); font: inherit; }
+.inl:hover { border-color: var(--app-muted); }
 .inl:focus-visible { border-color: var(--app-text); outline: 0; box-shadow: 0 0 0 1px var(--app-text); }
 .inl::placeholder { color: var(--app-muted); }
-.inl.name { font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: -.03em; }
-.inl.lead { font-size: 18px; }
-.inl.small { font-size: 14px; color: var(--app-muted); }
+.inl.name { font-size: 20px; font-weight: 700; min-height: 52px; }
+.inl.lead { font-size: 15px; }
+.inl.small { font-size: 14px; }
 textarea.inl { resize: vertical; line-height: 1.5; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 4px 0 0; padding: 0; }
 .tags li { padding: 3px 12px; border: 1.5px solid var(--app-text); border-radius: 999px; font-size: 14px; font-weight: 600; }

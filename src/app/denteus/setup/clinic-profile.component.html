@@ -18,7 +18,6 @@
 
 <section class="sec" aria-labelledby="pub-title">
   <h2 class="sec-title" id="pub-title">{{ t('prof.public') }}</h2>
-  <p class="hint">{{ t('prof.public.hint') }}</p>
   @if (pr.state !== 'published' && problems().length) {
     <ul class="needs" aria-live="polite">@for (x of problems(); track x) { <li>{{ t(problemKey[x]) }}</li> }</ul>
   }
@@ -33,7 +32,6 @@
     <button type="button" class="btn" (click)="exportPublic()"><i class="fa-solid fa-download" aria-hidden="true"></i>{{ t('prof.export') }}</button>
     <a class="btn" routerLink="/preview" target="_blank" rel="noopener"><i class="fa-solid fa-eye" aria-hidden="true"></i>{{ t('prof.preview') }}</a>
   </div>
-  <p class="hint">{{ t('prof.backend') }} {{ t('prof.export.hint') }}</p>
 </section>
 
 @if (mode() === 'preview') {
@@ -44,21 +42,20 @@
 
 <section class="sec page" aria-labelledby="hero-title">
   <h2 class="sr-only" id="hero-title">{{ t('set.identity') }}</h2>
-  <p class="where">{{ place() || t('prof.needPlace') }} <a routerLink="/setup/location">{{ t('prof.location.edit') }}</a></p>
+  <p class="where">@if (place(); as pl) { {{ pl }} } <a routerLink="/setup/location">{{ t('prof.location.edit') }}</a></p>
   <input class="inl name" [value]="clinic().name" maxlength="80" [placeholder]="t('set.name')" [attr.aria-label]="t('set.name')" [attr.aria-invalid]="status() === 'needName' ? 'true' : null" (change)="edit(fName, $any($event.target).value)" />
   @if (status() === 'needName') { <p class="bad" role="alert">{{ t('set.needName') }}</p> }
   <input class="inl small" [value]="pr.displayName ?? ''" maxlength="80" [placeholder]="t('prof.display')" [attr.aria-label]="t('prof.display')" (change)="edit(fDisplay, $any($event.target).value)" />
   <input class="inl lead" [value]="pr.intro ?? ''" maxlength="155" [placeholder]="t('prof.intro')" [attr.aria-label]="t('prof.intro')" (change)="setProfile({ intro: $any($event.target).value.trim() || undefined })" />
   <input class="inl" [value]="list('specialties')" [placeholder]="t('prof.list.specialties')" [attr.aria-label]="t('prof.list.specialties')" (change)="editList('specialties', $any($event.target).value)" />
   @if (pr.specialties?.length) { <ul class="tags">@for (s of pr.specialties!; track s) { <li>{{ s }}</li> }</ul> }
-  <p class="hint">{{ t('prof.list.hint') }}</p>
 </section>
 
 <section class="sec" aria-labelledby="cover-title">
   <h2 class="sec-title" id="cover-title">{{ t('prof.cover') }}</h2>
   @if (pr.cover) { <img class="cover" [src]="pr.cover" [alt]="t('prof.cover')" /> }
   <div class="actions">
-    <label class="btn"><i class="fa-solid fa-image" aria-hidden="true"></i>{{ t('prof.cover') }}<input class="sr" type="file" accept="image/*" (change)="addImage($any($event.target).files?.[0], 'cover'); $any($event.target).value = ''" /></label>
+    <label class="btn"><i class="fa-solid fa-image" aria-hidden="true"></i>{{ t(pr.cover ? 'prof.cover.change' : 'prof.cover.upload') }}<input class="sr" type="file" accept="image/*" (change)="addImage($any($event.target).files?.[0], 'cover'); $any($event.target).value = ''" /></label>
     @if (pr.cover) { <button type="button" class="btn" (click)="setProfile({ cover: undefined })">{{ t('common.delete') }}</button> }
   </div>
   @if (status() === 'image') { <p class="bad" role="alert">{{ t('prof.image.bad') }}</p> }

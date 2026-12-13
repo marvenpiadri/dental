@@ -7,12 +7,9 @@
   <nav class="snav" [attr.aria-label]="t('set.sections')">
    <div class="snav-in">
     @for (c of categories(); track c.id) {
-      <div class="sgroup">
-        @if (c.items.length > 1) { <h2 class="sgroup-title">{{ t($any('set.cat.' + c.id)) }}</h2> }
-        @for (x of c.items; track x.id) {
-          <a class="slink" [routerLink]="['/setup', x.id]" [class.on]="cur === x.id" [attr.aria-current]="cur === x.id ? 'page' : null">{{ c.items.length > 1 ? t(x.key) : t($any('set.cat.' + c.id)) }}</a>
-        }
-      </div>
+      @for (x of c.items; track x.id) {
+        <a class="slink" [routerLink]="['/setup', x.id]" [class.on]="cur === x.id" [attr.aria-current]="cur === x.id ? 'page' : null">{{ c.items.length > 1 ? t(x.key) : t($any('set.cat.' + c.id)) }}</a>
+      }
     }
    </div>
   </nav>

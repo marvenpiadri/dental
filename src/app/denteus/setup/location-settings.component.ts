@@ -18,15 +18,16 @@ const errKey: Record<string, 'prof.link.bad' | 'prof.link.signin' | 'prof.link.r
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="fs" [disabled]="!editable()">
-      <section class="card" aria-labelledby="loc-title">
-        <header class="card-head"><h2 class="card-title" id="loc-title">{{ t('loc.where') }}</h2></header>
-        <p class="intro hint">{{ t('loc.where.hint') }}</p>
+      <section class="card" [attr.aria-label]="t('loc.where')">
 
         <form class="line" (submit)="$event.preventDefault(); importLink(link.value)">
-          <label class="lab" for="loc-link">{{ t('prof.link') }}<small>{{ t('prof.link.hint') }}</small></label>
-          <div class="ctl">
-            <input #link id="loc-link" class="input" type="url" inputmode="url" autocomplete="off" [placeholder]="t('prof.link.ph')" [attr.aria-label]="t('prof.link')" />
-            <button type="submit" class="btn btn--primary" [disabled]="linkState() === 'busy'">{{ t('prof.link.go') }}</button>
+          <label class="lab" for="loc-link">{{ t('prof.link') }}</label>
+          <div class="ctl col">
+            <div class="inline">
+              <input #link id="loc-link" class="input" type="url" inputmode="url" autocomplete="off" [placeholder]="t('prof.link.ph')" />
+              <button type="submit" class="btn btn--primary" [disabled]="linkState() === 'busy'">{{ t('prof.link.go') }}</button>
+            </div>
+            <p class="muted">{{ t('prof.link.hint') }}</p>
           </div>
         </form>
         @switch (linkState()) {
@@ -36,6 +37,7 @@ const errKey: Record<string, 'prof.link.bad' | 'prof.link.signin' | 'prof.link.r
           @default { <p class="note warn" role="alert">{{ t(errKey[linkState()] ?? 'prof.link.bad') }}</p> }
         }
 
+        @if (maps.available) {
         <div class="line">
           <label class="lab" for="loc-search">{{ t('prof.search') }}</label>
           <div class="ctl col">
@@ -46,20 +48,19 @@ const errKey: Record<string, 'prof.link.bad' | 'prof.link.signin' | 'prof.link.r
                   @for (s of suggestions(); track s.placeId) { <li role="none"><button type="button" role="option" class="btn" (click)="pick(s)">{{ s.text }}</button></li> }
                 </ul>
               }
-            } @else {
-              <p class="muted" id="loc-search">{{ t('prof.search.off') }}</p>
             }
           </div>
         </div>
+        }
 
         <div class="line"><span class="lab">{{ t('loc.country') }}</span>
-          <div class="ctl"><den-place-picker kind="country" [label]="t('loc.country')" [value]="clinic()?.countryCode" [disabled]="!editable()" (changed)="setCountry($event)" /></div></div>
+          <div class="ctl"><den-place-picker kind="country" [bare]="true" [placeholder]="t('loc.country.ph')" [label]="t('loc.country')" [value]="clinic()?.countryCode" [disabled]="!editable()" (changed)="setCountry($event)" /></div></div>
         <div class="line"><span class="lab">{{ t('loc.city') }}</span>
-          <div class="ctl"><den-place-picker kind="city" [label]="t('loc.city')" [country]="clinic()?.countryCode" [value]="clinic()?.city" [disabled]="!editable()" (changed)="save({ city: $event || undefined })" /></div></div>
+          <div class="ctl"><den-place-picker kind="city" [bare]="true" [placeholder]="t('loc.city.ph')" [label]="t('loc.city')" [country]="clinic()?.countryCode" [value]="clinic()?.city" [disabled]="!editable()" (changed)="save({ city: $event || undefined })" /></div></div>
         <div class="line"><label class="lab" for="loc-address">{{ t('set.address') }}</label>
-          <div class="ctl"><input id="loc-address" class="input" maxlength="160" [placeholder]="t('set.address')" [value]="clinic()?.address ?? ''" autocomplete="street-address" (change)="save({ address: $any($event.target).value.trim() || undefined })" /></div></div>
-        <div class="line"><label class="lab" for="loc-postal">{{ t('loc.postal') }}<small>@if (country(); as c) { {{ t('loc.phonePrefix', { prefix: c.phone || '—' }) }} }</small></label>
-          <div class="ctl"><input id="loc-postal" class="input" maxlength="20" [placeholder]="t('loc.postal')" [value]="clinic()?.postalCode ?? ''" autocomplete="postal-code" (change)="save({ postalCode: $any($event.target).value.trim() || undefined })" /></div></div>
+          <div class="ctl"><input id="loc-address" class="input" maxlength="160" [placeholder]="t('loc.address.ph')" [value]="clinic()?.address ?? ''" autocomplete="street-address" (change)="save({ address: $any($event.target).value.trim() || undefined })" /></div></div>
+        <div class="line"><label class="lab" for="loc-postal">{{ t('loc.postal') }}</label>
+          <div class="ctl"><input id="loc-postal" class="input" maxlength="20" [placeholder]="t('loc.postal.ph')" [value]="clinic()?.postalCode ?? ''" autocomplete="postal-code" (change)="save({ postalCode: $any($event.target).value.trim() || undefined })" /></div></div>
 
         <div class="line"><span class="lab">{{ t('loc.map') }}</span>
           <div class="ctl col">
@@ -73,8 +74,7 @@ const errKey: Record<string, 'prof.link.bad' | 'prof.link.signin' | 'prof.link.r
         </div>
       </section>
 
-      <section class="card" aria-labelledby="reg-title">
-        <header class="card-head"><h2 class="card-title" id="reg-title">{{ t('loc.regional') }}</h2></header>
+      <section class="card" [attr.aria-label]="t('loc.regional')">
         <div class="line"><label class="lab" for="loc-tz">{{ t('loc.timezone') }}</label>
           <div class="ctl"><select id="loc-tz" class="input" (change)="save({ timezone: $any($event.target).value })">
             @for (z of zones(); track z) { <option [value]="z" [selected]="clinic()?.timezone === z">{{ z }}</option> }
@@ -97,15 +97,15 @@ const errKey: Record<string, 'prof.link.bad' | 'prof.link.signin' | 'prof.link.r
   `,
   styles: `
     :host { display: contents; } .fs { display: contents; border: 0; padding: 0; margin: 0; }
-    .line { display: flex; gap: 24px; align-items: flex-start; padding: 16px; border-top: 1px solid var(--app-border, rgba(127,127,127,.25)); }
-    .lab { flex: 0 0 240px; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; gap: 4px; } .lab small { font-weight: 400; color: var(--app-muted); font-size: 13px; line-height: 1.4; }
-    .ctl { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; } .ctl.col { flex-direction: column; align-items: stretch; }
+    .line { display: flex; gap: 32px; align-items: flex-start; padding: 24px 0; border-top: 1px solid var(--app-border, rgba(127,127,127,.25)); }
+    .lab { flex: 0 0 220px; padding-top: 12px; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; gap: 4px; } .lab small { font-weight: 400; color: var(--app-muted); font-size: 13px; line-height: 1.4; }
+    .inline { display: flex; gap: 8px; } .ctl { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; } .ctl.col { flex-direction: column; align-items: stretch; }
     .input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 1px solid var(--app-field); border-radius: var(--radius-control, 8px); background: var(--app-panel); color: inherit; font: inherit; }
     .warn { color: var(--app-danger, #b42318); } .muted { margin: 0; color: var(--app-muted); font-size: 13px; line-height: 1.5; } a { color: inherit; text-underline-offset: 3px; }
     .sug { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-    .note { margin: 0; padding: 0 16px 16px; color: var(--app-muted); font-size: 13px; }
-    .confirm { margin: 0 16px 16px; padding: 16px; border: 1px solid var(--app-warn, #b7791f); border-radius: 8px; } .confirm h3 { margin: 0 0 6px; font-size: 1rem; } .confirm p { margin: 0 0 12px; color: var(--app-muted); line-height: 1.5; } .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-    @media (max-width: 900px) { .line { flex-direction: column; gap: 8px; } .lab { flex-basis: auto; } .ctl { width: 100%; } }
+    .note { margin: 0; padding: 0 0 16px 252px; color: var(--app-muted); font-size: 13px; }
+    .confirm { margin: 0 0 16px 252px; padding: 16px; border: 1px solid var(--app-warn, #b7791f); border-radius: 8px; } .confirm h3 { margin: 0 0 6px; font-size: 1rem; } .confirm p { margin: 0 0 12px; color: var(--app-muted); line-height: 1.5; } .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+    @media (max-width: 900px) { .note, .confirm { margin-inline-start: 0; padding-inline-start: 0; } .line { flex-direction: column; gap: 8px; } .lab { flex-basis: auto; } .ctl { width: 100%; } }
   `,
 })
 export class LocationSettingsComponent {
