@@ -12,7 +12,7 @@ type Scene = ReturnType<typeof makeToothScene>;
  * Live 3D teeth for the chart. One WebGL canvas lies over the chart; every tooth position owns a small viewport on it and is drawn from its own
  * scene (the same scene, scans and painting as the 3D workspace), so each tooth is a real model that is redrawn from its record, not a stored picture.
  * Tiles stay ordinary buttons underneath: the canvas ignores the pointer.
- * shortcut: a tooth is redrawn when its record, its marked surfaces or the layout change, not every frame; add orbiting on hover if it is wanted.
+ * A tooth is redrawn when its record, its marked surfaces or the layout change; only the tooth under the pointer is redrawn every frame, turning slowly about its long axis.
  */
 @Injectable({ providedIn: 'root' })
 export class LiveTeeth {
@@ -33,6 +33,32 @@ export class LiveTeeth {
   /** Keys ("no:kind") that have been drawn at least once, so a tile can drop its loading skeleton. */
   readonly drawn = signal<ReadonlySet<string>>(new Set());
   readonly key = (no: number, kind: Kind) => `${no}:${kind}`;
+
+  /** Turn angle per tooth (radians) while it is hovered, and the tooth easing back to rest after the pointer leaves. */
+  private readonly spin = new Map<number, number>();
+  private hovered: number | null = null;
+  private spinFrame = 0;
+  private last = 0;
+  private readonly still = this.browser && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  /** The tooth under the pointer turns about its long axis; letting go brings it back to the front. */
+  hover(no: number | null): void {
+    if (!this.browser || this.still?.matches) return;
+    this.hovered = no;
+    if (no !== null && !this.spin.has(no)) this.spin.set(no, 0);
+    if (!this.spinFrame) { this.last = performance.now(); this.spinFrame = requestAnimationFrame((t) => this.tick(t)); }
+  }
+  private tick(t: number): void {
+    const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t; this.spinFrame = 0;
+    const TAU = Math.PI * 2;
+    for (const [no, a] of [...this.spin]) {
+      let n: number;
+      if (no === this.hovered) n = a + dt * 1.6;
+      else { const rest = Math.round(a / TAU) * TAU; n = a + (rest - a) * Math.min(1, dt * 8); if (Math.abs(rest - n) < 0.01) { this.spin.delete(no); this.mark(this.key(no, 'front')); continue; } }
+      this.spin.set(no, n); this.mark(this.key(no, 'front'));
+    }
+    if (this.spin.size) this.spinFrame = requestAnimationFrame((x) => this.tick(x));
+  }
 
   /** The element the canvas lies over (position: relative). */
   attach(host: HTMLElement | null): void {
@@ -108,6 +134,7 @@ export class LiveTeeth {
         s.setTop(e.kind === 'top');
         if (e.kind === 'front') s.camera.updateProjectionMatrix();
         s.apply(e.state, e.no, e.pulp);
+        if (e.kind === 'front') s.group.rotation.y += this.spin.get(e.no) ?? 0;
         if (e.kind === 'top') s.frameTop(e.no);
         s.setHighlight(null, e.marked);
       } finally { this.drawing = false; }

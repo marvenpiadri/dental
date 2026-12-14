@@ -51,7 +51,7 @@ interface Pending { edit: ToothEdit | 'edentulous'; teeth: number[]; diverging: 
   styleUrl: './dental-chart.component.css',
 })
 export class DentalChartComponent {
-  private readonly liveTeeth = inject(LiveTeeth);
+  protected readonly liveTeeth = inject(LiveTeeth);
   private readonly archesEl = viewChild<ElementRef<HTMLElement>>('arches');
   private readonly attachLive = effect(() => { const el = this.archesEl()?.nativeElement ?? null; if (el) this.liveTeeth.attach(el); });
   private readonly detachLive = inject(DestroyRef).onDestroy(() => { const el = this.archesEl()?.nativeElement; if (el) this.liveTeeth.detach(el); });
