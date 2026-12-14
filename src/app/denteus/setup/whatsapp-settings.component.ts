@@ -24,7 +24,6 @@ type Phase = 'loading' | 'ready' | 'connecting' | 'error';
             @default {
               @if (!setup()?.ready) {
                 <p class="muted">{{ t('wa.setup') }}</p>
-                @if (missing().length) { <p class="muted mono">{{ missing().join(', ') }}</p> }
               } @else {
                 <p class="status"><span class="dot" [attr.data-state]="state()"></span>{{ t(stateKey[state()]) }}@if (phase() === 'connecting') { · {{ t('wa.connecting') }} }</p>
                 @if (conn().displayPhone || conn().businessName) { <p class="muted">{{ conn().businessName }}{{ conn().businessName && conn().displayPhone ? ' · ' : '' }}{{ conn().displayPhone }}</p> }
@@ -86,7 +85,6 @@ export class WhatsappSettingsComponent implements OnInit, OnDestroy {
   protected readonly editable = computed(() => this.session.can('settings.manage'));
   protected readonly state = computed(() => this.conn().state);
   protected readonly busy = computed(() => this.phase() === 'connecting');
-  protected readonly missing = computed(() => { const s = this.setup(); return s && !s.ready ? s.missing : []; });
   protected readonly stateKey = { not_connected: 'wa.s.none', connected: 'wa.s.connected', needs_attention: 'wa.s.attention', disconnected: 'wa.s.disconnected' } as const;
   protected readonly errKey = { setup: 'wa.e.setup', mismatch: 'wa.e.mismatch', meta: 'wa.e.meta', upstream: 'wa.e.upstream', denied: 'wa.e.denied', failed: 'wa.e.failed', cancelled: 'wa.e.cancelled', incomplete: 'wa.e.incomplete' } as const;
   private signup?: Signup;

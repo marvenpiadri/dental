@@ -26,8 +26,8 @@ textarea.input { resize: vertical; }
 
 /* Settings shell: persistent vertical navigation on the left, one readable column on the right. */
 .set-shell { display: flex; align-items: stretch; background: var(--app-bg); min-height: calc(100dvh - 64px); }
-.snav { flex: none; width: 272px; border-inline-end: 1px solid var(--app-line); }
-.snav-in { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; padding: 28px 16px 32px 24px; }
+.snav { flex: none; width: 272px; border-inline-end: 1px solid var(--app-line); position: sticky; top: 0; align-self: flex-start; height: calc(100dvh - 64px); overflow-y: auto; }
+.snav-in { display: flex; flex-direction: column; gap: 4px; padding: 28px 16px 32px 24px; }
 .slink { position: relative; display: block; padding: 9px 14px; border-radius: var(--radius-control); color: var(--app-muted); text-decoration: none; font-size: 14px; font-weight: 600; }
 .slink:hover { color: var(--app-text); }
 .slink.on { background: var(--app-hover); color: var(--app-text); }
