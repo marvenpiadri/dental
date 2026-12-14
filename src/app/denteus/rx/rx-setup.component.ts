@@ -87,8 +87,9 @@ export class RxSetupComponent {
   protected async saveTpl(): Promise<void> {
     const x = this.tpl();
     if (!x) return;
-    if (!x.name.trim() || !x.items.length) { this.tplInvalid.set(true); return; }
-    await this.lib.saveTemplate({ ...x, name: x.name.trim(), description: text(x.description), updatedAt: new Date().toISOString() });
+    const items = x.items.filter((i) => i.name.trim());
+    if (!x.name.trim() || !items.length) { this.tplInvalid.set(true); return; }
+    await this.lib.saveTemplate({ ...x, items, name: x.name.trim(), description: text(x.description), updatedAt: new Date().toISOString() });
     this.tpl.set(null);
   }
   protected duplicate(x: RxTemplate): Promise<void> {
