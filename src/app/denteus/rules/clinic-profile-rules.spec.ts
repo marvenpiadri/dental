@@ -54,8 +54,9 @@ describe('changeSlug', () => {
 
 describe('publishing', () => {
   it('lists what is missing', () => {
-    expect(publishProblems('Dali', { state: 'draft' })).toEqual(['country', 'city', 'slug', 'location', 'contact']);
-    expect(publishProblems('Dali', { state: 'draft', country: 'Morocco', countryCode: 'MA', city: 'Salé', slug: 'dali', lat: 1, lng: 2, whatsapp: '+212' })).toEqual([]);
+    expect(publishProblems('Dali', { state: 'draft' })).toEqual(['country', 'city', 'slug', 'location', 'contact', 'description', 'specialties', 'address']);
+    expect(publishProblems('Dali', { state: 'draft', country: 'Morocco', countryCode: 'MA', city: 'Salé', slug: 'dali', lat: 1, lng: 2, whatsapp: '+212', description: 'x'.repeat(40), specialties: ['general'] }, { address: '1 Rue X' })).toEqual([]);
+    expect(publishProblems('Dali', { state: 'draft', country: 'Morocco', countryCode: 'MA', city: 'Salé', slug: 'dali', lat: 1, lng: 2, description: 'short', specialties: ['general'] }, { address: '1 Rue X', phone: '+212' })).toEqual(['description']);
   });
 });
 

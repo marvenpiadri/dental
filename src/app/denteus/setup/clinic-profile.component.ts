@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18n, Key } from '../../core/i18n/i18n.service';
@@ -9,6 +9,8 @@ import { mapsLink } from '../rules/places-rules';
 import { publicRecord } from '../rules/public-record';
 import { ClinicPageComponent } from '../public/clinic-page.component';
 import { ClinicMapComponent } from '../public/clinic-map.component';
+import { MultiSelectComponent, Opt } from '../../admin/multi-select.component';
+import { ClinicApi } from '../../core/api/clinic-api.service';
 
 interface Field { k: string; label: Key; root?: boolean; type?: string; max?: number }
 const IDENTITY: Field[] = [
@@ -41,7 +43,7 @@ const resize = (file: File, max: number): Promise<string> => new Promise((done, 
   selector: 'den-clinic-profile',
   templateUrl: './clinic-profile.component.html',
   styleUrl: './clinic-profile.component.css',
-  imports: [RouterLink, ClinicPageComponent, ClinicMapComponent],
+  imports: [RouterLink, ClinicPageComponent, ClinicMapComponent, MultiSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClinicProfileComponent {
@@ -51,10 +53,19 @@ export class ClinicProfileComponent {
   protected readonly editable = computed(() => this.auth.can('profile.edit'));
   protected readonly t = inject(I18n).t;
   private readonly i18n = inject(I18n);
+  private readonly api = inject(ClinicApi);
+  /** The public catalog the owner picks from (the server holds the list; nothing is typed freely). */
+  protected readonly catalog = signal<{ specialties: Opt[]; languages: Opt[]; services: Opt[] }>({ specialties: [], languages: [], services: [] });
+  protected readonly labels = computed(() => Object.fromEntries([...this.catalog().specialties, ...this.catalog().languages, ...this.catalog().services].map((o) => [o.id, o.label])));
+  protected readonly catalogFailed = signal(false);
+  private readonly loadCatalog = effect(() => {
+    const lang = this.i18n.lang();
+    void this.api.publicCatalog(lang).then((c) => { this.catalog.set(c); this.catalogFailed.set(false); }).catch(() => this.catalogFailed.set(true));
+  });
   protected readonly identity = IDENTITY; protected readonly contact = CONTACT; protected readonly lists = LISTS;
   protected readonly clinic = computed<ClinicLocation>(() => this.store.locations()[0] ?? { id: 'new', name: '', code: 'MAIN', timezone: 'UTC', active: true });
   protected readonly p = computed<ClinicProfile>(() => this.clinic().profile ?? { state: 'draft' });
-  protected readonly problems = computed(() => publishProblems(this.clinic().name, this.p()));
+  protected readonly problems = computed(() => publishProblems(this.clinic().name, this.p(), { address: this.clinic().address, phone: this.clinic().phone }));
   protected readonly suggested = computed(() => freeSlug(displayName(this.clinic()) || 'clinic', this.p().country ?? 'x', this.p().city ?? 'x', this.clinic().id, []));
   protected readonly path = computed(() => { const p = this.p(); return p.slug && p.country && p.city ? clinicPath(p.country, p.city, p.slug) : null; });
   protected readonly mapUrl = computed(() => mapsLink(this.p()));
@@ -64,16 +75,15 @@ export class ClinicProfileComponent {
   protected readonly place = computed(() => [this.clinic().city, this.p().country].filter(Boolean).join(', '));
   protected readonly mode = signal<'edit' | 'preview'>('edit');
   /** The same record the public page renders, so the preview cannot differ from what is published. */
-  protected readonly record = computed(() => publicRecord(this.clinic(), this.i18n.lang() === 'fr' ? 'fr' : 'en'));
+  protected readonly record = computed(() => publicRecord(this.clinic(), this.i18n.lang() === 'fr' ? 'fr' : 'en', this.labels()));
   protected readonly fName: Field = IDENTITY[0]; protected readonly fDisplay: Field = IDENTITY[1];
   protected readonly pendingSlug = signal<string | null>(null);
   protected readonly status = signal<'saving' | 'saved' | 'failed' | 'needName' | 'image' | null>(null);
   protected readonly stateKey: Record<PublishState, Key> = { draft: 'prof.state.draft', published: 'prof.state.published', unpublished: 'prof.state.unpublished', closed: 'prof.state.closed' };
-  protected readonly problemKey: Record<string, Key> = { name: 'prof.need.name', country: 'prof.need.country', city: 'prof.need.city', slug: 'prof.need.slug', contact: 'prof.need.contact', location: 'prof.need.location' };
+  protected readonly problemKey: Record<string, Key> = { description: 'prof.need.description', specialties: 'prof.need.specialties', address: 'prof.need.address', name: 'prof.need.name', country: 'prof.need.country', city: 'prof.need.city', slug: 'prof.need.slug', contact: 'prof.need.contact', location: 'prof.need.location' };
   protected readonly listKey: Record<(typeof LISTS)[number], Key> = { languages: 'prof.list.languages', specialties: 'prof.list.specialties', services: 'prof.list.services' };
 
   protected value(f: Field): string { const v = f.root ? (this.clinic() as unknown as Record<string, unknown>)[f.k] : (this.p() as unknown as Record<string, unknown>)[f.k]; return typeof v === 'string' ? v : ''; }
-  protected list(k: (typeof LISTS)[number]): string { return (this.p()[k] ?? []).join(', '); }
 
   private async commit(next: ClinicLocation): Promise<void> {
     this.status.set('saving');
@@ -88,9 +98,7 @@ export class ClinicProfileComponent {
     const v = raw.trim();
     return f.root ? this.setRoot({ [f.k]: v }) : this.setProfile({ [f.k]: v || undefined });
   }
-  protected editList(k: (typeof LISTS)[number], raw: string): Promise<void> {
-    return this.setProfile({ [k]: raw.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20) });
-  }
+  protected choose(k: (typeof LISTS)[number], ids: string[]): Promise<void> { return this.setProfile({ [k]: ids.slice(0, k === 'services' ? 80 : 12) }); }
 
   protected editSlug(raw: string): void {
     const slug = slugify(raw);

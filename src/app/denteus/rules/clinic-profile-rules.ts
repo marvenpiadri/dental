@@ -54,15 +54,19 @@ export function changeSlug(profile: ClinicProfile, next: string): ClinicProfile 
   return { ...profile, slug: next, previousSlugs: [...previous] };
 }
 
-export type PublishProblem = 'name' | 'country' | 'city' | 'slug' | 'contact' | 'location';
-export function publishProblems(name: string | undefined, p: ClinicProfile): PublishProblem[] {
+export type PublishProblem = 'name' | 'country' | 'city' | 'slug' | 'contact' | 'location' | 'description' | 'specialties' | 'address';
+/** Mirrors what the server requires before a page can go live; `extra` carries the clinic's own address and phone. */
+export function publishProblems(name: string | undefined, p: ClinicProfile, extra: { address?: string; phone?: string } = {}): PublishProblem[] {
   const out: PublishProblem[] = [];
   if (!(p.displayName?.trim() || name?.trim())) out.push('name');
   if (!p.country?.trim() || !p.countryCode?.trim()) out.push('country');
   if (!p.city?.trim()) out.push('city');
   if (slugProblem(p.slug)) out.push('slug');
   if (!(p.lat !== undefined && p.lng !== undefined) && !p.placeId) out.push('location');
-  if (!(p.whatsapp?.trim() || p.website?.trim())) out.push('contact');
+  if (!(p.whatsapp?.trim() || extra.phone?.trim())) out.push('contact');
+  if ((p.description?.trim().length ?? 0) < 40) out.push('description');
+  if (!p.specialties?.length) out.push('specialties');
+  if (!extra.address?.trim()) out.push('address');
   return out;
 }
 

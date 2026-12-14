@@ -47,8 +47,8 @@
   @if (status() === 'needName') { <p class="bad" role="alert">{{ t('set.needName') }}</p> }
   <input class="inl small" [value]="pr.displayName ?? ''" maxlength="80" [placeholder]="t('prof.display')" [attr.aria-label]="t('prof.display')" (change)="edit(fDisplay, $any($event.target).value)" />
   <input class="inl lead" [value]="pr.intro ?? ''" maxlength="155" [placeholder]="t('prof.intro')" [attr.aria-label]="t('prof.intro')" (change)="setProfile({ intro: $any($event.target).value.trim() || undefined })" />
-  <input class="inl" [value]="list('specialties')" [placeholder]="t('prof.list.specialties')" [attr.aria-label]="t('prof.list.specialties')" (change)="editList('specialties', $any($event.target).value)" />
-  @if (pr.specialties?.length) { <ul class="tags">@for (s of pr.specialties!; track s) { <li>{{ s }}</li> }</ul> }
+  <den-multi-select [bare]="true" [label]="t('prof.list.specialties')" [placeholder]="t('prof.list.specialties')" [options]="catalog().specialties" [selected]="pr.specialties ?? []" [known]="labels()" [disabled]="!editable()" (changed)="choose('specialties', $event)" />
+  @if (catalogFailed()) { <p class="bad" role="alert">{{ t('prof.catalog.failed') }}</p> }
 </section>
 
 <section class="sec" aria-labelledby="cover-title">
@@ -68,7 +68,7 @@
 
 <section class="sec" aria-labelledby="svc-title">
   <h2 class="sec-title" id="svc-title">{{ t('prof.list.services') }}</h2>
-  <input class="inl" [value]="list('services')" [placeholder]="t('prof.list.services')" [attr.aria-label]="t('prof.list.services')" (change)="editList('services', $any($event.target).value)" />
+  <den-multi-select [bare]="true" [label]="t('prof.list.services')" [placeholder]="t('prof.list.services')" [options]="catalog().services" [selected]="pr.services ?? []" [known]="labels()" [disabled]="!editable()" (changed)="choose('services', $event)" />
 </section>
 
 <section class="sec" aria-labelledby="img-title">
@@ -111,8 +111,8 @@
     <div class="srow"><label class="slabel" [attr.for]="'c-' + f.k">{{ t(f.label) }}</label>
       <input class="input" [id]="'c-' + f.k" [type]="f.type ?? 'text'" [value]="value(f)" [attr.maxlength]="f.max" [placeholder]="t(f.label)" (change)="edit(f, $any($event.target).value)" /></div>
   }
-  <div class="srow"><label class="slabel" for="c-lang">{{ t('prof.list.languages') }}</label>
-    <input class="input" id="c-lang" [value]="list('languages')" [placeholder]="t('prof.list.languages')" (change)="editList('languages', $any($event.target).value)" /></div>
+  <div class="srow"><span class="slabel">{{ t('prof.list.languages') }}</span>
+    <den-multi-select [bare]="true" [label]="t('prof.list.languages')" [placeholder]="t('prof.list.languages')" [options]="catalog().languages" [selected]="pr.languages ?? []" [known]="labels()" [disabled]="!editable()" (changed)="choose('languages', $event)" /></div>
 </section>
 }
 
