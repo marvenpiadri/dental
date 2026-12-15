@@ -10,7 +10,10 @@ type Dto = Record<string, unknown>;
 /** The keys the server keeps in the clinic settings document (the rest of the location is the clinic row). */
 const SETTINGS = ['legalName', 'taxId', 'bank', 'invoiceNote', 'paymentDays', 'address', 'phone', 'email', 'website', 'countryCode', 'city', 'postalCode', 'hours', 'payerTypes', 'payers', 'customProviders', 'docTemplates', 'docDefaults', 'prefs', 'waTemplates', 'hiddenPages', 'logo'] as const;
 /** The profile keys the server accepts; `closures` live in their own table. */
-const PROFILE = ['state', 'displayName', 'intro', 'description', 'cover', 'gallery', 'whatsapp', 'website', 'instagram', 'facebook', 'countryCode', 'country', 'region', 'city', 'lat', 'lng', 'placeId', 'slug', 'previousSlugs', 'languages', 'services', 'specialties', 'publishedAt'] as const;
+const PROFILE = ['state', 'displayName', 'intro', 'description', 'cover', 'gallery', 'whatsapp', 'website', 'instagram', 'facebook', 'country', 'region', 'lat', 'lng', 'placeId', 'slug', 'previousSlugs', 'publishedAt'] as const;
+/** Specialties, languages and services are picked from the public catalog and saved as the clinic's selections, not inside the profile document. */
+const CHOICES = ['specialties', 'languages'] as const;
+interface Chosen { specialties: string[]; languages: string[]; services: { id: string; description?: string; priceFrom?: number; priceTo?: number; visible: boolean }[] }
 const DEFAULT_COLOR = '#2563eb';
 
 const dropNull = (o: Dto): Dto => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
@@ -33,6 +36,13 @@ export class ClinicApi {
   private profileVersion = 0;
   /** Closure ids by "from|to|reason", so a save can delete exactly the ones the person removed. */
   private closureIds = new Map<string, string>();
+  private chosen: Chosen = { specialties: [], languages: [], services: [] };
+
+  /** The public catalog (specialties, languages, services) in the person's language: one small, cached list. */
+  publicCatalog(lang: string): Promise<{ specialties: { id: string; label: string }[]; languages: { id: string; label: string }[]; services: { id: string; label: string }[] }> {
+    // The public catalog answers any origin without cookies, so it is read with a plain fetch rather than the credentialed client.
+    return fetch(this.api.url(`/public/catalog?lang=${encodeURIComponent(lang)}`)).then((r) => { if (!r.ok) throw new Error('catalog'); return r.json(); });
+  }
 
   private get = <T>(path: string, params?: HttpParams) => firstValueFrom(this.http.get<T>(this.api.url(path), { params }));
 
@@ -41,7 +51,7 @@ export class ClinicApi {
     const from = new Date(today.getTime() - 30 * 864e5).toISOString().slice(0, 10), to = new Date(today.getTime() + 365 * 864e5).toISOString().slice(0, 10);
     const [clinic, prof, closures, dentists, chairs] = await Promise.all([
       this.get<ClinicDto>('/clinic'),
-      this.get<{ profile: Dto | null; version: number }>('/clinic/profile').catch(() => ({ profile: null, version: 0 })), // the profile is owner-only
+      this.get<{ profile: Dto | null; version: number; selections?: Chosen }>('/clinic/profile').catch(() => ({ profile: null, version: 0, selections: undefined })), // the profile is owner-only
       this.get<{ items: { id: string; from: string; to: string; reason?: string }[] }>('/clinic/closures', new HttpParams().set('from', from).set('to', to)),
       this.get<{ items: Dto[] }>('/dentists'),
       this.get<{ items: Dto[] }>('/chairs'),
@@ -50,7 +60,8 @@ export class ClinicApi {
     this.closureIds = new Map(closures.items.map((c) => [this.key(c), c.id]));
     const location: ClinicLocation = { ...(clinic.settings as object), id: clinicId, name: clinic.name, code: 'MAIN', timezone: clinic.timezone, active: true, ...(clinic.currency ? { currency: clinic.currency } : {}) } as ClinicLocation;
     const closureList = closures.items.map(({ from, to, reason }) => ({ from, to, ...(reason ? { reason } : {}) }));
-    if (prof.profile || closureList.length) location.profile = { ...(prof.profile ?? { state: 'draft' }), closures: closureList } as ClinicProfile;
+    this.chosen = prof.selections ?? { specialties: [], languages: [], services: [] };
+    if (prof.profile || closureList.length) location.profile = { ...(prof.profile ?? { state: 'draft' }), specialties: this.chosen.specialties, languages: this.chosen.languages, services: this.chosen.services.map((s) => s.id), ...pick(location as unknown as Dto, ['countryCode', 'city']), closures: closureList } as ClinicProfile; // the place is stored once, in the clinic settings; the profile only mirrors it for the publish checks
     return { location, dentists: dentists.items.map((r) => toDentist(r, this.photoUrl)), chairs: chairs.items.map(toChair) };
   }
 
@@ -76,9 +87,14 @@ export class ClinicApi {
     const p = next.profile, before = prev?.profile;
     if (!canProfile || !p) return;
     const body = pick(p as unknown as Dto, PROFILE);
-    if (!before || JSON.stringify(body) !== JSON.stringify(pick(before as unknown as Dto, PROFILE))) {
-      const r = await firstValueFrom(this.http.put<{ version: number }>(this.api.url('/clinic/profile'), { expectedVersion: this.profileVersion, profile: body }));
+    const picked = { specialties: p.specialties ?? [], languages: p.languages ?? [], services: p.services ?? [] };
+    const choicesChanged = CHOICES.some((k) => JSON.stringify(picked[k]) !== JSON.stringify(this.chosen[k])) || JSON.stringify(picked.services) !== JSON.stringify(this.chosen.services.map((s) => s.id));
+    if (choicesChanged || !before || JSON.stringify(body) !== JSON.stringify(pick(before as unknown as Dto, PROFILE))) {
+      const known = new Map(this.chosen.services.map((s) => [s.id, s]));
+      const selections: Chosen | undefined = choicesChanged ? { specialties: picked.specialties, languages: picked.languages, services: picked.services.map((id) => known.get(id) ?? { id, visible: true }) } : undefined;
+      const r = await firstValueFrom(this.http.put<{ version: number }>(this.api.url('/clinic/profile'), { expectedVersion: this.profileVersion, profile: body, ...(selections ? { selections } : {}) }));
       this.profileVersion = r.version;
+      if (selections) this.chosen = selections;
     }
     const want = new Map((p.closures ?? []).map((c) => [this.key(c), c]));
     for (const [k, id] of this.closureIds) if (!want.has(k)) { await firstValueFrom(this.http.delete(this.api.url(`/clinic/closures/${encodeURIComponent(id)}`))); this.closureIds.delete(k); }

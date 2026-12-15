@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ClinicProfileComponent } from './clinic-profile.component';
 import { LocationSettingsComponent } from './location-settings.component';
 import { PayerSettingsComponent } from './financial-settings.component';
+import { WhatsappSettingsComponent } from './whatsapp-settings.component';
 import { IntegrationsSettingsComponent } from './integrations-settings.component';
 import { TeamComponent } from './team.component';
 import { RxSetupComponent } from '../rx/rx-setup.component';
@@ -43,25 +44,23 @@ const SECTIONS = [
 ] as const satisfies readonly { id: string; icon: string; key: Key; need: Permission }[];
 type SectionId = (typeof SECTIONS)[number]['id'];
 
-/** The Settings index: each category groups the screens below it; opening one lands on its first screen the role may use. */
+/** The settings groups, by what they configure; each lists its screens in the persistent navigation. */
 const CATEGORIES = [
-  { id: 'clinic', icon: 'fa-hospital', subs: ['clinic'] },
-  { id: 'regional', icon: 'fa-earth-africa', subs: ['location'] },
-  { id: 'financial', icon: 'fa-coins', subs: ['services', 'payers'] },
-  { id: 'integrations', icon: 'fa-plug', subs: ['integrations'] },
-  { id: 'team', icon: 'fa-users', subs: ['team'] },
-  { id: 'operations', icon: 'fa-calendar-days', subs: ['schedule'] },
-  { id: 'clinical', icon: 'fa-pills', subs: ['medications', 'allergies', 'prescribing', 'documents'] },
-  { id: 'notifications', icon: 'fa-bell', subs: ['messaging'] },
-  { id: 'appearance', icon: 'fa-sliders', subs: ['workspace'] },
-] as const satisfies readonly { id: string; icon: string; subs: readonly SectionId[] }[];
+  { id: 'clinic', subs: ['clinic'] },
+  { id: 'regional', subs: ['location'] },
+  { id: 'practice', subs: ['services', 'payers', 'schedule'] },
+  { id: 'team', subs: ['team'] },
+  { id: 'clinical', subs: ['medications', 'allergies', 'prescribing', 'documents'] },
+  { id: 'messaging', subs: ['messaging', 'integrations'] },
+  { id: 'appearance', subs: ['workspace'] },
+] as const satisfies readonly { id: string; subs: readonly SectionId[] }[];
 
 /** Who treats and where: the dentists and chairs the calendar books against. Every change saves at once. */
 @Component({
   selector: 'den-clinic-setup',
   templateUrl: './clinic-setup.component.html',
   styleUrl: './clinic-setup.component.css',
-  imports: [RouterLink, LocationSettingsComponent, PayerSettingsComponent, IntegrationsSettingsComponent, ClinicProfileComponent, TeamComponent, DocDesignerComponent, RxSetupComponent, MedicationLibraryComponent, AllergyLibraryComponent],
+  imports: [RouterLink, WhatsappSettingsComponent, LocationSettingsComponent, PayerSettingsComponent, IntegrationsSettingsComponent, ClinicProfileComponent, TeamComponent, DocDesignerComponent, RxSetupComponent, MedicationLibraryComponent, AllergyLibraryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ds-page' },
 })
@@ -71,9 +70,9 @@ export class ClinicSetupComponent {
   protected readonly visible = computed(() => SECTIONS.filter((x) => this.auth.can(x.need)));
   /** Categories with at least one allowed screen, each with those screens. */
   protected readonly categories = computed(() => CATEGORIES.map((c) => ({ ...c, items: this.visible().filter((x) => (c.subs as readonly string[]).includes(x.id)) })).filter((c) => c.items.length));
-  /** The open screen; undefined shows the index, and a link to a screen the role can't use does too. */
-  protected readonly current = computed<SectionId | undefined>(() => this.visible().find((x) => x.id === this.section())?.id);
-  protected readonly category = computed(() => this.categories().find((c) => c.items.some((x) => x.id === this.current())));
+  /** The open screen; with none named, or one this role can't use, the first screen the role may open. */
+  protected readonly current = computed<SectionId | undefined>(() => (this.visible().find((x) => x.id === this.section()) ?? this.visible()[0])?.id);
+  protected pageKey(id: SectionId): Key { return SECTIONS.find((x) => x.id === id)!.key; }
   protected readonly clinic = computed<ClinicLocation | undefined>(() => this.store.locations()[0]);
   protected readonly theme = inject(ThemeService);
   protected readonly langs = LANGS;

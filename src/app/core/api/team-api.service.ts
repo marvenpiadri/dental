@@ -11,7 +11,7 @@ type Dto = Record<string, unknown>;
 export class TeamApi {
   private readonly http = inject(HttpClient);
   private readonly api = inject(ApiSession);
-  private url = (path = ''): string => this.api.url(`/team${path}`);
+  private url = (path = ''): string => this.api.url(`/staff${path}`);
 
   async list(): Promise<Staff[]> {
     const r = await firstValueFrom(this.http.get<{ items: Dto[] }>(this.url()));

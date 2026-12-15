@@ -10,7 +10,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="field">
-      <span class="label" [id]="listId + '-l'">{{ label() }}</span>
+      <span class="label" [class.vh]="bare()" [id]="listId + '-l'">{{ label() }}</span>
       <div class="box" (click)="inp.focus()">
         @for (id of selected(); track id) {
           <span class="chip">{{ name(id) }}<button type="button" class="x" [attr.aria-label]="removeLabel() + ' ' + name(id)" (click)="remove(id); $event.stopPropagation()">×</button></span>
@@ -31,6 +31,7 @@ let nextId = 0;
   `,
   styles: `
     :host { position: relative; display: block; min-width: 0; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .field { display: flex; flex-direction: column; gap: 4px; } .label { font-size: 13px; font-weight: 600; color: var(--app-muted); }
     .box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 44px; padding: 5px 8px; border: 1px solid var(--app-field); border-radius: var(--radius-control, 8px); background: var(--app-panel); cursor: text; }
     .box:focus-within { outline: 2px solid var(--app-focus, #2563eb); outline-offset: 1px; }
@@ -53,6 +54,8 @@ export class MultiSelectComponent {
   readonly removeLabel = input('Remove');
   readonly noMatch = input('No match');
   readonly disabled = input(false);
+  /** Keeps the name for screen readers and shows only the field (the placeholder says what to pick). */
+  readonly bare = input(false);
   readonly changed = output<string[]>();
 
   protected readonly listId = `den-ms-${nextId++}`;
