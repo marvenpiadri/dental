@@ -6,6 +6,7 @@ import { APP_URL, AVAILABLE } from '../core/site';
 import { Jaw } from '../layout/jaw';
 import { Implant } from '../layout/implant';
 import { Braces } from '../layout/braces';
+import { Chart } from '../layout/chart';
 import { ScheduleDemo } from '../layout/schedule-demo';
 import { Laptop, LaptopScreenItem } from '../layout/laptop';
 import { ThemeService } from '../core/theme';
@@ -13,7 +14,7 @@ import { STATE_DOT, ToothState } from '../three/jaw-scene';
 import { home } from '../copy/home';
 import { Seo } from '../core/seo';
 
-@Component({ selector: 'ds-home', imports: [RouterLink, Jaw, Implant, Braces, ScheduleDemo, Laptop], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './home.html' })
+@Component({ selector: 'ds-home', imports: [RouterLink, Jaw, Implant, Braces, Chart, ScheduleDemo, Laptop], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './home.html' })
 export class Home {
   protected readonly site = inject(SiteService);
   protected readonly c = this.site.pick(home);
