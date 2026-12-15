@@ -34,7 +34,7 @@ export function buildProcedures(d: ProcedureDraft, newId: () => string): Treatme
 
 /** The text for the tooth column: the tooth number, or what the procedure covers. */
 export function scopeText(item: TreatmentItem, t: (k: Key, p?: Record<string, string | number>) => string): string {
-  if (item.tooth) return item.tooth;
+  if (item.tooth) return item.surfaces?.length ? `${item.tooth} · ${item.surfaces.map((x) => t(`dc.a.${x}` as Key)).join(', ')}` : item.tooth;
   if (item.scope === 'quadrant') return t('procedure.quadrant', { n: item.quadrant ?? 1 });
   return item.scope ? t(SCOPE_KEY[item.scope]) : '—';
 }

@@ -160,6 +160,13 @@ export const home = pair(
         },
       ],
     },
+    chart: {
+      h2: 'All 32 teeth, each one in 3D.',
+      lead: 'This is the chart your team works in: the 32 permanent teeth in FDI numbering, upper arch on top and lower below. Every tooth is a live 3D model turning on its own axis, so a finding shows on the tooth itself and not only as a symbol.',
+      label: 'An odontogram of all 32 teeth, each a rotating 3D tooth, with a few invented findings marked.',
+      key: 'Findings shown on the teeth', pause: 'Pause rotation', play: 'Turn the teeth',
+      note: 'Demonstration chart with invented findings, not a patient.',
+    },
     screens: {
       h2: 'From the front desk to the chair.',
       lead: 'One app, one set of records. Reception sees who has arrived, the dentist opens the file, and the chart is already there.',
@@ -385,6 +392,13 @@ export const home = pair(
           p: 'Publiez votre fiche cabinet avec horaires et coordonnées sur dontalist, adossée aux factures séquentielles, avoirs et organismes payeurs.',
         },
       ],
+    },
+    chart: {
+      h2: 'Les 32 dents, chacune en 3D.',
+      lead: 'Voici le schéma sur lequel travaille votre équipe : les 32 dents permanentes en numérotation FDI, arcade supérieure en haut, inférieure en bas. Chaque dent est un modèle 3D qui tourne sur son axe : un constat se voit sur la dent elle-même, pas seulement sous forme de symbole.',
+      label: 'Un odontogramme des 32 dents, chacune une dent 3D en rotation, avec quelques constats inventés.',
+      key: 'Constats affichés sur les dents', pause: 'Arrêter la rotation', play: 'Faire tourner les dents',
+      note: 'Schéma de démonstration aux constats inventés, pas un patient.',
     },
     screens: {
       h2: 'De l’accueil au fauteuil.',

@@ -4,7 +4,7 @@ import type { Patient, PatientInput } from '../models/dental.models';
 export const normalize = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
-export const digitsOf = (phone: string): string => phone.replace(/\D/g, '');
+export const digitsOf = (phone: string | null | undefined): string => (phone ?? '').replace(/\D/g, '');
 
 /** Name or phone. A phone query needs 3+ digits so typing "1" doesn't match everyone. */
 export function matchesQuery(patient: Pick<Patient, 'fullName' | 'phone'>, query: string): boolean {

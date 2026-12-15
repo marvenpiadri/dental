@@ -1,39 +1,23 @@
 <header class="ds-head">
-  <div class="ds-head-main">
-    @if (category(); as c) {
-      <a class="btn btn--icon" routerLink="/setup" [attr.aria-label]="t('set.back')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
-      <div><h1 class="ds-title">{{ t($any('set.cat.' + c.id)) }}</h1><p class="head-sub">{{ t($any('set.cat.' + c.id + '.text')) }}</p></div>
-    } @else {
-      <div><h1 class="ds-title">{{ t('nav.setup') }}</h1><p class="head-sub">{{ t('set.index.text') }}</p></div>
-    }
-  </div>
+  <div class="ds-head-main"><h1 class="ds-title">{{ t('nav.setup') }}</h1></div>
 </header>
 
-@if (category(); as c) {
-  @if (c.items.length > 1) {
-    <nav class="pages" [attr.aria-label]="t('set.sections')">
-      @for (x of c.items; track x.id) {
-        <a class="page-link" [routerLink]="['/setup', x.id]" [class.on]="current() === x.id" [attr.aria-current]="current() === x.id ? 'page' : null">
-          <i [class]="x.icon.includes(' ') ? x.icon : 'fa-solid ' + x.icon" aria-hidden="true"></i><span>{{ t(x.key) }}</span>
-        </a>
-      }
-    </nav>
-  }
-} @else {
-  <nav class="index" [attr.aria-label]="t('set.sections')">
+@if (current(); as cur) {
+<div class="ds-body set-shell">
+  <nav class="snav" [attr.aria-label]="t('set.sections')">
+   <div class="snav-in">
     @for (c of categories(); track c.id) {
-      <a class="index-row" [routerLink]="['/setup', c.items[0].id]">
-        <i [class]="'fa-solid ' + c.icon" aria-hidden="true"></i>
-        <span class="index-text"><strong>{{ t($any('set.cat.' + c.id)) }}</strong><span>{{ t($any('set.cat.' + c.id + '.text')) }}</span></span>
-        <i class="fa-solid fa-chevron-right go" aria-hidden="true"></i>
-      </a>
+      @for (x of c.items; track x.id) {
+        <a class="slink" [routerLink]="['/setup', x.id]" [class.on]="cur === x.id" [attr.aria-current]="cur === x.id ? 'page' : null">{{ c.items.length > 1 ? t(x.key) : t($any('set.cat.' + c.id)) }}</a>
+      }
     }
+   </div>
   </nav>
-}
-
-@if (current()) {
-<div class="ds-body canvas">
-  <div class="grid-wide">
+  <div class="smain">
+    <header class="spage">
+      <h1 class="spage-title">{{ t(pageKey(cur)) }}</h1>
+      <p class="spage-text">{{ t($any('set.page.' + cur + '.text')) }}</p>
+    </header>
     @if (failed()) {
       <p class="banner" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ t('setup.error') }}</p>
     }
@@ -50,14 +34,15 @@
           <header class="card-head"><h2 class="card-title" id="legal-title"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i>{{ t('set.legal') }}</h2></header>
           <p class="intro hint">{{ t('set.legal.hint') }}</p>
           <div class="row">
-            <label class="hours-field grow">{{ t('set.legalName') }}<input class="input" [value]="clinic()?.legalName ?? ''" maxlength="120" (change)="patchClinic({ legalName: $any($event.target).value })" /></label>
-            <label class="hours-field grow">{{ t('set.taxId') }}<input class="input" [value]="clinic()?.taxId ?? ''" maxlength="40" (change)="patchClinic({ taxId: $any($event.target).value })" /></label>
+            <label class="hours-field grow"><span class="sr-only">{{ t('set.legalName') }}</span><input [placeholder]="t('set.legalName')" class="input" [value]="clinic()?.legalName ?? ''" maxlength="120" (change)="patchClinic({ legalName: $any($event.target).value })" /></label>
+            <label class="hours-field grow"><span class="sr-only">{{ t('set.taxId') }}</span><input [placeholder]="t('set.taxId')" class="input" [value]="clinic()?.taxId ?? ''" maxlength="40" (change)="patchClinic({ taxId: $any($event.target).value })" /></label>
           </div>
-          <div class="row"><label class="hours-field grow">{{ t('set.bank') }}<input class="input" [value]="clinic()?.bank ?? ''" maxlength="60" (change)="patchClinic({ bank: $any($event.target).value })" /></label></div>
-          <div class="row"><label class="hours-field">{{ t('set.paymentDays') }}<input class="input" type="number" min="0" max="365" step="1" [value]="clinic()?.paymentDays ?? ''" (change)="patchTerm($any($event.target).value)" /></label></div>
-          <div class="row"><label class="hours-field grow">{{ t('set.invoiceNote') }}<textarea class="input" rows="2" maxlength="300" [value]="clinic()?.invoiceNote ?? ''" (change)="patchClinic({ invoiceNote: $any($event.target).value })"></textarea></label></div>
+          <div class="row"><label class="hours-field grow"><span class="sr-only">{{ t('set.bank') }}</span><input [placeholder]="t('set.bank')" class="input" [value]="clinic()?.bank ?? ''" maxlength="60" (change)="patchClinic({ bank: $any($event.target).value })" /></label></div>
+          <div class="row"><label class="hours-field grow"><span class="sr-only">{{ t('set.paymentDays') }}</span><input [placeholder]="t('set.paymentDays')" class="input" type="number" min="0" max="365" step="1" [value]="clinic()?.paymentDays ?? ''" (change)="patchTerm($any($event.target).value)" /></label></div>
+          <div class="row"><label class="hours-field grow"><span class="sr-only">{{ t('set.invoiceNote') }}</span><textarea [placeholder]="t('set.invoiceNote')" class="input" rows="2" maxlength="300" [value]="clinic()?.invoiceNote ?? ''" (change)="patchClinic({ invoiceNote: $any($event.target).value })"></textarea></label></div>
         </section>
       }
+      @if (current() === 'messaging') { <den-whatsapp-settings /> }
       @if (current() === 'messaging') {
         <section class="card" aria-labelledby="notify-title">
           <header class="card-head"><h2 class="card-title" id="notify-title"><i class="fa-regular fa-bell" aria-hidden="true"></i>{{ t('set.notify') }}</h2></header>
@@ -80,7 +65,7 @@
           <p class="intro hint">{{ t('set.wa.hint') }}</p>
           @for (k of waKinds; track k) {
             <div class="row">
-              <label class="hours-field grow">{{ t(waKey[k]) }}<textarea class="input" rows="3" maxlength="600" [value]="store.waTemplates()[k] ?? ''" (change)="setTemplate(k, $any($event.target).value)"></textarea></label>
+              <label class="hours-field grow"><span class="sr-only">{{ t(waKey[k]) }}</span><textarea [placeholder]="t(waKey[k])" class="input" rows="3" maxlength="600" [value]="store.waTemplates()[k] ?? ''" (change)="setTemplate(k, $any($event.target).value)"></textarea></label>
               @if (store.waTemplates()[k]) { <button type="button" class="btn" (click)="setTemplate(k, '')">{{ t('set.wa.reset') }}</button> }
             </div>
           }

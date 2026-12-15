@@ -16,7 +16,6 @@ export interface Integration {
 }
 
 export const INTEGRATIONS: readonly Integration[] = [
-  { id: 'whatsapp', category: 'messaging', countries: '*', status: 'builtIn' },
   { id: 'places', category: 'regional', countries: '*', status: 'planned' },
   { id: 'us-clearinghouse', category: 'insurance', countries: ['US'], status: 'planned' },
   { id: 'fr-assurance-maladie', category: 'government', countries: ['FR'], status: 'planned' },

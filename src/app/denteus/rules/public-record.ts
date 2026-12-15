@@ -78,10 +78,10 @@ function weekFrom(h: ClinicLocation['hours']): WeekHours | undefined {
 }
 
 /** Preview in local mode (no backend): free-text lists become choices labelled by their own text. */
-export function publicRecord(c: ClinicLocation, lang: 'en' | 'fr'): PublicClinic | null {
+export function publicRecord(c: ClinicLocation, lang: 'en' | 'fr', labels: Readonly<Record<string, string>> = {}): PublicClinic | null {
   const p = c.profile;
   if (!p?.slug || !p.country || !p.city) return null;
-  const own = (xs: string[] | undefined): Choice[] => (xs ?? []).map((x) => ({ id: x, label: x }));
+  const own = (xs: string[] | undefined): Choice[] => (xs ?? []).map((x) => ({ id: x, label: labels[x] ?? x }));
   return {
     path: clinicPath(p.country, p.city, p.slug), lang, name: displayName(c), intro: p.intro, description: p.description, address: c.address, phone: c.phone, whatsapp: p.whatsapp,
     website: safeUrl(p.website), instagram: safeUrl(p.instagram), facebook: safeUrl(p.facebook), otherLinks: [],

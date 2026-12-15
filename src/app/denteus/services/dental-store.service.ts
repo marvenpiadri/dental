@@ -100,6 +100,11 @@ const readView3d = (): boolean => { try { return localStorage.getItem(VIEW3D_KEY
  * applies (conflicts, status transitions, history) must live on the server, which also has to
  * protect against two people booking the same slot at once. The current local-first adapter persists in IndexedDB.
  */
+/** Some, not all, of a procedure's items were saved. */
+export class PartialProcedureError extends Error {
+  constructor(readonly saved: number, readonly total: number, readonly causedBy: unknown) { super(`${saved} of ${total} items saved`); }
+}
+
 @Injectable({ providedIn: 'root' })
 export class DentalStore {
   readonly locations = signal<ClinicLocation[]>([]);
@@ -411,6 +416,10 @@ export class DentalStore {
 
   /** Records (or clears, with `null`) one tooth's condition on the patient's chart. */
   /** Saves the working chart's payload on the patient. */
+  /** An explicit, confirmed save of the working chart (findings and charting). Unlike setOdontogram, a failure is thrown so the caller can keep the working changes. */
+  saveChart(patientId: string, payload: Record<string, unknown>): Promise<void> {
+    return this.enqueue(patientId, () => this.saveChartNow(patientId, payload));
+  }
   setOdontogram(patientId: string, odontogram: unknown): void | Promise<void> {
     return this.enqueue(patientId, () => this.saveChartNow(patientId, odontogram as Record<string, unknown>)).catch((e) => this.persistenceError.set(apiMessage(e)));
   }
@@ -472,10 +481,10 @@ export class DentalStore {
   }
 
   /** Server mode: the server freezes the chart it has stored as the examination, so the chart is saved before this is called. */
-  private async addExaminationNow(id: string, date: string, note: string, examiner?: string): Promise<void> {
-    const examId = await this.clinicalApi.addExam(id, { at: new Date(`${date}T12:00:00Z`), note: note || undefined });
+  private async addExaminationNow(id: string, date: string, note: string, examiner?: string, kind?: Examination['kind']): Promise<void> {
+    const examId = await this.clinicalApi.addExam(id, { at: new Date(`${date}T12:00:00Z`), note: note || undefined, kind });
     const chart = this.serverChart.get(id) as unknown as Examination['chart'];
-    this.patch(id, { examinations: [...(this.patientMap().get(id)?.examinations ?? []), { id: examId, patientId: id, date, ...(examiner ? { examiner } : {}), ...(note ? { note } : {}), chart: structuredClone(chart) }] });
+    this.patch(id, { examinations: [...(this.patientMap().get(id)?.examinations ?? []), { id: examId, patientId: id, date, ...(examiner ? { examiner } : {}), ...(note ? { note } : {}), ...(kind ? { kind } : {}), chart: structuredClone(chart) }] });
   }
 
   /**
@@ -483,18 +492,32 @@ export class DentalStore {
    * frozen. The first time, the chart as it was before this work is frozen too: it is the baseline the Initial view shows.
    * In server mode the order is chart, examination, plan, and any refusal is thrown so the panel can show it.
    */
-  async recordProcedure(w: { patientId: string; items: TreatmentItem[]; before: Record<string, unknown>; after: Record<string, unknown>; date: string; name: string; baselineNote: string }): Promise<void> {
+  /**
+   * Records a procedure. The plan items are saved first: they are the procedure. The chart and an exam are written only when the
+   * dentist actually changed the chart (the procedure was drawn on it); a visit that never touches the chart leaves the chart, its
+   * history and its revisions exactly as they were. Because these are separate requests, a failure is reported by step: it throws
+   * PartialProcedureError when only some items were saved, and returns a chartError (the procedure itself is saved) when only the chart failed.
+   */
+  async recordProcedure(w: { patientId: string; items: TreatmentItem[]; before: Record<string, unknown>; after: Record<string, unknown>; date: string; name: string; baselineNote: string }): Promise<{ chartError?: string }> {
     const id = w.patientId;
     return this.enqueue(id, async () => {
+      const added: TreatmentItem[] = [];
       try {
-        if (!this.serverChart.has(id)) await this.saveChartNow(id, w.before);
-        if (!this.patientMap().get(id)?.examinations?.length) await this.addExaminationNow(id, w.date, w.baselineNote);
+        for (const i of w.items) added.push({ ...i, id: await this.clinicalApi.addPlanItem(id, i) });
+      } catch (e) {
+        await this.loadPatientFile(id, false).catch(() => undefined);
+        if (added.length) throw new PartialProcedureError(added.length, w.items.length, e);
+        throw e;
+      }
+      this.patch(id, { plan: [...(this.patientMap().get(id)?.plan ?? []), ...added] });
+      if (JSON.stringify(w.before) === JSON.stringify(w.after)) return {};
+      try {
+        // What is already stored is the baseline: an exam of it keeps the earlier state before the first recorded change. A chart that was never stored has nothing to preserve.
+        if (this.serverChart.has(id) && !this.patientMap().get(id)?.examinations?.length) await this.addExaminationNow(id, w.date, w.baselineNote);
         await this.saveChartNow(id, w.after);
         await this.addExaminationNow(id, w.date, w.name);
-        const added: TreatmentItem[] = [];
-        for (const i of w.items) added.push({ ...i, id: await this.clinicalApi.addPlanItem(id, i) });
-        this.patch(id, { plan: [...(this.patientMap().get(id)?.plan ?? []), ...added] });
-      } catch (e) { await this.loadPatientFile(id, false); throw e; }
+        return {};
+      } catch (e) { return { chartError: apiMessage(e) }; }
     });
   }
 
@@ -695,11 +718,16 @@ export class DentalStore {
     this.patients.update((list) => list.map((p) => (p.id === patientId ? { ...p, whatsappConsent: value, whatsappConsentAt: at } : p)));
   }
 
+  /** Records an examination and reports failure to the caller (the periodontal exam button). Independent of the plan. */
+  recordExam(patientId: string, exam: Examination): Promise<void> {
+    return this.enqueue(patientId, () => this.addExaminationNow(patientId, exam.date, exam.note ?? '', exam.examiner, exam.kind));
+  }
+
   /** Appends an examination snapshot to this patient only (the record carries its own patientId; a mismatch is dropped). */
   addExamination(patientId: string, exam: Examination): void {
     if (!this.auth.can('clinical.create')) return; // the buttons are hidden too; this keeps every caller honest
     if (exam.patientId !== patientId) return;
-    void this.enqueue(patientId, () => this.addExaminationNow(patientId, exam.date, exam.note ?? '', exam.examiner)).catch((e) => this.persistenceError.set(apiMessage(e)));
+    void this.enqueue(patientId, () => this.addExaminationNow(patientId, exam.date, exam.note ?? '', exam.examiner, exam.kind)).catch((e) => this.persistenceError.set(apiMessage(e)));
   }
 
   /** Same shape as `changePlan`, for the patient's visit notes. */

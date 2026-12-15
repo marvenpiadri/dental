@@ -7,14 +7,53 @@ const PLAN = [12, 22, 46];
 const STATE_CODE: Record<ToothState, number> = { caries: 1, filling: 2, crown: 3, implant: 4, rootcanal: 5, missing: 6 };
 export const STATE_DOT: Record<ToothState, string> = { caries: '#6b3f26', filling: '#c9ced4', crown: '#e3b04b', implant: '#00e5ff', rootcanal: '#ff6a3d', missing: '#6d6d75' };
 
-interface Part { id: string; group: 'tooth' | 'bone' | 'pulp'; fdi: number | null; n: number; tris: number; big: boolean; lo: number[]; hi: number[]; pos: number; nor: number; idx: number }
+export interface Part { id: string; group: 'tooth' | 'bone' | 'pulp'; fdi: number | null; n: number; tris: number; big: boolean; lo: number[]; hi: number[]; pos: number; nor: number; idx: number }
 let data: Promise<{ parts: Part[]; buf: ArrayBuffer }> | null = null;
-const load = () => (data ??= Promise.all([fetch('models/jaw.json').then((r) => r.json()), fetch('models/jaw.bin').then((r) => r.arrayBuffer())]).then(([m, buf]) => ({ parts: m.parts as Part[], buf })).catch((e) => { data = null; throw e; }));
+export const load = () => (data ??= Promise.all([fetch('models/jaw.json').then((r) => r.json()), fetch('models/jaw.bin').then((r) => r.arrayBuffer())]).then(([m, buf]) => ({ parts: m.parts as Part[], buf })).catch((e) => { data = null; throw e; }));
 
 /** Implant restorations: one crown per tooth plus shared implant, abutment and screw, placed by a per-tooth node (see tools/implants). */
 let implants: Promise<T.Object3D> | null = null;
 const loadImplants = () => (implants ??= Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')])
   .then(([l, m]) => { const g = new l.GLTFLoader(); g.setMeshoptDecoder(m.MeshoptDecoder); return g.loadAsync('models/implants.glb'); }).then((g) => g.scene).catch((e) => { implants = null; throw e; }));
+
+export function partGeometry(T3: typeof T, d: { buf: ArrayBuffer }, p: Part): T.BufferGeometry {
+  const q = new Int16Array(d.buf, p.pos, p.n * 3), nq = new Int8Array(d.buf, p.nor, p.n * 4);
+  const pos = new Float32Array(p.n * 3), nor = new Float32Array(p.n * 3);
+  for (let i = 0; i < p.n; i++) for (let k = 0; k < 3; k++) { pos[i * 3 + k] = p.lo[k] + ((q[i * 3 + k] + 32767) / 65534) * (p.hi[k] - p.lo[k]); nor[i * 3 + k] = nq[i * 4 + k] / 127; }
+  const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(pos, 3)); g.setAttribute('normal', new T3.BufferAttribute(nor, 3));
+  g.setIndex(new T3.BufferAttribute(p.big ? new Uint32Array(d.buf, p.idx, p.tris * 3) : new Uint16Array(d.buf, p.idx, p.tris * 3), 1)); g.computeBoundingBox(); return g;
+}
+
+/** One tooth's material and uniforms: the same shader the hero jaw uses, so the chart on the home page shows the identical tooth states. */
+export function toothMaterial(T3: typeof T, fdi: number, g: T.BufferGeometry, st: ToothState | undefined, jawU: { up: T.IUniform; low: T.IUniform }) {
+  const bb = g.boundingBox as T.Box3, center = bb.getCenter(new T3.Vector3());
+      const upper = fdi < 30, tip = upper ? bb.min.z : bb.max.z, dir = upper ? -1 : 1, extent = bb.max.z - bb.min.z;
+      const u: Record<string, T.IUniform> = {
+        uState: { value: st ? STATE_CODE[st] : 0 }, uShow: { value: 0 }, uSolid: { value: 0 }, uDim: { value: 0 }, uPlan: { value: PLAN.includes(fdi) ? 1 : 0 },
+        uOut: { value: center.x < -64 ? -1 : 1 }, uBuc: { value: new T3.Vector2(center.x + 64, center.y - 28).normalize().multiplyScalar(2.6) }, uTip: { value: tip }, uDir: { value: dir }, uCrownH: { value: extent * 0.4 }, uC: { value: center }, uJ: upper ? jawU.up : jawU.low,
+      };
+      const mat = new T3.MeshPhysicalMaterial({ color: 0xe6dcc6, roughness: 0.36, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenColor: new T3.Color(0xfff1d6), side: st === 'rootcanal' ? T3.DoubleSide : T3.FrontSide });
+      mat.onBeforeCompile = (s) => {
+        Object.assign(s.uniforms, u);
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vObj; uniform float uState,uShow,uSolid,uDim,uPlan,uTip,uDir,uCrownH,uJ,uOut; uniform vec3 uC; uniform vec2 uBuc;\n${NOISE}\nfloat dith(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))); }`)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+            float dd = (uTip - vObj.z) * uDir; float neck = uCrownH; bool crown = dd < neck;
+            float reveal = uSolid * uJ; if (dith() > reveal) discard;
+            if (uState > 5.5) { if (dith() < uShow) discard; }
+            if (uState > 3.5 && uState < 4.5 && dith() < uShow) discard; // the natural tooth gives way to its implant restoration
+            float s = uShow;
+            vec3 P = vec3(uC.xy + uBuc, uTip - uDir * uCrownH * .55); float pd = length(vObj - P) + (vn(vObj*1.6) - .5) * 1.8;
+            if (uState > .5 && uState < 1.5) { float m = (1. - smoothstep(3.4, 5.0, pd)) * step(dd, uCrownH * 1.05); float sp = smoothstep(.35, .65, vn(vObj*1.3)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.30,.17,.08), vec3(.10,.05,.03), sp), m * s); }
+            if (uState > 1.5 && uState < 2.5) { float m = (1. - smoothstep(3.0, 3.8, pd)) * step(dd, uCrownH); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.66,.70), m * s); }
+            if (uState > 2.5 && uState < 3.5 && crown) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.89,.69,.29), s);
+            if (uState > 4.5 && uState < 5.5 && s > .5 && (vObj.x - uC.x) * uOut > 0.) discard;
+            diffuseColor.rgb *= mix(1., .28, uDim * (1. - uPlan));`)
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (uState > 2.5 && uState < 3.5 && crown) roughnessFactor = mix(roughnessFactor, .22, s);')
+          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (uState > 2.5 && uState < 3.5 && crown) metalnessFactor = mix(0., .95, s);');
+      };
+  return { mat, u, center, upper };
+}
 
 export interface Options {
   canvas: HTMLCanvasElement; layer: HTMLElement; names: Record<ToothState, string>; tooth: string; reduced: boolean;
@@ -65,13 +104,7 @@ export class JawScene {
     const z = new T3.Group(); z.rotation.x = -Math.PI / 2; this.spin.add(z); // the scan is Z-up
     const inner = new T3.Group(); z.add(inner);
 
-    const geoOf = (p: Part): T.BufferGeometry => {
-      const q = new Int16Array(d.buf, p.pos, p.n * 3), nq = new Int8Array(d.buf, p.nor, p.n * 4);
-      const pos = new Float32Array(p.n * 3), nor = new Float32Array(p.n * 3);
-      for (let i = 0; i < p.n; i++) for (let k = 0; k < 3; k++) { pos[i * 3 + k] = p.lo[k] + ((q[i * 3 + k] + 32767) / 65534) * (p.hi[k] - p.lo[k]); nor[i * 3 + k] = nq[i * 4 + k] / 127; }
-      const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(pos, 3)); g.setAttribute('normal', new T3.BufferAttribute(nor, 3));
-      g.setIndex(new T3.BufferAttribute(p.big ? new Uint32Array(d.buf, p.idx, p.tris * 3) : new Uint16Array(d.buf, p.idx, p.tris * 3), 1)); g.computeBoundingBox(); return g;
-    };
+    const geoOf = (p: Part): T.BufferGeometry => partGeometry(T3, d, p);
     const ghost = (g: T.BufferGeometry, color: number, jaw: 'up' | 'low' | null, alpha = 1, bone = false): T.Mesh => {
       const uA = { value: alpha }, uTime = { value: 0 };
       const m = new T3.ShaderMaterial({
@@ -92,31 +125,7 @@ export class JawScene {
       }
       if (p.group === 'pulp') { const m = ghost(g, 0xff7a4d, (p.fdi as number) < 30 ? 'up' : 'low', 0); inner.add(m); this.teeth.set(-(p.fdi as number), { mesh: m, u: {}, center: new T3.Vector3(), ghost: m }); continue; }
       const fdi = p.fdi as number, bb = g.boundingBox as T.Box3, center = bb.getCenter(new T3.Vector3()); box.union(bb);
-      const upper = fdi < 30, tip = upper ? bb.min.z : bb.max.z, dir = upper ? -1 : 1, extent = bb.max.z - bb.min.z;
-      const st = DEMO_CHART[fdi], u: Record<string, T.IUniform> = {
-        uState: { value: st ? STATE_CODE[st] : 0 }, uShow: { value: 0 }, uSolid: { value: 0 }, uDim: { value: 0 }, uPlan: { value: PLAN.includes(fdi) ? 1 : 0 },
-        uOut: { value: center.x < -64 ? -1 : 1 }, uBuc: { value: new T3.Vector2(center.x + 64, center.y - 28).normalize().multiplyScalar(2.6) }, uTip: { value: tip }, uDir: { value: dir }, uCrownH: { value: extent * 0.4 }, uC: { value: center }, uJ: upper ? this.jawU.up : this.jawU.low,
-      };
-      const mat = new T3.MeshPhysicalMaterial({ color: 0xe6dcc6, roughness: 0.36, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenColor: new T3.Color(0xfff1d6), side: st === 'rootcanal' ? T3.DoubleSide : T3.FrontSide });
-      mat.onBeforeCompile = (s) => {
-        Object.assign(s.uniforms, u);
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vObj; uniform float uState,uShow,uSolid,uDim,uPlan,uTip,uDir,uCrownH,uJ,uOut; uniform vec3 uC; uniform vec2 uBuc;\n${NOISE}\nfloat dith(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))); }`)
-          .replace('#include <color_fragment>', `#include <color_fragment>
-            float dd = (uTip - vObj.z) * uDir; float neck = uCrownH; bool crown = dd < neck;
-            float reveal = uSolid * uJ; if (dith() > reveal) discard;
-            if (uState > 5.5) { if (dith() < uShow) discard; }
-            if (uState > 3.5 && uState < 4.5 && dith() < uShow) discard; // the natural tooth gives way to its implant restoration
-            float s = uShow;
-            vec3 P = vec3(uC.xy + uBuc, uTip - uDir * uCrownH * .55); float pd = length(vObj - P) + (vn(vObj*1.6) - .5) * 1.8;
-            if (uState > .5 && uState < 1.5) { float m = (1. - smoothstep(3.4, 5.0, pd)) * step(dd, uCrownH * 1.05); float sp = smoothstep(.35, .65, vn(vObj*1.3)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.30,.17,.08), vec3(.10,.05,.03), sp), m * s); }
-            if (uState > 1.5 && uState < 2.5) { float m = (1. - smoothstep(3.0, 3.8, pd)) * step(dd, uCrownH); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.66,.70), m * s); }
-            if (uState > 2.5 && uState < 3.5 && crown) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.89,.69,.29), s);
-            if (uState > 4.5 && uState < 5.5 && s > .5 && (vObj.x - uC.x) * uOut > 0.) discard;
-            diffuseColor.rgb *= mix(1., .28, uDim * (1. - uPlan));`)
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (uState > 2.5 && uState < 3.5 && crown) roughnessFactor = mix(roughnessFactor, .22, s);')
-          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (uState > 2.5 && uState < 3.5 && crown) metalnessFactor = mix(0., .95, s);');
-      };
+      const st = DEMO_CHART[fdi], { mat, u, upper } = toothMaterial(T3, fdi, g, st, this.jawU);
       const mesh = new T3.Mesh(g, mat); mesh.userData['fdi'] = fdi; inner.add(mesh);
       const gh = ghost(g, 0xc9f6ff, upper ? 'up' : 'low', 1); inner.add(gh);
       this.teeth.set(fdi, { mesh, u, center, ghost: gh });

@@ -55,6 +55,7 @@ export class ToothSnap {
     const job = this.queue.then(async () => {
       const { scene, canvas } = await this.start();
       this.show(scene, canvas, no, state, pulp, top);
+      await scene.bracketsReady(); // the scanned brackets load on first use; without this wait the picture is taken before they are seated
       scene.setHighlight(null, marked);
       if (!top) { // the scene centres each tooth and scales it to 4 units; the camera sees ~6.05 units across the picture height
         const i = scene.info(), sc = 4 / (i.ymax - i.ymin), mid = (i.ymin + i.ymax) / 2, per = sc / 6.054, frac = 0.5 + (no < 30 ? -1 : 1) * mid * per;

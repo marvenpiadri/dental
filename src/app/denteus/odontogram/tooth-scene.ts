@@ -1,4 +1,5 @@
 import type { ToothRecord } from './engine/chart';
+import { levelAt, pdChange, pocketTone, PERIO_SITE_IDS, SITE_ANGLE, SURFACE_SITES, type ToothViz } from './perio-viz';
 
 export type Three = typeof import('three');
 const ZONES = ['mesial', 'distal', 'buccal', 'lingual', 'occlusal'] as const;
@@ -114,11 +115,13 @@ void main(){
   float d = abs(dot(N, L)) * 0.6 + 0.5; float s = pow(max(dot(reflect(-L, N), V), 0.0), shin) * spec;
   gl_FragColor = vec4(col * d + vec3(s), uAlpha);
 }`;
-const ROOT_FRAG = `uniform float uWork; uniform float uHiSel; uniform vec4 uCaseRoot; uniform float uAlpha; uniform float uCalc; uniform float uRootCar; uniform float uRootLen; uniform float uBroken; varying vec3 vP; varying vec3 vN;
+const ROOT_FRAG = `uniform float uConc; uniform float uRootW; uniform float uResectY; uniform float uWork; uniform float uHiSel; uniform vec4 uCaseRoot; uniform float uAlpha; uniform float uCalc; uniform float uRootCar; uniform float uRootLen; uniform float uBroken; varying vec3 vP; varying vec3 vN;
 ${NOISE}
 void main(){
-  if (vP.y > -0.015) discard;
+  if (vP.y > -0.015 || vP.y < uResectY) discard;      // apicoectomy: the tip below the cut is gone
   vec3 col = vec3(0.94, 0.92, 0.86);
+  float band = smoothstep(-1.0, -3.0, vP.y) * (1.0 - smoothstep(-9.0, -13.0, vP.y));
+  col = mix(col, vec3(0.32, 0.25, 0.18), uConc * 0.3 * smoothstep(0.55, 0.9, abs(vP.x) / uRootW) * band); // root concavity: shaded groove on the mesial and distal faces
   if (uCalc > 0.5) col = mix(col, vec3(0.78, 0.66, 0.4), 0.8 * smoothstep(-2.4, -1.2, vP.y));
   if (uRootCar > 0.0) col = mix(col, uRootCar > 1.5 ? vec3(0.12, 0.07, 0.04) : vec3(0.42, 0.3, 0.15), 0.8 * smoothstep(-6.0, -4.5, vP.y));
   col = mix(col, uCaseRoot.rgb, uCaseRoot.a);
@@ -174,7 +177,7 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     return g;
   };
 
-  const shared = { uAlpha: { value: 1 }, uCalc: { value: 0 }, uRootCar: { value: 0 }, uHi: { value: [0, 0, 0, 0, 0] }, uHiCerv: { value: 0 }, uTop: { value: 0 }, uExt: { value: new T.Vector4(1, 1, 0, 0) }, uMes: { value: 1 }, uCase: { value: new T.Vector4(0, 0, 0, 0) }, uCaseRoot: { value: new T.Vector4(0, 0, 0, 0) }, uRootLen: { value: -12 } };
+  const shared = { uConc: { value: 0 }, uRootW: { value: 3 }, uResectY: { value: -99 }, uAlpha: { value: 1 }, uCalc: { value: 0 }, uRootCar: { value: 0 }, uHi: { value: [0, 0, 0, 0, 0] }, uHiCerv: { value: 0 }, uTop: { value: 0 }, uExt: { value: new T.Vector4(1, 1, 0, 0) }, uMes: { value: 1 }, uCase: { value: new T.Vector4(0, 0, 0, 0) }, uCaseRoot: { value: new T.Vector4(0, 0, 0, 0) }, uRootLen: { value: -12 } };
   const U = () => ({ ...shared, uCode: { value: [0, 0, 0, 0, 0] }, uSev: { value: [0, 0, 0, 0, 0] }, uDef: { value: [0, 0, 0, 0, 0] }, uCutY: { value: 99 }, uMode: { value: 0 }, uRestCol: { value: new T.Vector3(1, 1, 1) }, uRestSpec: { value: 0.3 },
     uLeak: { value: 0 }, uCervical: { value: 0 }, uDisc: { value: 0 }, uSeal: { value: 0 }, uBase: { value: new T.Vector3(0.93, 0.91, 0.85) } });
   const crownU = U(), shellU = U(); shellU.uMode.value = 1;
@@ -247,7 +250,22 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
   for (const sg of [1, -1]) { const sh = new T.Mesh(new T.CylinderGeometry(0.25, 0.25, 2, 10), mobMat); sh.rotation.x = Math.PI / 2; sh.position.z = sg * 1.2; const cone = new T.Mesh(new T.ConeGeometry(0.65, 1.3, 14), mobMat); cone.rotation.x = sg * Math.PI / 2; cone.position.z = sg * 2.8; mob.add(sh, cone); }
   const wound = new T.Mesh(new T.SphereGeometry(1, 16, 10), new T.MeshStandardMaterial({ color: 0xb3202f, roughness: 0.5 })); wound.scale.set(2.2, 0.8, 2.2);
   const pin = new T.Group(); for (const x of [-0.9, 0.9]) { const p = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 1.8, 8), steel); p.position.x = x; pin.add(p); }
-  const gumMat = new T.MeshStandardMaterial({ color: 0xe58a9b, roughness: 0.7 }), gum = new T.Mesh(new T.TorusGeometry(1, 0.5, 8, 32), gumMat); gum.rotation.x = Math.PI / 2;
+  const gumMat = new T.MeshStandardMaterial({ color: 0xe58a9b, roughness: 0.7, transparent: true, opacity: 0.6, side: T.DoubleSide, depthWrite: false });
+  // Gingival collar: per angle an inner and outer rim at the gum margin and an outer foot, rebuilt from the margin heights on every apply.
+  const NS = 36, collarGeo = new T.BufferGeometry(), gum = new T.Mesh(collarGeo, gumMat);
+  { const idx: number[] = []; for (let i = 0; i < NS; i++) { const a = i * 3, b = ((i + 1) % NS) * 3; idx.push(a, a + 1, b, b, a + 1, b + 1, a + 1, a + 2, b + 1, b + 1, a + 2, b + 2); }
+    collarGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(NS * 9), 3)); collarGeo.setIndex(idx); }
+  // CEJ line (teal = detectable, grey dashes = not detectable) and the cut face of a resected root.
+  const cej = new T.Group(); cej.visible = false;
+  const cejSolid = new T.Mesh(new T.TorusGeometry(1, 0.07, 6, 40), new T.MeshBasicMaterial({ color: 0x14b8a6 })); cej.add(cejSolid);
+  const cejDash = Array.from({ length: 12 }, (_, i) => { const m = new T.Mesh(new T.TorusGeometry(1, 0.07, 6, 4, Math.PI / 9), new T.MeshBasicMaterial({ color: 0x94a3b8 })); m.rotation.z = (i * Math.PI) / 6; cej.add(m); return m; });
+  const caps = [1, 2, 3].map(() => { const c = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 0.12, 14), new T.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.4, roughness: 0.4 })); c.visible = false; return c; });
+  // Periodontal layer: probing bars, bleeding and suppuration, plaque, furcation, change since an earlier exam. Rebuilt from the viz on every apply.
+  const perioG = new T.Group(); perioG.visible = false;
+  const tone = { shallow: new T.MeshStandardMaterial({ color: 0x2fa86a }), watch: new T.MeshStandardMaterial({ color: 0xe0a21b }), deep: new T.MeshStandardMaterial({ color: 0xd62839 }) };
+  const pm = { bop: new T.MeshStandardMaterial({ color: 0xff2d3f, emissive: 0x550010 }), sup: new T.MeshStandardMaterial({ color: 0xf2e21b }), plaque: new T.MeshStandardMaterial({ color: 0xe7d28a, transparent: true, opacity: 0.8 }), furc: new T.MeshStandardMaterial({ color: 0x5b2a86 }), cal: new T.MeshStandardMaterial({ color: 0x20262c }), worse: new T.MeshStandardMaterial({ color: 0xff2d3f }), better: new T.MeshStandardMaterial({ color: 0x2fa86a }) };
+  const gBar = new T.CylinderGeometry(0.2, 0.2, 1, 8), gBall = new T.SphereGeometry(1, 10, 8), gRing = new T.TorusGeometry(0.5, 0.1, 6, 14);
+  let perioView: { viz: ToothViz | null; before: ToothViz | null } | null = null;
   const contactDots = [1, -1].map(() => new T.Mesh(new T.SphereGeometry(0.45, 10, 8), new T.MeshStandardMaterial({ color: 0xd62839, roughness: 0.5 })));
   for (const m of [mob, wound, pin, gum, ...contactDots]) m.visible = false;
   const lesion = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshStandardMaterial({ color: 0x5a1e2a, transparent: true, opacity: 0.55, roughness: 0.6 }));
@@ -289,7 +307,7 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
   const empty = new T.BufferGeometry();
   // Exploded view: the natural crown cut into its five surfaces, each its own mesh (same material, so colours and highlight carry over).
   const pieces = ZONES.map((z) => { const m = new T.Mesh(empty, crown.material); m.userData['zone'] = z; m.visible = false; return m; });
-  group.add(...pieces, crown, prep, shell, trunk, ...rootMeshes, pulp, fixture, abutment, healing, cover, bracket, realBk, band, braces, ring, hexSocket, impSet, mob, wound, pin, gum, ...contactDots, lesion);
+  group.add(...pieces, crown, prep, shell, trunk, ...rootMeshes, pulp, fixture, abutment, healing, cover, bracket, realBk, band, braces, ring, hexSocket, impSet, mob, wound, pin, gum, ...contactDots, lesion, cej, perioG, ...caps);
   scene.add(group, new T.AmbientLight(0xffffff, 0.8), new T.DirectionalLight(0xffffff, 1.5));
 
   let roots: { slot: number; key: string; tip: number[]; id: string; broken: string }[] = [];
@@ -392,15 +410,21 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     // Baby teeth reuse the permanent tooth of the same position, smaller with shorter roots and a bluer enamel.
     const milk = sel === 'milktooth';
     for (const m of [crown, shell, prep, ...pieces]) m.scale.setScalar(milk ? 0.82 : 1);
-    const resect = flag('endoResection') ? 0.88 : 1; // apicoectomy: the root tip is cut
-    for (const m of [trunk, ...rootMeshes, pulp]) m.scale.set(milk ? 0.82 : 1, (milk ? 0.65 : 1) * resect, milk ? 0.82 : 1);
+    const resect = flag('endoResection');
+    for (const m of [trunk, ...rootMeshes]) m.scale.set(milk ? 0.82 : 1, milk ? 0.65 : 1, milk ? 0.82 : 1);
+    pulp.scale.set(milk ? 0.82 : 1, (milk ? 0.65 : 1) * (resect ? 0.88 : 1), milk ? 0.82 : 1);
+    // Apicoectomy: roots are clipped 15 % up from the longest tip (in mesh units, so a baby tooth clips the same share) and the cut face gets a retrograde filling.
+    shared.uResectY.value = resect ? ymin * 0.85 : -99;
+    caps.forEach((c, i) => { const r = roots.find((q) => q.slot === i + 1); c.visible = resect && !!r && !gone && !implant && !top && r.tip[1] < ymin * 0.85; if (r) c.position.set(r.tip[0] * 0.8 * (milk ? 0.82 : 1), ymin * 0.85 * (milk ? 0.65 : 1) - mid, r.tip[2] * 0.8 * (milk ? 0.82 : 1)); });
+    const rw = Math.max((bounds[1][0] - bounds[0][0]) / 2 * 0.8, 1);
+    shared.uConc.value = ({ none: 0, mild: 1, deep: 2 } as Record<string, number>)[str('rootConcavity')] ?? 0; shared.uRootW.value = rw;
     crownU.uBase.value.set(...(milk ? [0.96, 0.96, 0.94] : [0.93, 0.91, 0.85]) as [number, number, number]);
     if (ghost || gap) { crown.visible = true; shell.visible = false; }
     pieces.forEach((m) => { m.visible = explode > 0.01 && crown.visible && !ghost && !top; });
     shared.uTop.value = top ? 1 : 0;
     shared.uExt.value.set(Math.max((bounds[1][0] - bounds[0][0]) / 2, 0.1), Math.max((bounds[1][2] - bounds[0][2]) / 2, 0.1), (bounds[1][0] + bounds[0][0]) / 2, (bounds[1][2] + bounds[0][2]) / 2);
     shared.uMes.value = mesial;
-    if (top) { for (const m of [...rootParts, pulp, lesion, fixture, abutment, healing, cover, bracket, realBk, band, braces, ring, hexSocket, mob, wound, pin, gum, ...contactDots, prep, ...pieces]) m.visible = false; }
+    if (top) { for (const m of [...rootParts, pulp, lesion, fixture, abutment, healing, cover, bracket, realBk, band, braces, ring, hexSocket, mob, wound, pin, gum, ...contactDots, cej, perioG, ...caps, prep, ...pieces]) m.visible = false; }
     if (pieces[0].visible) crown.visible = false;
     layout();
     // Implant hardware, all positioned at the neck.
@@ -430,6 +454,7 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     lesion.position.set(0, ymin - mid + (ymax - ymin) * 0.02, 0);
     // Orthodontic appliance on the lip side.
     const ortho = str('orthoAppliance'), wantBk = (ortho === 'bracket' || ortho === 'braces') && !gone && !implant;
+    // third molars (18/28/38/48) are not bracketed: no scan, and nothing is drawn for them
     if (wantBk && !bkAsked) { bkAsked = true; void loadBrackets().then((l) => { bkSet = l.parts; bkBuf = l.buf; if (last) apply(last[0], last[1], last[2]); }).catch(() => { bkFailed = true; if (last) apply(last[0], last[1], last[2]); }); }
     const real = wantBk && bkBuf ? bkGeometry(no, bkBuf) : null;
     realBk.visible = !!real; if (real) { realBk.geometry = real; realBk.position.set(0, -mid, 0); }
@@ -447,14 +472,54 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     ring.position.y = -mid + 0.5;
     const mg = str('mobility');
     mob.visible = mg !== '' && mg !== 'none'; mobMat.color.set(mg === 'm3' ? 0xd62839 : mg === 'm2' ? 0xf06a1a : 0xe8a317);
-    mob.position.set(bounds[1][0] + 2.5, h * 0.55 - mid, 0);
+    mob.position.set(bounds[1][0] + 2.5, h * 0.55 - mid, 0); mob.scale.setScalar(0.75 + 0.25 * Math.max(0, ['none', 'm1', 'm2', 'm3'].indexOf(mg)));
     wound.visible = gone && !implant && !!flag('extractionWound'); wound.position.set(0, -mid - 0.3, 0);
     pin.visible = !gone && !!flag('parapulpalPin') && !implant; pin.position.set(0, h * 0.97 - mid, 0);
     const mc = ['none', 'i', 'ii', 'iii', 'iv'].indexOf(str('millerClass'));
-    gum.visible = mc > 0 && !gone && !implant;
-    gum.scale.setScalar(Math.max((bounds[1][0] - bounds[0][0]) / 2, 1) * 0.92);
+    // Gingival collar: margin from the probing (gingival margin per site) when the tooth was probed, else from the Miller class; its width from the recorded gum thickness.
+    const pv = perioView?.viz?.probed ? perioView.viz : null, thickness = ({ thin: 0.45, medium: 0.9, thick: 1.4 } as Record<string, number | undefined>)[str('gingivalThickness')];
+    const cx = (bounds[1][0] + bounds[0][0]) / 2, cz = (bounds[1][2] + bounds[0][2]) / 2, rx = Math.max((bounds[1][0] - bounds[0][0]) / 2 * 0.6, 0.8), rz = Math.max((bounds[1][2] - bounds[0][2]) / 2 * 0.6, 0.8);
+    const spot = (deg: number, r: number, y: number, out: import('three').Vector3) => out.set(cx + mesial * Math.cos((deg * Math.PI) / 180) * r * rx, y, cz + Math.sin((deg * Math.PI) / 180) * r * rz);
+    const showCollar = !gone && !implant && !top && (mc > 0 || thickness !== undefined || !!pv);
+    gum.visible = showCollar; gum.position.y = -mid;
+    if (showCollar) {
+      const pos = collarGeo.getAttribute('position') as import('three').BufferAttribute, v = new T.Vector3(), th = thickness ?? 0.6;
+      for (let i = 0; i < NS; i++) {
+        const deg = (i / NS) * 360, rec = pv ? levelAt(pv, deg, (x) => x.gm) : [0, 0.4, 1.0, 1.7, 2.5][Math.max(mc, 0)];
+        spot(deg, 1, -rec, v); pos.setXYZ(i * 3, v.x, v.y, v.z);
+        spot(deg, 1 + th / rx, -rec, v); pos.setXYZ(i * 3 + 1, v.x, v.y, v.z);
+        spot(deg, 1 + th / rx, -7, v); pos.setXYZ(i * 3 + 2, v.x, v.y, v.z);
+      }
+      pos.needsUpdate = true; collarGeo.computeVertexNormals(); collarGeo.computeBoundingSphere();
+    }
     gumMat.color.set(mc >= 3 ? 0xd9627a : 0xe58a9b);
-    gum.scale.z = gum.scale.x; gum.position.set(0, -mid - [0, 0.4, 1.0, 1.7, 2.5][Math.max(mc, 0)], 0);
+    // CEJ line
+    const cv = str('cejVisibility');
+    cej.visible = (cv === 'detectable' || cv === 'not-detectable') && !gone && !implant && !top;
+    cejSolid.visible = cv === 'detectable'; cejDash.forEach((m) => { m.visible = cv === 'not-detectable'; });
+    cej.position.set(cx, -mid, cz); cej.rotation.x = Math.PI / 2; cej.scale.set(rx * 1.02, rz * 1.02, 1);
+    // Probing layer
+    perioG.clear(); perioG.visible = !!pv && !gone && !implant && !top; perioG.position.y = -mid;
+    if (pv && perioG.visible) {
+      const v = new T.Vector3(), th = thickness ?? 0.6;
+      const put = (g: import('three').BufferGeometry, m: import('three').Material, deg: number, r: number, y: number, sc: [number, number, number]) => { const o = new T.Mesh(g, m); spot(deg, r, y, v); o.position.copy(v); o.scale.set(...sc); perioG.add(o); return o; };
+      for (const sId of PERIO_SITE_IDS) {
+        const st = pv.sites.find((q) => q.site === sId)!; if (st.pd === null) continue;
+        const a = SITE_ANGLE[sId], gm = st.gm ?? 0, rr = 1 + (th + 0.3) / rx;
+        put(gBar, tone[pocketTone(st.pd)], a, rr, -gm - st.pd / 2, [1, st.pd, 1]);            // the pocket: from the margin down to the probe tip
+        put(gBall, pm.cal, a, rr, -gm - st.pd, [0.32, 0.32, 0.32]);                           // attachment level (margin + depth)
+        if (st.bop) put(gBall, pm.bop, a, rr + 0.12, -gm + 0.35, [0.4, 0.4, 0.4]);
+        if (st.sup) put(gBall, pm.sup, a, rr + 0.12, -gm + 1.0, [0.36, 0.36, 0.36]);
+        const d = pdChange(pv, perioView?.before ?? null, sId);
+        if (d !== null && Math.abs(d) >= 2) { const o = put(gRing, d > 0 ? pm.worse : pm.better, a, rr, -gm - st.pd, [1, 1, 1]); o.rotation.x = Math.PI / 2; } // 2 mm or more since the earlier exam
+      }
+      for (const [surface, sites] of Object.entries(SURFACE_SITES)) {
+        if (!pv.plaque.has(surface)) continue;
+        const deg = surface === 'buccal' ? 90 : surface === 'lingual' ? 270 : surface === 'mesial' ? 0 : 180; void sites;
+        put(gBall, pm.plaque, deg, 1.06, 0.7, [0.9, 0.5, 0.9]);
+      }
+      for (const f of pv.furcation) put(gBall, pm.furc, f.angle, 1.05, -4.5, [0.45 + 0.2 * f.grade, 0.45 + 0.2 * f.grade, 0.45 + 0.2 * f.grade]);
+    }
     contactDots.forEach((d, i) => { const on = !gone && !!flag(i === 0 ? 'contactMesial' : 'contactDistal'); d.visible = on; d.position.set((i === 0 ? mesial : -mesial) * (bounds[1][0] - bounds[0][0]) / 2, h * 0.7 - mid, 0); });
     braces.visible = ortho === 'braces' && !gone && !implant && (!!real || drawn);
     const sl = bkSet?.get(no)?.slot;
@@ -548,5 +613,7 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
   };
   /** The tooth's frame, for anything drawn around it: lib units (mm), CEJ at 0, +y to the bite, +z to the lip, `mesial` = ±1 along x. */
   const info = () => ({ mid: (ymin + ymax) / 2, ymin, ymax, bounds, mesial });
-  return { info, setTop, frameTop, setExplode, renderer, scene, camera, group, tooth: crown, mesial: () => mesial, anchors, rootList, areaAt, setHighlight, render, apply, dispose: () => { for (const g of [...cache.values(), ...impGeo.values()]) g.dispose(); } };
+  /** Draws (or clears, with null) the periodontal layer from the chart's own probing data; `before` marks sites that moved 2 mm or more. */
+  const setPerio = (v: { viz: ToothViz | null; before: ToothViz | null } | null) => { perioView = v; if (last) apply(last[0], last[1], last[2]); else render(); };
+  return { setPerio, info, setTop, frameTop, setExplode, renderer, scene, camera, group, tooth: crown, mesial: () => mesial, anchors, rootList, areaAt, setHighlight, render, apply, bracketsReady: () => (bkAsked ? loadBrackets().then(() => undefined, () => undefined) : Promise.resolve()), dispose: () => { for (const g of [...cache.values(), ...impGeo.values()]) g.dispose(); } };
 }

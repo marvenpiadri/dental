@@ -1,4 +1,10 @@
 <div class="chart-root" (document:keydown)="onKey($event)">
+  @if (!hasChart()) {
+    <div class="startchart">
+      <span>{{ t('dc.none') }}</span>
+      <button type="button" class="btn" (click)="started.set(true)"><i class="fa-solid fa-tooth" aria-hidden="true"></i>{{ t('dc.start') }}</button>
+    </div>
+  } @else {
   @if (locked()) {
     <p class="banner danger" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>{{ reviewable() ? t('dc.review') : t('dc.locked') }}</span>@if (reviewable()) { <button type="button" class="btn" (click)="issuesOpen.set(true)">{{ t('dc.show') }}</button> <button type="button" class="btn btn--primary" (click)="keepAndContinue()">{{ t('dc.review.keep') }}</button> }</p>
   }
@@ -12,7 +18,7 @@
   }
 
   <div class="bar">
-    @if (ro()) {
+    @if (historyBar()) {
       <div class="seg" role="group" [attr.aria-label]="t('dc.mode')">
         <button type="button" [disabled]="!examinations().length" [attr.title]="t(examinations().length ? 'dc.mode.initial.hint' : 'dc.mode.initial.none')" [class.on]="viewing() !== null && viewing()?.id === examinations()[0]?.id" (click)="setView('initial')">{{ t('dc.mode.initial') }}</button>
         <button type="button" [attr.title]="t('dc.mode.current.hint')" [class.on]="viewing() === null && mode() === 'status'" (click)="setView('current')">{{ t('dc.mode.current') }}</button>
@@ -30,18 +36,16 @@
       <select class="btn" [attr.aria-label]="t('dc.numbering')" (change)="setNumbering($any($event.target).value)">
         @for (s of numberings; track s) { <option [value]="s" [selected]="s === numbering()">{{ t(numLabel(s)) }}</option> }
       </select>
-      @if (!ro()) {
-        <button type="button" class="btn" [disabled]="!canUndo()" [attr.aria-label]="t('dc.undo')" [title]="t('dc.undo')" (click)="undo()"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
-        <button type="button" class="btn" [disabled]="!canRedo()" [attr.aria-label]="t('dc.redo')" [title]="t('dc.redo')" (click)="redo()"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
-        <button type="button" class="btn" [disabled]="readOnly()" (click)="selectArch(upper)">{{ t('dc.selectUpper') }}</button>
-        <button type="button" class="btn" [disabled]="readOnly()" (click)="selectArch(lower)">{{ t('dc.selectLower') }}</button>
-        <button type="button" class="btn" [disabled]="readOnly()" (click)="edentulous()">{{ t('dc.edentulous') }}</button>
-        <select class="btn" [disabled]="readOnly()" [attr.aria-label]="t('dc.braces')" (change)="braces($any($event.target).value); $any($event.target).value = ''">
-          <option value="">{{ t('dc.braces') }}</option>
-          <option value="upper">{{ t('dc.braces.upper') }}</option><option value="lower">{{ t('dc.braces.lower') }}</option><option value="both">{{ t('dc.braces.both') }}</option><option value="none">{{ t('dc.braces.none') }}</option>
-        </select>
-        @if (!hideSaveExam()) { <button type="button" class="btn btn--primary" [disabled]="locked() || viewing() !== null" (click)="openSave()"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ t('dc.saveExam') }}</button> }
-      }
+      <button type="button" class="btn" [disabled]="!canUndo()" [attr.aria-label]="t('dc.undo')" [title]="t('dc.undo')" (click)="undo()"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+      <button type="button" class="btn" [disabled]="!canRedo()" [attr.aria-label]="t('dc.redo')" [title]="t('dc.redo')" (click)="redo()"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+      <button type="button" class="btn" [disabled]="readOnly()" (click)="selectArch(upper)">{{ t('dc.selectUpper') }}</button>
+      <button type="button" class="btn" [disabled]="readOnly()" (click)="selectArch(lower)">{{ t('dc.selectLower') }}</button>
+      <button type="button" class="btn" [disabled]="readOnly()" (click)="edentulous()">{{ t('dc.edentulous') }}</button>
+      <select class="btn" [disabled]="readOnly()" [attr.aria-label]="t('dc.braces')" (change)="braces($any($event.target).value); $any($event.target).value = ''">
+        <option value="">{{ t('dc.braces') }}</option>
+        <option value="upper">{{ t('dc.braces.upper') }}</option><option value="lower">{{ t('dc.braces.lower') }}</option><option value="both">{{ t('dc.braces.both') }}</option><option value="none">{{ t('dc.braces.none') }}</option>
+      </select>
+      @if (!hideSaveExam()) { <button type="button" class="btn btn--primary" [disabled]="locked() || viewing() !== null" (click)="openSave()"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ t('dc.saveExam') }}</button> }
     </div>
   </div>
 
@@ -69,23 +73,27 @@
       <button type="button" class="btn" (click)="pending.set(null)">{{ t('dc.cancel') }}</button>
     </div>
   }
-  @if (procMode()) { <den-procedure-panel [patientId]="patientId()" [chart]="chart()" [teeth]="selected()" (highlight)="selected.set($event)" (closed)="endProc()" /> }
+  @if (procMode()) { <den-procedure-panel [patientId]="patientId()" [chart]="chart()" [teeth]="selected()" [surfaces]="procSurfaces()" (highlight)="selected.set($event)" (closed)="endProc()" /> }
+  @if (dirty()) {
+    <div class="banner warn savebar" role="status"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>{{ t('dc.unsaved') }}</span>
+      <button type="button" class="btn btn--primary" [disabled]="chartSaving()" (click)="saveFindings()">{{ t('dc.saveFindings') }}</button>
+      <button type="button" class="btn" [disabled]="chartSaving()" (click)="discardChanges()">{{ t('dc.discard') }}</button></div>
+  }
+  @if (saveMessage(); as m) { <p class="banner" [class.info]="m.ok" [class.warn]="!m.ok" [attr.role]="m.ok ? 'status' : 'alert'"><i class="fa-solid" [class.fa-circle-check]="m.ok" [class.fa-triangle-exclamation]="!m.ok" aria-hidden="true"></i>{{ m.text }}</p> }
   @if (notice()) { <p class="banner warn" role="status"><i class="fa-solid fa-ban" aria-hidden="true"></i>{{ notice() }}</p> }
 
-  @if (selected().length > 1 && !open3d() && !ro()) {
-    <div class="multi" role="status"><strong>{{ t('dc.editing.many', { n: selected().length }) }}</strong>
-      <button type="button" class="btn btn--primary" [disabled]="readOnly()" (click)="open3d.set(selected()[0])">{{ t('dc.edit') }}</button>
+  @if (selected().length > 0 && !open3d()) {
+    <div class="multi" role="status"><strong>{{ selected().length > 1 ? t('dc.editing.many', { n: selected().length }) : t('dc.selected.one', { n: num(selected()[0]) }) }}</strong>
+      <button type="button" class="btn btn--primary" (click)="openTooth()">{{ t('dc.openTooth') }}</button>
       <button type="button" class="btn" (click)="selected.set([])">{{ t('dc.cancel') }}</button></div>
   }
-  <div class="body">
+  <div class="body" [class.split]="open3d() !== null">
   <div class="left">
-  @if (!ro()) {
   <details class="fold" [attr.aria-label]="t('dc.opt.title')"><summary>{{ t('dc.viewOpts') }}</summary><div class="opts" role="group" [attr.aria-label]="t('dc.opt.title')">
     <label><input type="checkbox" [disabled]="readOnly()" [checked]="chart().globals.wisdomVisible" (change)="setGlobal('wisdomVisible', $any($event.target).checked)" /> {{ t('dc.opt.wisdom') }}</label>
     <label><input type="checkbox" [disabled]="readOnly()" [checked]="chart().globals.showHealthyPulp" (change)="setGlobal('showHealthyPulp', $any($event.target).checked)" /> {{ t('dc.opt.pulp') }}</label>
     <label><input type="checkbox" [disabled]="readOnly()" [checked]="chart().globals.showBase" (change)="setGlobal('showBase', $any($event.target).checked)" /> {{ t('dc.opt.base') }}</label>
   </div></details>
-  }
 
   @if (store.view3d()) {
     <details class="fold"><summary>{{ t('dc.legend') }}</summary><ul class="legend" [attr.aria-label]="t('dc.lg.title')">
@@ -94,17 +102,17 @@
     </ul></details>
   }
 
-  <div class="arches" role="group" [attr.aria-label]="t('dc.chart')">
+  <div class="arches" #arches role="group" [attr.aria-label]="t('dc.chart')">
     @for (arch of [upper, lower]; track $index) {
       <div class="arch" [class.low]="$index === 1">
         @for (n of arch; track n) {
           @if (hiddenTooth(n)) { <span class="tc" aria-hidden="true"></span> } @else {
-            <div class="tc" [class.mid]="n === 21 || n === 31" [class.sel]="selected().includes(n)">
+            <div class="tc" [class.mid]="n === 21 || n === 31" [class.sel]="selected().includes(n)" (pointerenter)="liveTeeth.hover(n)" (pointerleave)="liveTeeth.hover(null)">
               @if (!store.view3d()) { <den-crown-top [no]="n" [state]="stateOf(n)" [readonly]="readOnly()" [marked]="open3d() === n ? areas() : []" (pick)="cube(n, $event)" /> }
               @if (store.view3d()) { <den-crown-top [no]="n" [state]="stateOf(n)" [readonly]="readOnly()" [marked]="open3d() === n ? areas() : []" (pick)="cube(n, $event)" /> } @else if (n % 10 < 4) { <span class="incisal" aria-hidden="true"></span> } @else {
-                <den-tooth-tile [no]="n" [display]="num(n)" [state]="stateOf(n)" [findings]="findingsOf(n)" [label]="toothLabel(n)" [hideNumber]="true" (surface)="pickSurface(n, $event)" [compact]="true" [occlusal]="true" [showBase]="shown().globals.showBase" [showHealthyPulp]="shown().globals.showHealthyPulp" [selected]="selected().includes(n)" (pick)="pick(n, $event)" />
+                <den-tooth-tile [no]="n" [display]="num(n)" [state]="stateOf(n)" [findings]="findingsOf(n)" [label]="toothLabel(n)" [hideNumber]="true" (surface)="pickSurface(n, $event)" [compact]="true" [occlusal]="true" [showBase]="shown().globals.showBase" [showHealthyPulp]="shown().globals.showHealthyPulp" [selected]="selected().includes(n)" (pick)="pick(n, $event)" (dblclick)="openTooth(n)" />
               }
-              <den-tooth-tile [no]="n" [display]="num(n)" [state]="stateOf(n)" [findings]="findingsOf(n)" [label]="toothLabel(n)" [hideNumber]="true" [marked]="open3d() === n ? areas() : []" [showBase]="shown().globals.showBase" [showHealthyPulp]="shown().globals.showHealthyPulp" [selected]="selected().includes(n)" (pick)="pick(n, $event)" />
+              <den-tooth-tile [no]="n" [display]="num(n)" [state]="stateOf(n)" [findings]="findingsOf(n)" [label]="toothLabel(n)" [hideNumber]="true" [marked]="open3d() === n ? areas() : []" [showBase]="shown().globals.showBase" [showHealthyPulp]="shown().globals.showHealthyPulp" [selected]="selected().includes(n)" (pick)="pick(n, $event)" (dblclick)="openTooth(n)" />
               <span class="num">{{ num(n) }}</span>
             </div>
           }
@@ -125,6 +133,15 @@
     @case ('perio') {
       <den-perio-graph [chart]="shown()" />
       <den-perio-summary [chart]="shown()" [disabled]="readOnly()" (patch)="patchMeta($event)" />
+      @if (!readOnly()) {
+        <form class="perioexam" (submit)="$event.preventDefault(); recordPerioExam()">
+          <select class="input" [attr.aria-label]="t('dc.perio.exam.kind')" (change)="perioKind.set($any(inputValue($event)))">
+            @for (k of ['screening', 'baseline', 'review']; track k) { <option [value]="k" [selected]="k === perioKind()">{{ kindLabel($any(k)) }}</option> }
+          </select>
+          <input class="input" [attr.aria-label]="t('dc.perio.exam.note')" [placeholder]="t('dc.perio.exam.note')" [value]="perioNote()" (input)="perioNote.set(inputValue($event))" maxlength="500" />
+          <button type="submit" class="btn btn--primary" [disabled]="chartSaving()"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>{{ t('dc.perio.exam.record') }}</button>
+        </form>
+      }
       <den-periodontogram [examinations]="examinations()" [chart]="shown()" [hidden]="hiddenFn" [numbering]="numFn" [showBase]="shown().globals.showBase" [showHealthyPulp]="shown().globals.showHealthyPulp" [selected]="perioSel()" [disabled]="readOnly() || mode() === 'plan'" (select)="perioSel.set($event)" (edit)="apply($event.edit, false, [$event.tooth])" />
       <den-perio-sheet [chart]="shown()" [selected]="perioSel()" [disabled]="readOnly() || mode() === 'plan'" (pick)="perioSel.set($event)" (edit)="apply($event.edit, false, [$event.tooth])" />
       @if (firstState(); as st) {
@@ -176,7 +193,7 @@
       <ul class="dx">
         @for (e of examinations(); track e.id) {
           <li>
-            <span class="what"><strong>{{ e.date }}</strong>@if (e.examiner) { · {{ e.examiner }} }@if (e.note) { — {{ e.note }} }</span>
+            <span class="what"><strong>{{ e.date }}</strong>@if (e.examiner) { · {{ e.examiner }} }@if (e.kind) { · {{ kindLabel(e.kind) }} }@if (e.note) { — {{ e.note }} }</span>
             <button type="button" class="btn" [attr.aria-pressed]="viewing()?.id === e.id" (click)="view(viewing()?.id === e.id ? null : e)">{{ t('dc.history.view') }}</button>
             <button type="button" class="btn" [attr.aria-pressed]="comparing()?.id === e.id" (click)="comparing.set(comparing()?.id === e.id ? null : e)">{{ t('dc.history.compare') }}</button>
           </li>
@@ -192,20 +209,24 @@
           }
         </ul>
         @if (d.perio.changed.length) {
-          <p class="hint">{{ t('dc.history.perio', { loss: d.perio.attachmentLoss.length, gain: d.perio.attachmentGain.length, deep: d.perio.deepened.length }) }}</p>
+          <h3 class="sub">{{ t('dc.history.perio.sites') }}</h3>
+          <ul class="dx">
+            @for (s of d.perio.changed; track s.toothNo + s.site) {
+              <li><span class="tooth">{{ num(s.toothNo) }}</span><span class="what">{{ s.site }} · {{ t('dc.perio.pd') }} {{ s.pdFrom ?? '–' }} → {{ s.pdTo ?? '–' }} · {{ t('dc.perio.cal') }} {{ s.calFrom ?? '–' }} → {{ s.calTo ?? '–' }}</span></li>
+            }
+          </ul>
         }
       }
     }
   }
   </div>
-  </div>
   @if (open3d(); as n3) {
-  <div class="ov-back" (click)="open3d.set(null)" (document:keydown.escape)="open3d.set(null)">
-  <div class="ov" role="dialog" aria-modal="true" [attr.aria-label]="t('dc.3d.title', { n: num(n3) })" (click)="$event.stopPropagation()">
-    <div class="ov-head"><strong class="ov-title">{{ editTeeth().length > 1 ? t('dc.editing.many', { n: editTeeth().length }) : t('dc.3d.title', { n: num(n3) }) }}</strong><span class="ov-acts">@if (!locked() && viewing() === null) { <button type="button" class="btn" (click)="addFromOverlay()"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ t('procedure.add') }}</button> }<button type="button" class="btn" [attr.aria-label]="t('dc.3d.close')" (click)="open3d.set(null)"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span></div>
+  <div class="ov-backdrop" (click)="closeTooth()" aria-hidden="true"></div>
+  <section class="ov" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-label]="t('dc.3d.title', { n: num(n3) })" (document:keydown.escape)="closeTooth()" (keydown.tab)="trapTab($event, false)" (keydown.shift.tab)="trapTab($event, true)">
+    <div class="ov-head"><strong class="ov-title">{{ editTeeth().length > 1 ? t('dc.editing.many', { n: editTeeth().length }) : t('dc.3d.title', { n: num(n3) }) }}</strong><span class="ov-acts">@if (!locked() && viewing() === null) { <button type="button" class="btn" (click)="addFromOverlay()"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ t('procedure.add') }}</button> }<button type="button" class="btn" [attr.aria-label]="t('dc.3d.close')" [title]="t('dc.3d.close')" (click)="closeTooth()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span></div>
     <div class="ov-body" [class.flat]="!store.view3d()">
       @if (store.view3d()) {
-      <div class="ov-3d"><den-tooth-3d [no]="n3" [state]="stateOf(n3)" [showPulp]="pulp3d()" [explode]="explode3d()" [unavailable]="t('dc.3d.unavailable')" (roots)="roots3d.set($event)" [selected]="areas()" [labels]="areaNames()" (hover)="hovered3d.set($event)" (area)="pickArea($event.id, $event.additive)" /><label class="ov-explode">{{ t('dc.3d.explode') }} <input type="range" min="0" max="1" step="0.05" [value]="explode3d()" (input)="explode3d.set(+$any($event.target).value)" /></label><label class="ov-pulp"><input type="checkbox" [checked]="pulp3d()" (change)="pulp3d.set($any($event.target).checked)" /> {{ t('dc.3d.pulp') }}</label><den-crown-top class="ov-cube" [no]="n3" [state]="stateOf(n3)" [marked]="areas()" (pick)="pickArea($event, false)" /></div>
+      <div class="ov-3d"><den-tooth-3d [no]="n3" [state]="stateOf(n3)" [showPulp]="pulp3d()" [explode]="explode3d()" [perio]="perioViz3d()" [perioBefore]="perioBefore3d()" [unavailable]="t('dc.3d.unavailable')" (roots)="roots3d.set($event)" [selected]="areas()" [labels]="areaNames()" (hover)="hovered3d.set($event)" (area)="pickArea($event.id)" /><label class="ov-explode">{{ t('dc.3d.explode') }} <input type="range" min="0" max="1" step="0.05" [value]="explode3d()" (input)="explode3d.set(+$any($event.target).value)" /></label><label class="ov-pulp"><input type="checkbox" [checked]="pulp3d()" (change)="pulp3d.set($any($event.target).checked)" /> {{ t('dc.3d.pulp') }}</label><label class="ov-perio"><input type="checkbox" [checked]="perio3d()" (change)="perio3d.set($any($event.target).checked)" /> {{ t('dc.3d.perio') }}</label>@if (perioViz3d(); as pv) { <p class="ov-legend">{{ pv.probed ? t('dc.3d.perio.legend') : t('dc.3d.perio.none') }}@if (compareTo(); as c) { · {{ t('dc.3d.perio.vs', { d: c.date }) }} }</p> }<den-crown-top class="ov-cube" [no]="n3" [state]="stateOf(n3)" [marked]="areas()" (pick)="pickArea($event)" /></div>
       }
       <div class="ov-side">
         <div class="ov-tabs" role="tablist">@for (k of otabs; track k) { <button type="button" role="tab" [class.on]="tabNow(n3) === k" [attr.aria-selected]="tabNow(n3) === k" (click)="otab.set(k)">{{ tabName(k) }}</button> }</div>
@@ -226,13 +247,24 @@
         } @else {
         <h4 class="ov-h">{{ t('dc.3d.history') }}</h4>
         @for (h of toothHistory(); track h.id) {
-          <p class="ov-row"><b>{{ h.date }}</b> {{ h.caries.length ? t('dc.3d.caries') + ' ' + h.caries.join(', ') : '' }} {{ h.fillings.length ? t('dc.3d.fillings') + ' ' + h.fillings.join(', ') : '' }} {{ !h.caries.length && !h.fillings.length ? t('dc.3d.clean') : '' }}</p>
+          @if (h.type === 'exam') {
+            <div class="ov-row"><b>{{ h.date }}</b> · {{ h.kind ? kindLabel(h.kind) : t('dc.hist.exam') }}@if (h.examiner) { · {{ h.examiner }} }
+              <div>{{ snapshotText(h.snapshot) }}</div>
+              @if (h.first) { <div class="hint">{{ t('dc.hist.first') }}</div> }
+              @for (f of h.changes; track f.field) { <div class="chg">{{ f.field }}: {{ fieldDiff(f.from) }} → {{ fieldDiff(f.to) }}</div> }
+              @for (s of h.perioDelta ?? []; track s.site) { <div class="chg">{{ s.site }} · {{ t('dc.perio.pd') }} {{ s.pdFrom ?? '–' }} → {{ s.pdTo ?? '–' }} · {{ t('dc.perio.cal') }} {{ s.calFrom ?? '–' }} → {{ s.calTo ?? '–' }}</div> }
+              <button type="button" class="btn" (click)="compareTo.set(compareTo()?.id === h.id ? null : examById(h.id))" [attr.aria-pressed]="compareTo()?.id === h.id">{{ t('dc.hist.show') }}</button>
+            </div>
+          } @else {
+            <p class="ov-row"><b>{{ h.date || t('dc.hist.undated') }}</b> · {{ t(h.status === 'done' ? 'dc.hist.done' : 'dc.hist.planned') }} · {{ h.name }}@if (h.surfaces.length) { · {{ h.surfaces.join(', ') }} }</p>
+          }
         } @empty { <p class="ov-row">{{ t('dc.3d.none') }}</p> }
         <den-tooth-files [patientId]="patientId()" [tooth]="n3" />
         }
       </div>
     </div>
-  </div>
+  </section>
+  }
   </div>
   }
 </div>

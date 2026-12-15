@@ -15,10 +15,10 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <label class="field">
-      <span class="label">{{ label() }}</span>
+      <span class="label" [class.sr]="bare()">{{ label() }}</span>
       <input class="input" type="text" role="combobox" autocomplete="off" spellcheck="false" maxlength="80"
         [attr.aria-expanded]="open()" [attr.aria-controls]="listId" aria-autocomplete="list" [attr.aria-activedescendant]="open() && options().length ? listId + '-' + active() : null"
-        [value]="text()" [disabled]="disabled()" [attr.placeholder]="placeholder()"
+        [value]="text()" [disabled]="disabled()" [attr.placeholder]="placeholder() ?? (bare() ? label() : null)"
         (input)="type($any($event.target).value)" (focus)="open.set(true)" (blur)="commit()" (keydown)="key($event)" />
     </label>
     @if (open() && options().length) {
@@ -32,6 +32,7 @@ let nextId = 0;
   styles: `
     :host { position: relative; display: block; min-width: 0; }
     .field { display: flex; flex-direction: column; gap: 4px; } .label { font-size: 13px; font-weight: 600; color: var(--app-muted); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 1px solid var(--app-field); border-radius: var(--radius-control, 8px); background: var(--app-panel); color: inherit; font: inherit; }
     .list { position: absolute; z-index: 20; inset-inline: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none; max-height: 260px; overflow: auto; background: var(--app-panel); border: 1px solid var(--app-line); border-radius: var(--radius-control, 8px); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
     li { padding: 8px 10px; border-radius: 6px; cursor: pointer; } li.on, li:hover { background: var(--app-hover, rgba(127,127,127,.14)); } li.custom { font-style: italic; color: var(--app-muted); }
@@ -46,6 +47,8 @@ export class PlacePickerComponent {
   readonly value = input<string | undefined>();
   readonly disabled = input(false);
   readonly placeholder = input<string | null>(null);
+  /** The label is kept for assistive technology but not shown; the placeholder carries it. */
+  readonly bare = input(false);
   /** The new value: an ISO code for a country, the text for a city. Empty when cleared. */
   readonly changed = output<string>();
 
