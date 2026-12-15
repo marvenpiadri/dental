@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, PLATFORM_ID,
 import { isPlatformBrowser } from '@angular/common';
 import { I18n } from '../../core/i18n/i18n.service';
 import type { ToothRecord } from './engine/chart';
+import type { ToothViz } from './perio-viz';
 import { loadLib, makeToothScene, type Three } from './tooth-scene';
 
 /** One tooth from the ToothFairy3 scan (case F_026), stood on its own long axis. Surfaces are painted by shader from the chart record. */
@@ -29,6 +30,9 @@ export class Tooth3dComponent implements OnDestroy {
   readonly labels = input<Record<string, string>>({});
   /** 0 = the whole tooth, 1 = cut into its surfaces and horns and moved fully apart. */
   readonly explode = input(0);
+  /** Probing data to draw around the neck (null = no periodontal layer) and an earlier exam's reading of the same tooth, for the change markers. */
+  readonly perio = input<ToothViz | null>(null);
+  readonly perioBefore = input<ToothViz | null>(null);
   readonly hover = output<string | null>();
   /** The roots this tooth has, in slot order (key = mb, db, p, m, d, b, l or single). */
   readonly roots = output<{ slot: number; key: string }[]>();
@@ -42,7 +46,7 @@ export class Tooth3dComponent implements OnDestroy {
   private highlight: ((hover: string | null, selected: readonly string[]) => void) | null = null;
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
-  private ctx: { setExplode: (v: number) => void; apply: (t: ToothRecord, no: number, pulp: boolean) => void; roots: () => { slot: number; key: string }[]; dispose: () => void } | null = null;
+  private ctx: { setPerio: (v: { viz: ToothViz | null; before: ToothViz | null } | null) => void; setExplode: (v: number) => void; apply: (t: ToothRecord, no: number, pulp: boolean) => void; roots: () => { slot: number; key: string }[]; dispose: () => void } | null = null;
   private starting = false;
 
   constructor() {
@@ -51,8 +55,10 @@ export class Tooth3dComponent implements OnDestroy {
       if (!this.browser) return;
       const sel = this.selected(); this.labels(); const ex = this.explode();
       this.ctx?.setExplode(ex);
+      const pv = this.perio(), pb = this.perioBefore();
+      this.ctx?.setPerio(pv ? { viz: pv, before: pb } : null);
       if (this.ctx) { this.ctx.apply(t, no, pulp); this.emitRoots(); this.highlight?.(this.hovered, sel); this.relabel?.(); return; }
-      if (!this.starting) { this.starting = true; void this.start().then(() => { this.ctx?.setExplode(this.explode()); this.ctx?.apply(this.state(), this.no(), this.showPulp()); this.emitRoots(); this.highlight?.(this.hovered, this.selected()); }).catch(() => { this.host().nativeElement.textContent = this.unavailable(); }); }
+      if (!this.starting) { this.starting = true; void this.start().then(() => { this.ctx?.setExplode(this.explode()); { const pv = this.perio(); this.ctx?.setPerio(pv ? { viz: pv, before: this.perioBefore() } : null); } this.ctx?.apply(this.state(), this.no(), this.showPulp()); this.emitRoots(); this.highlight?.(this.hovered, this.selected()); }).catch(() => { this.host().nativeElement.textContent = this.unavailable(); }); }
     });
   }
 
@@ -104,6 +110,6 @@ export class Tooth3dComponent implements OnDestroy {
       const a = at(e); if (a) this.area.emit({ id: a, additive: e.shiftKey || e.ctrlKey || e.metaKey });
     });
     this.highlight = (h, sel) => { s.setHighlight(h, sel); };
-    this.ctx = { setExplode: s.setExplode, apply: s.apply, roots: s.rootList, dispose: () => { ro.disconnect(); controls?.dispose(); renderer.dispose(); renderer.domElement.remove(); s.dispose(); } };
+    this.ctx = { setPerio: s.setPerio, setExplode: s.setExplode, apply: s.apply, roots: s.rootList, dispose: () => { ro.disconnect(); controls?.dispose(); renderer.dispose(); renderer.domElement.remove(); s.dispose(); } };
   }
 }
