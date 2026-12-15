@@ -36,6 +36,17 @@
   <p class="reel-demo">{{ c().reel.demo }}</p>
 </section>
 
+<section class="schedule chart-sec" id="chart" aria-labelledby="chart-h">
+  <div class="wrap">
+    <div class="flow-head">
+      <h2 id="chart-h">{{ c().chart.h2 }}</h2>
+      <p>{{ c().chart.lead }}</p>
+    </div>
+    <ds-chart [names]="c().reel.legend" [label]="c().chart.label" [keyLabel]="c().chart.key" [pause]="c().chart.pause" [play]="c().chart.play" />
+    <p class="sch-note">{{ c().chart.note }}</p>
+  </div>
+</section>
+
 <section class="screens" id="screens" aria-labelledby="scr-h">
   <div class="wrap">
     <div class="flow-head">

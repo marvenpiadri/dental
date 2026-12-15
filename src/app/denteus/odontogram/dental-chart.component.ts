@@ -20,6 +20,8 @@ import { PerioSummaryComponent } from './perio-summary.component';
 import { PerioSheetComponent } from './perio-sheet.component';
 import { PerioEditorComponent } from './perio-editor.component';
 import { PeriodontogramComponent, type PerioSel } from './perio-chart.component';
+import { toothViz } from './perio-viz';
+import { toothTimeline, type ToothSnapshot } from './engine/tooth-history';
 import { ProcedurePanelComponent } from './procedure-panel.component';
 import { ToothEditorComponent } from './tooth-editor.component';
 import { ToothFilesComponent } from './tooth-files.component';
@@ -192,6 +194,12 @@ export class DentalChartComponent {
   /** The tooth shown in the 3D overlay; closing it leaves the selection alone. */
   protected readonly open3d = signal<number | null>(null);
   protected readonly pulp3d = signal(false);
+  /** Gums and probing drawn around the open tooth, and the earlier exam its changes are measured against. */
+  protected readonly perio3d = signal(false);
+  protected readonly compareTo = signal<Examination | null>(null);
+  protected examById(id: string): Examination | null { return this.examinations().find((e) => e.id === id) ?? null; }
+  protected readonly perioViz3d = computed(() => { const n = this.open3d(); return this.perio3d() && n !== null ? toothViz(this.shown(), n) : null; });
+  protected readonly perioBefore3d = computed(() => { const n = this.open3d(), e = this.compareTo(); const c = e ? readChart(e.chart).chart : null; return n !== null && c ? toothViz(c, n) : null; });
   protected readonly otab = signal<'surf' | 'tooth' | 'endo' | 'wear' | 'plan' | 'history'>('surf');
   protected readonly otabs = ['surf', 'tooth', 'endo', 'wear', 'plan', 'history'] as const;
   /** A tooth that is not natural has no surfaces to chart, so the panel opens on the tooth itself. */
@@ -277,17 +285,21 @@ export class DentalChartComponent {
       to({ kind: 'flag', field: `rootWork${k}`, on: what === 'filling' } as ToothEdit);
     }
   }
-  /** Dated findings for the overlay's tooth, newest first. */
+  /** Everything recorded for the overlay's tooth, newest first: each examination with what changed since the one before, and its procedures. */
   protected readonly toothHistory = computed(() => {
     const n = this.open3d();
     if (n === null) return [];
-    return [...this.examinations()].reverse().map((e) => {
-      const r = readChart(e.chart).chart?.status.get(n);
-      const f = r ? [...r.caries].map((c) => String(c).replace('caries-', '')) : [];
-      const fl = r ? [...r.fillingSurfaces].map(String) : [];
-      return { id: e.id, date: e.date, caries: f, fillings: fl, note: e.note ?? '' };
-    });
+    return toothTimeline(n, this.examinations(), this.store.patients().find((p) => p.id === this.patientId())?.plan ?? []);
   });
+  /** One line per recorded finding, in the words the chart uses elsewhere. */
+  protected snapshotText(s: ToothSnapshot): string {
+    const t = this.t, p: string[] = [];
+    if (s.caries.length) p.push(`${t('dc.3d.caries')} ${s.caries.join(', ')}`);
+    if (s.fillings.length) p.push(`${t('dc.3d.fillings')} ${s.fillings.map((f) => `${f.surface} ${f.material}`).join(', ')}`);
+    for (const x of [s.restoration, s.endo, s.pulp, s.apical, s.mobility && `${t('dc.hist.mobility')} ${s.mobility}`]) if (x) p.push(x);
+    if (s.perio) p.push(`${t('dc.perio.pd')} ${s.perio.maxPd} · ${t('dc.perio.cal')} ${s.perio.maxCal} · ${t('dc.hist.bop')} ${s.perio.bop}`);
+    return p.length ? p.join(' · ') : t('dc.3d.clean');
+  }
   /** Click a face: clean → caries → filling → clean. */
   protected cube(n: number, s: CubeSurface): void {
     const t = this.stateOf(n);
