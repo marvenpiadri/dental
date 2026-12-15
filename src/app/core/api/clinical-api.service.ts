@@ -43,14 +43,14 @@ export function applyRevs(revs: ChartRevs, done: { scope: ChartChange['scope']; 
 
 export const toTreatmentItem = (r: Dto, currency: string): TreatmentItem => ({
   id: String(r['id']), procedure: String(r['procedure']), price: Number(r['price']), status: r['status'] === 'done' ? 'done' : 'planned',
-  ...(r['tooth'] ? { tooth: String(r['tooth']) } : {}), ...(r['scope'] ? { scope: r['scope'] as TreatmentItem['scope'] } : {}), ...(r['quadrant'] ? { quadrant: r['quadrant'] as TreatmentItem['quadrant'] } : {}),
+  ...(r['tooth'] ? { tooth: String(r['tooth']) } : {}), ...(r['scope'] ? { scope: r['scope'] as TreatmentItem['scope'] } : {}), ...(Array.isArray(r['surfaces']) ? { surfaces: r['surfaces'] as TreatmentItem['surfaces'] } : {}), ...(r['quadrant'] ? { quadrant: r['quadrant'] as TreatmentItem['quadrant'] } : {}),
   ...(r['name'] ? { name: String(r['name']) } : {}), ...(r['currency'] && r['currency'] !== currency ? { currency: String(r['currency']) } : {}),
   ...(r['date'] ? { date: String(r['date']) } : {}), ...(r['doneAt'] ? { doneAt: String(r['doneAt']) } : {}), ...(r['appointmentId'] ? { appointmentId: String(r['appointmentId']) } : {}),
 } as TreatmentItem);
 
 /** The server wants money as text with two decimals. */
 const money = (n: number): string => n.toFixed(2);
-const planBody = (i: TreatmentItem): Dto => ({ tooth: i.tooth ?? null, scope: i.scope ?? null, quadrant: i.quadrant ?? null, procedure: i.procedure, name: i.name ?? null, price: money(i.price) });
+const planBody = (i: TreatmentItem): Dto => ({ tooth: i.tooth ?? null, scope: i.scope ?? null, quadrant: i.quadrant ?? null, ...(i.surfaces?.length ? { surfaces: i.surfaces } : {}), procedure: i.procedure, name: i.name ?? null, price: money(i.price) });
 
 /** Medical history, the chart, examinations and the treatment plan: every call is for one patient and bounded. */
 @Injectable({ providedIn: 'root' })
@@ -86,11 +86,11 @@ export class ClinicalApi {
     let params = new HttpParams().set('withCharts', 'true').set('limit', String(o.limit ?? 10)).set('order', o.order ?? 'desc');
     if (o.cursor) params = params.set('cursor', o.cursor);
     const r = await firstValueFrom(this.http.get<{ items: Dto[]; nextCursor: string | null }>(this.url(id, '/exams'), { params }));
-    return { nextCursor: r.nextCursor, items: r.items.filter((x) => !x['voidedAt']).map((x) => ({ id: String(x['id']), patientId: id, date: String(x['at']).slice(0, 10), ...(x['note'] ? { note: String(x['note']) } : {}), chart: x['chart'] as Examination['chart'] })) };
+    return { nextCursor: r.nextCursor, items: r.items.filter((x) => !x['voidedAt']).map((x) => ({ id: String(x['id']), patientId: id, date: String(x['at']).slice(0, 10), ...(x['note'] ? { note: String(x['note']) } : {}), ...(x['kind'] ? { kind: x['kind'] as Examination['kind'] } : {}), chart: x['chart'] as Examination['chart'] })) };
   }
   /** The server snapshots the chart it has stored, so save the chart first. */
-  async addExam(id: string, o: { at?: Date; note?: string; dentistId?: string }): Promise<string> {
-    return (await firstValueFrom(this.http.post<{ id: string }>(this.url(id, '/exams'), { ...(o.at ? { at: o.at.toISOString() } : {}), note: o.note ?? null, dentistId: o.dentistId ?? null }))).id;
+  async addExam(id: string, o: { at?: Date; note?: string; dentistId?: string; kind?: Examination['kind'] }): Promise<string> {
+    return (await firstValueFrom(this.http.post<{ id: string }>(this.url(id, '/exams'), { ...(o.at ? { at: o.at.toISOString() } : {}), note: o.note ?? null, dentistId: o.dentistId ?? null, ...(o.kind ? { kind: o.kind } : {}) }))).id;
   }
 
   /** One page of the plan, oldest first. */

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import type { TreatmentItem } from '../models/dental.models';
 import { I18n } from '../../core/i18n/i18n.service';
-import { DentalStore } from '../services/dental-store.service';
+import { DentalStore, PartialProcedureError } from '../services/dental-store.service';
 import { PROCEDURE_CHART } from '../patients/procedure-chart';
 import { SCOPES, SCOPE_KEY, buildProcedures, teethOfScope, type ProcedureScope } from '../patients/procedure-record';
 import { parsePrice, procedureName } from '../patients/treatment-rules';
@@ -23,6 +24,8 @@ export class ProcedurePanelComponent {
   /** The working chart: saved together with the procedure so what was drawn and what was recorded stay in step. */
   readonly chart = input.required<Chart>();
   readonly teeth = input.required<readonly number[]>();
+  /** Surfaces picked in the 3D workspace; recorded on a one-tooth procedure so the plan says where on the tooth. */
+  readonly surfaces = input<TreatmentItem['surfaces']>(undefined);
   /** Asks the chart to highlight these teeth (a quadrant, an arch, the mouth). */
   readonly highlight = output<readonly number[]>();
   readonly closed = output<void>();
@@ -44,7 +47,7 @@ export class ProcedurePanelComponent {
   protected readonly invalid = signal(false);
   protected readonly drawable = computed(() => PROCEDURE_CHART[this.procedure()] ?? null);
   protected readonly perTooth = computed(() => this.scope() === 'teeth');
-  protected readonly summary = computed(() => (this.scope() === 'teeth' ? (this.teeth().length ? this.t('procedure.teeth', { n: this.teeth().length, list: this.teeth().join(', ') }) : this.t('procedure.hint')) : this.t(SCOPE_KEY[this.scope()])));
+  protected readonly summary = computed(() => (this.scope() === 'teeth' ? (this.teeth().length ? this.t('procedure.teeth', { n: this.teeth().length, list: this.teeth().join(', ') + (this.teeth().length === 1 && this.surfaces()?.length ? ' · ' + this.surfaces()!.map((x) => this.t(`dc.a.${x}` as 'dc.a.mesial')).join(', ') : '') }) : this.t('procedure.hint')) : this.t(SCOPE_KEY[this.scope()])));
 
   constructor() {
     effect(() => {
@@ -71,7 +74,9 @@ export class ProcedurePanelComponent {
     const teeth = this.scope() === 'teeth' ? this.teeth() : [];
     if (!entry || price === null || !/^\d{4}-\d{2}-\d{2}$/.test(this.date()) || (this.scope() === 'teeth' && !teeth.length)) { this.invalid.set(true); return; }
     const name = this.nameOf(entry.id, entry.name);
+    const surf = this.surfaces();
     const items = buildProcedures({ procedure: entry.id, name, price, done: this.done(), date: this.date(), scope: this.scope(), quadrant: this.quadrant(), teeth }, () => crypto.randomUUID());
+    if (surf?.length) for (const it of items) if (it.tooth && teeth.length === 1) it.surfaces = [...surf];
     const id = this.patientId();
     const before = this.chart();
     let chart = before;
@@ -83,8 +88,12 @@ export class ProcedurePanelComponent {
     this.saveError.set(''); this.saving.set(true);
     try {
       // The chart as it was before any recorded work is the baseline the Initial view shows; the store takes it the first time.
-      await this.store.recordProcedure({ patientId: id, items, before: structuredClone(writeChart(before)) as unknown as Record<string, unknown>, after: structuredClone(writeChart(chart)) as unknown as Record<string, unknown>, date: this.date(), name, baselineNote: this.t('dc.exam.baseline') });
-    } catch (e) { this.saveError.set(apiMessage(e, this.t('er.denied'))); this.saving.set(false); return; }
+      const res = await this.store.recordProcedure({ patientId: id, items, before: structuredClone(writeChart(before)) as unknown as Record<string, unknown>, after: structuredClone(writeChart(chart)) as unknown as Record<string, unknown>, date: this.date(), name, baselineNote: this.t('dc.exam.baseline') });
+      if (res.chartError) this.store.persistenceError.set(this.t('procedure.chartNotSaved', { why: res.chartError })); // the procedure is saved; the chart changes stay on screen to save with Save
+    } catch (e) {
+      this.saveError.set(e instanceof PartialProcedureError ? this.t('procedure.partial', { saved: e.saved, total: e.total }) : apiMessage(e, this.t('er.denied')));
+      this.saving.set(false); return;
+    }
     this.saving.set(false);
     this.closed.emit();
   }

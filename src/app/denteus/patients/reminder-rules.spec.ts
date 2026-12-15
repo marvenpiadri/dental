@@ -31,3 +31,11 @@ describe('messageLink', () => {
     expect(messageLink({ phone: '0612345678', whatsappConsent: 'granted' }, 'hi')).not.toBeNull();
   });
 });
+
+describe('a patient without a phone number', () => {
+  it('has no WhatsApp number and no link, and does not throw', () => {
+    expect(whatsappNumber(undefined)).toBeNull();
+    expect(whatsappNumber(null)).toBeNull();
+    expect(messageLink({}, 'hello')).toBeNull();
+  });
+});

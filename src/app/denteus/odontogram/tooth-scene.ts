@@ -430,6 +430,7 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
     lesion.position.set(0, ymin - mid + (ymax - ymin) * 0.02, 0);
     // Orthodontic appliance on the lip side.
     const ortho = str('orthoAppliance'), wantBk = (ortho === 'bracket' || ortho === 'braces') && !gone && !implant;
+    // third molars (18/28/38/48) are not bracketed: no scan, and nothing is drawn for them
     if (wantBk && !bkAsked) { bkAsked = true; void loadBrackets().then((l) => { bkSet = l.parts; bkBuf = l.buf; if (last) apply(last[0], last[1], last[2]); }).catch(() => { bkFailed = true; if (last) apply(last[0], last[1], last[2]); }); }
     const real = wantBk && bkBuf ? bkGeometry(no, bkBuf) : null;
     realBk.visible = !!real; if (real) { realBk.geometry = real; realBk.position.set(0, -mid, 0); }
@@ -548,5 +549,5 @@ export function makeToothScene(T: Three, data: LibData, renderer: import('three'
   };
   /** The tooth's frame, for anything drawn around it: lib units (mm), CEJ at 0, +y to the bite, +z to the lip, `mesial` = ±1 along x. */
   const info = () => ({ mid: (ymin + ymax) / 2, ymin, ymax, bounds, mesial });
-  return { info, setTop, frameTop, setExplode, renderer, scene, camera, group, tooth: crown, mesial: () => mesial, anchors, rootList, areaAt, setHighlight, render, apply, dispose: () => { for (const g of [...cache.values(), ...impGeo.values()]) g.dispose(); } };
+  return { info, setTop, frameTop, setExplode, renderer, scene, camera, group, tooth: crown, mesial: () => mesial, anchors, rootList, areaAt, setHighlight, render, apply, bracketsReady: () => (bkAsked ? loadBrackets().then(() => undefined, () => undefined) : Promise.resolve()), dispose: () => { for (const g of [...cache.values(), ...impGeo.values()]) g.dispose(); } };
 }

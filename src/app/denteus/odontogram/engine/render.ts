@@ -147,8 +147,9 @@ export function paintTooth(svg: SVGElement, toothNo: number, state: ToothRecord,
   }
 
   const ortho = orthoAllowed(state);
-  on('ortho-bracket', ortho && state.orthoAppliance === 'bracket');
-  on('ortho-ring', ortho && state.orthoAppliance === 'band');
+  // Full braces draw the bracket on every tooth and a molar band on molars, as the 3D view does.
+  on('ortho-bracket', ortho && (state.orthoAppliance === 'bracket' || state.orthoAppliance === 'braces'));
+  on('ortho-ring', ortho && (state.orthoAppliance === 'band' || (state.orthoAppliance === 'braces' && toothNo % 10 >= 6)));
   on('arrow-mesial', ortho && state.orthoDrift === 'mesial');
   on('arrow-distal', ortho && state.orthoDrift === 'distal');
   on('arrow-up', ortho && state.orthoVertical === 'extrusion');

@@ -284,47 +284,36 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
 
   const work = (done = true) => ({ patientId: 'p1', items: [{ id: 'tmp', procedure: 'filling', price: 400, status: done ? 'done' as const : 'planned' as const, tooth: '16', date: '2026-11-20' }], before: chartDto as Record<string, unknown>, after: { ...chartDto, teeth: { '11': { status: 'ok' }, '16': { status: 'filling' } } } as Record<string, unknown>, date: '2026-11-20', name: 'Filling', baselineNote: 'Baseline' });
 
-  it('records work in order: baseline exam (chart as it was), the changed tooth only, the exam, then the plan item with its own day', async () => {
+  it('records work in order: the plan item, then (the chart changed) the baseline exam, the changed tooth only, and the exam', async () => {
     await openFile();
     const rec = store.recordProcedure(work()); await tick();
+    const plan = ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/plan`); expect(plan.request.body).toMatchObject({ status: 'done', date: '2026-11-20', tooth: '16', price: '400.00' }); plan.flush({ id: 'srv-i' }, { status: 201, statusText: 'Created' }); await tick();
     ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/exams`).flush({ id: 'base' }, { status: 201, statusText: 'Created' }); await tick();
     const patch = ctl.expectOne((r) => r.method === 'PATCH' && r.url === `${P}/chart`);
     expect(patch.request.body.changes).toEqual([{ scope: 'teeth', tooth: '16', expectedRev: 0, replace: { status: 'filling' } }]); // one tooth, not the chart
     patch.flush({ revs: [{ scope: 'teeth', tooth: '16', rev: 1 }] }); await tick();
-    const exam = ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/exams`); expect(exam.request.body.note).toBe('Filling'); exam.flush({ id: 'e2' }, { status: 201, statusText: 'Created' }); await tick();
-    const plan = ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/plan`); expect(plan.request.body).toMatchObject({ status: 'done', date: '2026-11-20', tooth: '16', price: '400.00' }); plan.flush({ id: 'srv-i' }, { status: 201, statusText: 'Created' });
-    await rec;
+    const exam = ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/exams`); expect(exam.request.body.note).toBe('Filling'); exam.flush({ id: 'e2' }, { status: 201, statusText: 'Created' });
+    expect(await rec).toEqual({});
     const p = store.patientMap().get('p1')!;
     expect(p.plan?.map((i) => i.id)).toEqual(['i1', 'srv-i']); expect(p.examinations?.map((e) => e.id)).toEqual(['base', 'e2']);
     expect((p.odontogram as { teeth: Record<string, unknown> }).teeth['16']).toEqual({ status: 'filling' });
   });
 
-  it('creates the stored chart from the "before" picture when the patient has none yet, so the baseline is right', async () => {
+  it('a procedure that does not change the chart saves only its plan item: no chart, no exam, no revision', async () => {
     await openFile({ chart: false });
-    const rec = store.recordProcedure(work()); await tick();
-    const init = ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/chart`); expect(init.request.body.chart).toEqual(chartDto); init.flush({ chart: chartDto, revs: revsDto }, { status: 201, statusText: 'Created' }); await tick();
-    ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/exams`).flush({ id: 'base' }, { status: 201, statusText: 'Created' }); await tick();
-    ctl.expectOne((r) => r.method === 'PATCH' && r.url === `${P}/chart`).flush({ revs: [{ scope: 'teeth', tooth: '16', rev: 1 }] }); await tick();
-    ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/exams`).flush({ id: 'e2' }, { status: 201, statusText: 'Created' }); await tick();
-    ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/plan`).flush({ id: 'srv-i' }, { status: 201, statusText: 'Created' }); await rec;
+    const w = work(); const rec = store.recordProcedure({ ...w, after: w.before }); await tick();
+    ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/plan`).flush({ id: 'srv-i' }, { status: 201, statusText: 'Created' });
+    expect(await rec).toEqual({}); // ctl.verify() fails if a chart or exam request was made
   });
 
-  it('when a colleague changed the same tooth first, the save is refused, the chart is re-read and the error reaches the panel', async () => {
+  it('when the chart cannot be saved the procedure still is, and the chart error is returned for the screen to show', async () => {
     await openFile({ exams: [{ id: 'e0', at: '2026-11-01T12:00:00Z', chart: chartDto }] });
-    const rec = expect(store.recordProcedure(work())).rejects.toBeTruthy(); await tick();
+    const rec = store.recordProcedure(work()); await tick();
+    ctl.expectOne((r) => r.method === 'POST' && r.url === `${P}/plan`).flush({ id: 'srv-i' }, { status: 201, statusText: 'Created' }); await tick();
     ctl.expectOne((r) => r.method === 'PATCH' && r.url === `${P}/chart`).flush({ error: { code: 'stale', message: 'Tooth 16 was changed by someone else' } }, { status: 409, statusText: 'Conflict' }); await tick();
-    ctl.expectOne((r) => r.method === 'GET' && r.url === `${P}/chart`).flush({ chart: { ...chartDto, teeth: { '11': { status: 'ok' }, '16': { status: 'crown' } } }, revs: { ...revsDto, teeth: { '11': 2, '16': 7 } } }); await tick();
-    // the failure path re-reads every section of the file
-    ctl.expectOne(`${P}/medical`).flush({ conditions: [], allergies: '', medications: '', legacyMatched: [], version: 5 });
-    ctl.expectOne((r) => r.url === `${P}/plan`).flush({ items: [], nextCursor: null });
-    for (const r of ctl.match((r) => r.url === `${P}/exams`)) r.flush({ items: [], nextCursor: null });
     ctl.expectOne((r) => r.method === 'GET' && r.url === `${P}/chart`).flush({ chart: chartDto, revs: revsDto });
-    ctl.expectOne((r) => r.url === `${P}/letters`).flush({ items: [], nextCursor: null }); ctl.expectOne((r) => r.url === `${P}/prescriptions`).flush({ items: [] });
-    ctl.expectOne(`${P}/allergies`).flush({ items: [] }); ctl.expectOne(`${P}/medications`).flush({ items: [] });
-    ctl.expectOne((r) => r.url === `${P}/visits`).flush({ items: [], nextCursor: null }); ctl.expectOne((r) => r.url === `${P}/proposals`).flush({ items: [], nextBefore: null });
-    ctl.expectOne((r) => r.url === `${P}/insurances`).flush({ items: [] }); ctl.expectOne((r) => r.url === `${P}/messages`).flush({ items: [], nextCursor: null });
-    await rec;
-    expect(store.patientMap().get('p1')?.plan).toEqual([]); // nothing was added to the plan
+    expect((await rec).chartError).toContain('changed by someone else');
+    expect(store.patientMap().get('p1')?.plan?.map((i) => i.id)).toContain('srv-i'); // the procedure is saved
   });
 
   it('plan: new items are created (server id), edits and "done" are sent, removals deleted; a refusal re-reads the plan', async () => {

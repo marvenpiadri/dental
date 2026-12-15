@@ -4,6 +4,7 @@ import { comparePerioExams, type PerioExamComparison } from './vendor/state/exam
 import { deriveDentalDiagnoses } from './vendor/dx/derive';
 import { DX_CODES, type DiagnosisKey } from './vendor/dx/codes';
 
+export type PerioKind = 'screening' | 'baseline' | 'review';
 export interface Examination {
   id: string;
   patientId: string;
@@ -11,11 +12,13 @@ export interface Examination {
   date: string;
   examiner?: string;
   note?: string;
+  /** Set for a periodontal exam; absent for an ordinary snapshot. */
+  kind?: PerioKind;
   /** Frozen payload (status findings, plan, case metadata). */
   chart: ChartPayload;
 }
 
-export function makeExamination(patientId: string, chart: Chart, meta: { id: string; date: string; examiner?: string; note?: string }): Examination {
+export function makeExamination(patientId: string, chart: Chart, meta: { id: string; date: string; examiner?: string; note?: string; kind?: PerioKind }): Examination {
   return { patientId, ...meta, chart: structuredClone(writeChart(chart)) };
 }
 
@@ -40,6 +43,7 @@ export function compareExaminations(from: Examination, to: Examination): ExamDif
     const b = to.chart.teeth[String(n)] as unknown as Record<string, unknown> | undefined;
     const fields: ToothChange['fields'] = [];
     for (const f of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) {
+      if (f === 'perio') continue; // probing is compared site by site in `perio`
       if (JSON.stringify(a?.[f]) !== JSON.stringify(b?.[f])) fields.push({ field: f, from: a?.[f], to: b?.[f] });
     }
     if (fields.length) teeth.push({ tooth: n, fields });
