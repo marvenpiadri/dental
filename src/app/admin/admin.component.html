@@ -16,11 +16,11 @@
       <button class="btn btn--primary" type="submit" [disabled]="busy() || !token()">{{ t('admin.unlock') }}</button>
     </form>
   } @else if (view() === 'list') {
-    <section aria-labelledby="clinics-h">
-      <div class="bar">
+    <section class="list" aria-labelledby="clinics-h">
+      <div class="bar toolbar">
         <h2 id="clinics-h">{{ t('admin.clinics') }}</h2>
         <form class="search" role="search" (submit)="$event.preventDefault(); search(q.value)">
-          <label class="field"><span class="label">{{ t('admin.search') }}</span><input #q class="input" type="search" maxlength="80" [value]="query()" /></label>
+          <input #q class="input" type="search" maxlength="80" [value]="query()" [placeholder]="t('admin.search')" [attr.aria-label]="t('admin.search')" />
           <button class="btn" type="submit" [disabled]="busy()">{{ t('admin.searchBtn') }}</button>
         </form>
         <button class="btn btn--primary" type="button" (click)="openNew()">{{ t('admin.new') }}</button>
@@ -30,7 +30,7 @@
       @if (!rows().length) {
         <p class="muted">{{ query() ? t('admin.noMatch') : t('admin.empty') }}</p>
       } @else {
-        <div class="scroll">
+        <div class="scroll table-wrap">
           <table>
             <thead><tr><th scope="col">{{ t('admin.col.name') }}</th><th scope="col">{{ t('admin.col.city') }}</th><th scope="col">{{ t('admin.col.profile') }}</th><th scope="col">{{ t('admin.col.owner') }}</th><th scope="col">{{ t('admin.col.sub') }}</th><th></th></tr></thead>
             <tbody>
