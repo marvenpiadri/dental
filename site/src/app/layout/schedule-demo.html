@@ -28,7 +28,7 @@
             <span class="wr-dot" [style.background]="dentistColor(v.dentistId)"></span>
             <span class="wr-text">
               <span class="wr-name">{{ patientName(v.patientId) }}</span>
-              <span class="wr-meta">{{ label(v.startMin) }} · {{ dentistName(v.dentistId) }} · 8 {{ c().waitedSuffix }}</span>
+              <span class="wr-meta">{{ label(v.startMin) }} · {{ dentistName(v.dentistId) }} · {{ waited(v) }} {{ c().waitedSuffix }}</span>
             </span>
           </button>
         } @empty {
@@ -206,6 +206,7 @@
                     <b>{{ patientName(v.patientId) }}</b>
                   </button>
                 }
+                @if (visitsForDay(cell.offset).length > 3) { <span class="mv-more">+{{ visitsForDay(cell.offset).length - 3 }} {{ c().moreSuffix }}</span> }
               </div>
             </div>
           }

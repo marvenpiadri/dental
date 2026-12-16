@@ -25,6 +25,7 @@ export interface ScheduleCopy {
   locale: string;
   rel: { today: string; yesterday: string; twoDays: string; whatsapp: string };
   waitedSuffix: string;
+  moreSuffix: string;
 }
 
 interface DemoVisit {
@@ -248,6 +249,8 @@ export class ScheduleDemo {
       return true;
     });
   }
+
+  protected waited(v: DemoVisit): number { return Math.max(0, this.nowMin - v.startMin); }
 
   protected visitsForDay(offset: number): DemoVisit[] {
     return this.filteredVisits().filter((v) => v.dayOffset === offset);

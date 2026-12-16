@@ -140,6 +140,7 @@ export const home = pair(
       locale: 'en',
       rel: { today: 'Today', yesterday: 'Yesterday', twoDays: '2 days ago', whatsapp: 'Confirmed on WhatsApp' },
       waitedSuffix: 'min wait',
+      moreSuffix: 'more',
     } as ScheduleCopy,
     retention: {
       kicker: 'Patient flow & retention',
@@ -375,6 +376,7 @@ export const home = pair(
       locale: 'fr',
       rel: { today: 'Aujourd’hui', yesterday: 'Hier', twoDays: 'Il y a 2 jours', whatsapp: 'Confirmé sur WhatsApp' },
       waitedSuffix: 'min d’attente',
+      moreSuffix: 'de plus',
     } as ScheduleCopy,
     retention: {
       kicker: 'parcours & fidélisation patient',
