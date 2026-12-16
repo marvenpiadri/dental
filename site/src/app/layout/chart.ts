@@ -8,26 +8,8 @@ import { STATE_DOT, type ToothState } from '../three/jaw-scene';
 @Component({
   selector: 'ds-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="bar"><button type="button" class="btn" [attr.aria-pressed]="!spin()" (click)="spin.set(!spin())">{{ spin() ? pause() : play() }}</button></div>
-    <div class="board" #board role="img" [attr.aria-label]="label()">
-      <canvas #c aria-hidden="true"></canvas>
-      @for (row of rows; track $index) {
-        <div class="row" aria-hidden="true">
-          @for (n of row; track n) { <div class="cell" [attr.data-fdi]="n" [class.gap]="n === 21 || n === 31" [class.low]="n > 30"><span class="no">{{ n }}@if (state(n); as s) { <i class="dot" [style.background]="dots[s]" [title]="names()[s]"></i> }</span></div> }
-        </div>
-      }
-    </div>
-    <ul class="key" aria-label="{{ keyLabel() }}">@for (s of order; track s) { <li><i [style.background]="dots[s]"></i>{{ names()[s] }}</li> }</ul>
-    @if (failed()) { <p class="mfail">{{ label() }}</p> }`,
-  styles: `:host { display: block; }
-    .bar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
-    .board { position: relative; border: 1px solid var(--rule); background: var(--bg); }
-    canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .row { display: grid; grid-template-columns: repeat(16, 1fr); } .row + .row { border-top: 1px solid var(--ink); }
-    .cell { position: relative; aspect-ratio: 4 / 9; border-right: 1px solid var(--rule); } .cell:last-child { border-right: 0; } .cell.gap { border-left: 1px solid var(--ink); }
-    .no { position: absolute; inset-inline: 0; top: 8px; display: flex; justify-content: center; align-items: center; gap: 6px; font: 500 13px/1 var(--mono); color: var(--mute); } .low .no { top: auto; bottom: 8px; }
-    .dot { width: 8px; height: 8px; border: 1px solid rgb(0 0 0 / .35); }
-    .key { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--mute); } .key i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border: 1px solid rgb(0 0 0 / .35); }`,
+  templateUrl: './chart.html',
+  styleUrl: './chart.css',
 })
 export class Chart {
   readonly label = input('');

@@ -1,0 +1,9 @@
+<section class="wrap about"><h1>{{ c().h1 }}</h1><p class="intro">{{ c().intro }}</p>
+  <div class="grid"><h2>{{ c().why.h2 }}</h2><div class="prose">@for (t of c().why.ps; track t) { <p>{{ t }}</p> }</div></div>
+  <div class="grid"><h2>{{ c().now.h2 }}</h2><ul>@for (it of c().now.items; track it.h) { <li><h3>{{ it.h }}</h3><p>{{ it.p }}</p><p class="st">{{ it.st }}</p></li> }</ul></div>
+  <div class="grid"><h2>{{ c().how.h2 }}</h2><ul>@for (it of c().how.items; track it.h) { <li><h3>{{ it.h }}</h3><p>{{ it.p }}</p></li> }</ul></div>
+  <div class="grid"><h2>{{ c().next.h2 }}</h2><ul>
+    <li><h3><a class="link" [href]="appUrl">{{ c().next.software }}</a></h3><p>{{ c().next.softwareP }}</p></li>
+    <li><h3><a class="link" [routerLink]="['/', lang(), 'partnership']">{{ c().next.partner }}</a></h3><p>{{ c().next.partnerP }}</p></li>
+  </ul></div>
+</section>

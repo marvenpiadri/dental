@@ -1,0 +1,30 @@
+<section class="wrap top"><h1>{{ c().h1 }}</h1><p class="lead">{{ c().lead }}</p></section>
+@if (cities().length) {
+  <section class="wrap tools" aria-label="filters">
+    <label><span>{{ c().city }}</span><select (change)="setCity($event)"><option value="">{{ c().allCities }}</option>@for (x of cities(); track x) { <option [value]="x" [selected]="x === city()">{{ x }}</option> }</select></label>
+    <label class="grow"><span>{{ c().search }}</span><input type="search" maxlength="80" [value]="q()" (input)="setQ($event)" autocomplete="off"></label>
+  </section>
+}
+<section class="wrap list" [attr.aria-busy]="state() === 'loading'">
+  @switch (state()) {
+    @case ('loading') { <p class="empty-s" role="status">{{ c().loading }}</p> }
+    @case ('error') { <div class="empty"><p role="alert">{{ c().failed }}</p><button class="btn" type="button" (click)="load()">{{ c().retry }}</button></div> }
+    @default {
+      @if (!total() && !q() && !city()) {
+        <div class="empty"><h2>{{ c().none }}</h2><p>{{ c().noneP }}</p><a class="btn btn--solid" [routerLink]="['/', lang(), 'partnership']" fragment="inquiry">{{ c().cta }}</a></div>
+      } @else if (!items().length) {
+        <p class="empty-s">{{ c().noMatch }}</p>
+      } @else {
+        <ul>@for (k of items(); track k.id) {
+          <li>
+            <span class="av" aria-hidden="true">{{ k.name.charAt(0).toUpperCase() }}</span>
+            <div class="who"><h2><a [href]="app + k.path">{{ k.name }}</a></h2>@if (k.address) { <p>{{ k.address }}</p> }<p class="city">{{ k.city }}@if (k.region) { , {{ k.region }} }</p></div>
+            <a class="btn" [href]="app + k.path" [attr.aria-label]="c().open + ': ' + k.name">{{ c().open }}</a>
+          </li>
+        }</ul>
+        <nav class="pager" aria-label="pages"><p>{{ c().showing(from(), to(), total()) }}</p>
+          <div><button class="btn" type="button" [disabled]="page() === 0" (click)="go(-1)">{{ c().prev }}</button><button class="btn" type="button" [disabled]="to() >= total()" (click)="go(1)">{{ c().next }}</button></div></nav>
+      }
+    }
+  }
+</section>

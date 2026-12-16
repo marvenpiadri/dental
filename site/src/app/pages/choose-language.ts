@@ -6,7 +6,7 @@ import { isLang } from '../core/site';
 /** `/`: sends a returning visitor to their saved language, a new one to the browser's language, and shows both choices if scripts are off. */
 @Component({
   selector: 'ds-choose-language',
-  template: `<main class="choose"><img src="logo.png" alt="" width="56" height="56"><h1>Dontalist</h1><p><a href="/en/">English</a><a href="/fr/">Français</a></p></main>`,
+  templateUrl: './choose-language.html',
 })
 export class ChooseLanguage {
   constructor() {
