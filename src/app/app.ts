@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, effect, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { SignInComponent } from './core/auth/sign-in.component';
-import { I18n, LANGS, Lang } from './core/i18n/i18n.service';
+import { I18n, Key, LANGS, Lang } from './core/i18n/i18n.service';
 import { ThemeService } from './core/theme.service';
 import { DentalStore } from './denteus/services/dental-store.service';
 
@@ -34,6 +34,15 @@ export class App implements OnInit {
   protected nextLangShort(): string {
     return LANGS.find((l) => l.code === this.nextLang())!.short;
   }
+
+  protected readonly menuOpen = signal(false);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  protected initials(name: string): string { return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?'; }
+  protected roleLabel(role: string): string { return this.t(('team.role.' + role) as Key); }
+  @HostListener('document:click', ['$event']) closeOnOutside(e: Event): void {
+    if (this.menuOpen() && !(e.target as Element).closest('.tools')) this.menuOpen.set(false);
+  }
+  @HostListener('document:keydown.escape') closeOnEscape(): void { this.menuOpen.set(false); }
 
   private readonly router = inject(Router);
   /** Public clinic pages and the preview have their own layout: no staff navigation and no sign-in gate. */

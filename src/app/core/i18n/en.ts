@@ -774,6 +774,7 @@ export const en = {
   'practice.trace.operator': 'Done by',
   'practice.trace.empty': 'No implants recorded.',
   'practice.trace.cycles.empty': 'No cycles recorded.',
+  'nav.account': 'Account',
   'nav.signout': 'Sign out',
   'auth.title': 'Sign in to Dontalist',
   'auth.email': 'Email',

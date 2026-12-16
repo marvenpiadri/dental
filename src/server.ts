@@ -1,7 +1,6 @@
 import { AngularAppEngine } from '@angular/ssr';
 import type { Env, SsrContext } from './env.server';
 import { apiOrigin, loadPublicClinic, loadSitemap, siteOrigin } from './public-source.server';
-import { importLink, rateLimited } from './maps-link.server';
 import { isSiteHost, siteAsset } from './site-host.server';
 
 /**
@@ -37,15 +36,6 @@ async function signedIn(req: Request, env: Env): Promise<boolean> {
   try { return (await fetch(`${api}/v1/auth/me`, { headers: { cookie, Accept: 'application/json' }, signal: AbortSignal.timeout(4000) })).ok; } catch { return false; }
 }
 
-/** Reads a pasted Google Maps link for the clinic profile form. Stateless; needs a signed-in person so the geocoding key cannot be used by strangers. */
-async function mapsLink(req: Request, env: Env, url: URL): Promise<Response> {
-  if (!(await signedIn(req, env))) return json({ error: { code: 'unauthenticated', message: 'Sign in first.' } }, 401);
-  if (rateLimited(req.headers.get('cf-connecting-ip') ?? 'unknown')) return json({ error: { code: 'rate_limited', message: 'Too many imports.' } }, 429);
-  const raw = (url.searchParams.get('u') ?? '').slice(0, 2000), lang = url.searchParams.get('lang') === 'fr' ? 'fr' : 'en';
-  try { const r = await importLink(raw, lang, env.GOOGLE_MAPS_SERVER_KEY); return r ? json(r) : json({ error: { code: 'link', message: 'Not a Google Maps link.' } }, 422); }
-  catch { return json({ error: { code: 'google', message: 'Google did not answer.' } }, 502); }
-}
-
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -54,7 +44,6 @@ export default {
       if (url.pathname === '/config.json' && apiOrigin(env)) return json({ apiUrl: apiOrigin(env) });
       if (isSiteHost(url.hostname, env)) return await siteAsset(req, env.ASSETS, url);
       if (url.pathname === '/ngsw-worker.js') return await env.ASSETS.fetch(req); // listed in run_worker_first (see site-host.server.ts); the CRM host gets its own file
-      if (url.pathname === '/api/maps-link') return await mapsLink(req, env, url);
       // The app's front door is the public home page; only a signed-in person goes straight to the day. Skipped when the home page would be this same origin (no loop).
       if (url.pathname === '/' && req.method === 'GET') {
         const home = siteOrigin(env);

@@ -25,6 +25,9 @@ export class LiveTeeth {
   private canvas: HTMLCanvasElement | null = null;
   private ctx: Promise<{ T: Three; data: LibData; gl: import('three').WebGLRenderer }> | null = null;
   private frame = 0;
+  /** Where each tooth was last drawn (canvas pixels, bottom-up). The canvas is shared and never cleared as a whole, so a tooth that moves, changes size or goes away has its old area cleared. */
+  private readonly placed = new Map<string, { x: number; y: number; w: number; h: number }>();
+  private readonly stale: { x: number; y: number; w: number; h: number }[] = [];
   private drawing = false;
   private need = false;
   private w = 0;
@@ -33,6 +36,12 @@ export class LiveTeeth {
   /** Keys ("no:kind") that have been drawn at least once, so a tile can drop its loading skeleton. */
   readonly drawn = signal<ReadonlySet<string>>(new Set());
   readonly key = (no: number, kind: Kind) => `${no}:${kind}`;
+  /** A tooth can be on screen in two places at once (the chart and the periodontal tab), so entries are owned by their element, not by the tooth. */
+  private readonly ids = new WeakMap<HTMLElement, number>();
+  private idSeq = 0;
+  private ekey(no: number, kind: Kind, el: HTMLElement): string { let i = this.ids.get(el); if (i === undefined) this.ids.set(el, i = ++this.idSeq); return `${no}:${kind}:${i}`; }
+  /** Marks every place a tooth is drawn. */
+  private markTooth(no: number, kind: Kind): void { for (const [k, e] of this.entries) if (e.no === no && e.kind === kind) this.dirty.add(k); this.schedule(); }
 
   /** Turn angle per tooth (radians) while it is hovered, and the tooth easing back to rest after the pointer leaves. */
   private readonly spin = new Map<number, number>();
@@ -54,8 +63,8 @@ export class LiveTeeth {
     for (const [no, a] of [...this.spin]) {
       let n: number;
       if (no === this.hovered) n = a + dt * 1.6;
-      else { const rest = Math.round(a / TAU) * TAU; n = a + (rest - a) * Math.min(1, dt * 8); if (Math.abs(rest - n) < 0.01) { this.spin.delete(no); this.mark(this.key(no, 'front')); continue; } }
-      this.spin.set(no, n); this.mark(this.key(no, 'front'));
+      else { const rest = Math.round(a / TAU) * TAU; n = a + (rest - a) * Math.min(1, dt * 8); if (Math.abs(rest - n) < 0.01) { this.spin.delete(no); this.markTooth(no, 'front'); continue; } }
+      this.spin.set(no, n); this.markTooth(no, 'front');
     }
     if (this.spin.size) this.spinFrame = requestAnimationFrame((x) => this.tick(x));
   }
@@ -71,22 +80,24 @@ export class LiveTeeth {
 
   set(no: number, kind: Kind, el: HTMLElement, state: ToothRecord, pulp: boolean, marked: readonly string[]): void {
     if (!this.browser) return;
-    const k = this.key(no, kind), old = this.entries.get(k);
-    if (old && old.el !== el) this.watch?.unobserve(old.el);
-    if (!old || old.el !== el) this.watch?.observe(el);
+    const k = this.ekey(no, kind, el);
+    if (!this.entries.has(k)) this.watch?.observe(el);
     this.entries.set(k, { no, kind, el, state, pulp, marked });
     this.mark(k);
   }
-  remove(no: number, kind: Kind): void {
-    const k = this.key(no, kind), e = this.entries.get(k);
+  remove(no: number, kind: Kind, el: HTMLElement): void {
+    const k = this.ekey(no, kind, el), e = this.entries.get(k);
     if (!e) return;
     this.watch?.unobserve(e.el); this.entries.delete(k); this.dirty.delete(k);
-    this.drawn.update((s) => { const n = new Set(s); n.delete(k); return n; });
+    const was = this.placed.get(k); if (was) { this.stale.push(was); this.placed.delete(k); this.schedule(); }
+    const base = this.key(no, kind);
+    if (![...this.entries.values()].some((x) => x.no === no && x.kind === kind)) this.drawn.update((s) => { const n = new Set(s); n.delete(base); return n; });
+    this.all();
   }
 
   private all(): void { for (const k of this.entries.keys()) this.dirty.add(k); this.schedule(); }
   private mark(k: string): void { this.dirty.add(k); this.schedule(); }
-  private schedule(): void { if (!this.frame && this.dirty.size) this.frame = requestAnimationFrame(() => { this.frame = 0; void this.flush(); }); }
+  private schedule(): void { if (!this.frame && (this.dirty.size || this.stale.length)) this.frame = requestAnimationFrame(() => { this.frame = 0; void this.flush(); }); }
 
   private start() {
     return (this.ctx ??= (async () => {
@@ -103,14 +114,14 @@ export class LiveTeeth {
     let s = this.scenes.get(no);
     if (!s) {
       // The scene draws through this stand-in: a draw it starts itself (scans arriving later) only marks the tooth for a redraw into its own viewport.
-      const proxy = { render: () => { if (this.drawing) this.need = true; else for (const k of [this.key(no, 'front'), this.key(no, 'top')]) if (this.entries.has(k)) this.mark(k); } } as unknown as import('three').WebGLRenderer;
+      const proxy = { render: () => { if (this.drawing) this.need = true; else { this.markTooth(no, 'front'); this.markTooth(no, 'top'); } } } as unknown as import('three').WebGLRenderer;
       s = makeToothScene(T, data, proxy); this.scenes.set(no, s); void gl;
     }
     return s;
   }
 
   private async flush(): Promise<void> {
-    const host = this.host; if (!host || !this.dirty.size) return;
+    const host = this.host; if (!host || !(this.dirty.size || this.stale.length)) return;
     let c: Awaited<ReturnType<LiveTeeth['start']>>;
     try { c = await this.start(); } catch { return; }
     if (this.host !== host) return;
@@ -121,12 +132,15 @@ export class LiveTeeth {
     for (const e of this.entries.values()) { const r = e.el.getBoundingClientRect(); need_w = Math.max(need_w, r.right - box.left); need_h = Math.max(need_h, r.bottom - box.top); }
     const W = Math.ceil(need_w) + 2, H = Math.ceil(need_h) + 2;
     if (W !== this.w || H !== this.h) { this.w = W; this.h = H; c.gl.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; for (const k of this.entries.keys()) this.dirty.add(k); }
+    for (const a of this.stale.splice(0)) this.wipe(c.gl, a);
     const done: string[] = [];
     for (const k of [...this.dirty]) {
       this.dirty.delete(k);
       const e = this.entries.get(k); if (!e) continue;
       const r = e.el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
       const x = r.left - box.left, y = H - (r.bottom - box.top), w = r.width, h = r.height;
+      const was = this.placed.get(k); if (was && (was.x !== x || was.y !== y || was.w !== w || was.h !== h)) this.wipe(c.gl, was);
+      this.placed.set(k, { x, y, w, h });
       const s = this.scene(e.no, c.T, c.data, c.gl);
       this.drawing = true; this.need = false;
       try {
@@ -143,8 +157,14 @@ export class LiveTeeth {
       if (e.kind === 'front') this.noteNeck(e.no, s);
       done.push(k);
     }
-    if (done.length) this.drawn.update((set) => { const n = new Set(set); for (const k of done) n.add(k); return n; });
+    if (done.length) this.drawn.update((set) => { const n = new Set(set); for (const k of done) { const e = this.entries.get(k); if (e) n.add(this.key(e.no, e.kind)); } return n; });
     this.schedule();
+  }
+
+  /** Clears an old area, and queues any other tooth that overlaps it for a redraw. */
+  private wipe(gl: import('three').WebGLRenderer, a: { x: number; y: number; w: number; h: number }): void {
+    gl.setScissor(a.x, a.y, a.w, a.h); gl.clear();
+    for (const [k, p] of this.placed) if (p.x < a.x + a.w && a.x < p.x + p.w && p.y < a.y + a.h && a.y < p.y + p.h) this.dirty.add(k);
   }
 
   /** Same neck position the picture renderer reported, so drawings placed on the tooth stay aligned. */

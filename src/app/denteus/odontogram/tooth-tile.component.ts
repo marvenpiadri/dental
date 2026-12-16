@@ -82,7 +82,7 @@ export class ToothTileComponent implements OnDestroy {
   protected readonly live = computed(() => this.browser && this.store.view3d());
   protected readonly ready = computed(() => this.liveTeeth.drawn().has(this.liveTeeth.key(this.no(), this.compact() ? 'top' : 'front')));
   private readonly liveEl = viewChild<ElementRef<HTMLElement>>('liveEl');
-  private liveKey: [number, 'front' | 'top'] | null = null;
+  private liveKey: [number, 'front' | 'top', HTMLElement] | null = null;
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('art');
   private svg: SVGElement | null = null;
@@ -105,7 +105,7 @@ export class ToothTileComponent implements OnDestroy {
       if (this.store.view3d() && el) {
         const mk = this.marked(), no = this.no(), st = this.state(), pulp = this.showHealthyPulp() && !this.compact(), kind = this.compact() ? 'top' : 'front';
         if (this.liveKey && (this.liveKey[0] !== no || this.liveKey[1] !== kind)) this.liveTeeth.remove(...this.liveKey);
-        this.liveKey = [no, kind];
+        this.liveKey = [no, kind, el];
         this.liveTeeth.set(no, kind, el, st, pulp, mk);
         return;
       }

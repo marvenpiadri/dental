@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, PLATFORM_ID, afterNextRender, inject, input, viewChild, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, PLATFORM_ID, afterNextRender, effect, inject, input, viewChild, ViewEncapsulation } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
 /**
@@ -28,14 +28,31 @@ export class ClinicMapComponent implements OnDestroy {
   readonly googleLabel = input('Google Maps');
   private readonly canvas = viewChild.required<ElementRef<HTMLDivElement>>('canvas');
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private map: { remove(): void } | null = null;
+  private map: import('leaflet').Map | null = null;
+  private marker: import('leaflet').Marker | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected google = () => `https://www.google.com/maps/dir/?api=1&destination=${this.lat()},${this.lng()}`;
   protected waze = () => `https://waze.com/ul?ll=${this.lat()},${this.lng()}&navigate=yes`;
   protected osm = () => `https://www.openstreetmap.org/?mlat=${this.lat()}&mlon=${this.lng()}#map=17/${this.lat()}/${this.lng()}`;
 
-  constructor() { afterNextRender(() => { if (this.browser) void this.draw(); }); }
+  constructor() {
+    afterNextRender(() => { if (this.browser) void this.draw(); });
+    // A new import moves the pin and the view at once; the map is not drawn again.
+    effect(() => {
+      const at: [number, number] = [this.lat(), this.lng()], name = this.name(), address = this.address();
+      if (!this.map || !this.marker) return;
+      this.marker.setLatLng(at); this.marker.setPopupContent(this.popup(name, address));
+      this.map.setView(at, this.map.getZoom());
+    });
+  }
+
+  private popup(name: string, address?: string): HTMLElement {
+    const content = document.createElement('div');
+    const title = document.createElement('strong'); title.textContent = name; content.append(title);
+    if (address) { const a = document.createElement('div'); a.textContent = address; content.append(a); }
+    return content;
+  }
 
   private async draw(): Promise<void> {
     try {
@@ -45,12 +62,9 @@ export class ClinicMapComponent implements OnDestroy {
       const map = L.map(this.canvas().nativeElement, { center: at, zoom: 16, scrollWheelZoom: false });
       this.map = map;
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
-      const icon = L.divIcon({ className: 'cm-pin', iconSize: [32, 40], iconAnchor: [16, 40], popupAnchor: [0, -36],
-        html: '<svg viewBox="0 0 32 40" width="32" height="40" aria-hidden="true"><path d="M16 1C8 1 2 7 2 15c0 10 14 24 14 24s14-14 14-24C30 7 24 1 16 1z" fill="currentColor" stroke="var(--cm-pin-edge)" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="var(--cm-pin-edge)"/></svg>' });
-      const content = document.createElement('div');
-      const title = document.createElement('strong'); title.textContent = this.name(); content.append(title);
-      if (this.address()) { const a = document.createElement('div'); a.textContent = this.address()!; content.append(a); }
-      L.marker(at, { icon, alt: this.name() }).addTo(map).bindPopup(content);
+      const icon = L.divIcon({ className: 'cm-pin', iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -22],
+        html: '<span class="cm-ring"></span><span class="cm-disc"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" fill="currentColor"/></svg></span>' });
+      this.marker = L.marker(at, { icon, alt: this.name() }).addTo(map).bindPopup(this.popup(this.name(), this.address()));
       this.timer = setTimeout(() => { if (this.map) map.invalidateSize(); }, 250);
     } catch { /* the address and route links below stay usable */ }
   }

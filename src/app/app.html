@@ -35,29 +35,34 @@
       <span>{{ t('nav.reports') }}</span>
     </a>
     }
-    @if (auth.canAny('settings.view', 'profile.view', 'team.view', 'clinical.view')) {
-    <a class="item" routerLink="/setup" routerLinkActive="active" ariaCurrentWhenActive="page">
-      <i class="fa-solid fa-gear" aria-hidden="true"></i>
-      <span>{{ t('nav.setup') }}</span>
-    </a>
-    }
-
     <div class="tools">
       @if (auth.user(); as me) {
-        <button class="item" type="button" (click)="auth.signOut()" [attr.aria-label]="t('nav.signout') + ': ' + me.name" [attr.title]="me.name">
-          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-          <span>{{ t('nav.signout') }}</span>
+        <button class="item account" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-haspopup="menu" aria-controls="account-menu" [attr.aria-label]="t('nav.account') + ': ' + me.name">
+          <span class="avatar" aria-hidden="true">{{ initials(me.name) }}</span>
+          <span>{{ t('nav.account') }}</span>
         </button>
+        @if (menuOpen()) {
+          <div class="menu" id="account-menu" role="menu">
+            <div class="menu-head">
+              <span class="avatar" aria-hidden="true">{{ initials(me.name) }}</span>
+              <span class="who"><strong>{{ me.name }}</strong><small>{{ roleLabel(me.role) }}</small></span>
+            </div>
+            @if (auth.canAny('settings.view', 'profile.view', 'team.view', 'clinical.view')) {
+              <a role="menuitem" routerLink="/setup" (click)="menuOpen.set(false)"><i class="fa-solid fa-gear" aria-hidden="true"></i>{{ t('nav.setup') }}</a>
+            }
+            <button role="menuitem" type="button" (click)="i18n.setLang(nextLang())">
+              <i class="fa-solid fa-globe" aria-hidden="true"></i>{{ t('nav.language') }}<em>{{ nextLangLabel() }}</em>
+            </button>
+            <!-- Both icons are always in the markup; CSS shows one. The server can't know the system theme. -->
+            <button role="menuitem" type="button" class="theme" (click)="themeService.toggle()">
+              <i class="fa-regular fa-moon icon-to-dark" aria-hidden="true"></i><i class="fa-regular fa-sun icon-to-light" aria-hidden="true"></i>{{ themeService.theme() === 'dark' ? t('theme.toLight') : t('theme.toDark') }}
+            </button>
+            <button role="menuitem" type="button" class="out" (click)="menuOpen.set(false); auth.signOut()">
+              <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>{{ t('nav.signout') }}
+            </button>
+          </div>
+        }
       }
-      <button class="item" type="button" (click)="i18n.setLang(nextLang())" [attr.aria-label]="t('nav.language') + ': ' + nextLangLabel()" [attr.title]="nextLangLabel()">
-        <i class="fa-solid fa-globe" aria-hidden="true"></i>
-        <span>{{ nextLangShort() }}</span>
-      </button>
-      <!-- Both icons are always in the markup; CSS shows one. The server can't know the system theme. -->
-      <button class="item theme" type="button" (click)="themeService.toggle()" [attr.aria-label]="themeService.theme() === 'dark' ? t('theme.toLight') : t('theme.toDark')">
-        <i class="fa-regular fa-moon icon-to-dark" aria-hidden="true"></i>
-        <i class="fa-regular fa-sun icon-to-light" aria-hidden="true"></i>
-      </button>
     </div>
   </nav>
 

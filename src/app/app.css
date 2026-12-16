@@ -95,3 +95,17 @@
   overflow: hidden;
 }
 
+
+/* Account button at the bottom of the rail: one place for settings, language, theme and sign-out. */
+.tools { position: relative; }
+.avatar { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--app-text); color: var(--app-bg); font: 600 12px/1 var(--app-font, inherit); }
+.menu { position: absolute; left: calc(100% + 1px); bottom: 0; z-index: 60; width: 260px; background: var(--app-bg); border: 1px solid var(--app-line); display: flex; flex-direction: column; }
+.menu-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--app-line); }
+.menu-head .who { display: flex; flex-direction: column; min-width: 0; }
+.menu-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-head small { color: var(--app-muted, var(--app-text)); opacity: .7; }
+.menu a, .menu button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--app-line); background: transparent; color: var(--app-text); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.menu a:last-child, .menu button:last-child { border-bottom: 0; }
+.menu a:hover, .menu button:hover { background: var(--app-hover, var(--app-line)); }
+.menu i { width: 16px; text-align: center; }
+.menu em { margin-inline-start: auto; font-style: normal; opacity: .7; }
