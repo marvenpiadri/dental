@@ -14,7 +14,7 @@ import { STATE_DOT, ToothState } from '../three/jaw-scene';
 import { home } from '../copy/home';
 import { Seo } from '../core/seo';
 
-@Component({ selector: 'ds-home', imports: [RouterLink, Jaw, Implant, Braces, Chart, ScheduleDemo, Laptop], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './home.html' })
+@Component({ selector: 'ds-home', imports: [RouterLink, Jaw, Implant, Braces, Chart, ScheduleDemo, Laptop], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './home.html', styleUrl: './home.css' })
 export class Home {
   protected readonly site = inject(SiteService);
   protected readonly c = this.site.pick(home);
