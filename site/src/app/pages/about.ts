@@ -43,20 +43,8 @@ const copy = pair(
 
 @Component({
   selector: 'ds-about', changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<section class="wrap about"><h1>{{ c().h1 }}</h1><p class="intro">{{ c().intro }}</p>
-    <div class="grid"><h2>{{ c().why.h2 }}</h2><div class="prose">@for (t of c().why.ps; track t) { <p>{{ t }}</p> }</div></div>
-    <div class="grid"><h2>{{ c().now.h2 }}</h2><ul>@for (it of c().now.items; track it.h) { <li><h3>{{ it.h }}</h3><p>{{ it.p }}</p><p class="st">{{ it.st }}</p></li> }</ul></div>
-    <div class="grid"><h2>{{ c().how.h2 }}</h2><ul>@for (it of c().how.items; track it.h) { <li><h3>{{ it.h }}</h3><p>{{ it.p }}</p></li> }</ul></div>
-    <div class="grid"><h2>{{ c().next.h2 }}</h2><ul>
-      <li><h3><a class="link" [href]="appUrl">{{ c().next.software }}</a></h3><p>{{ c().next.softwareP }}</p></li>
-      <li><h3><a class="link" [routerLink]="['/', lang(), 'partnership']">{{ c().next.partner }}</a></h3><p>{{ c().next.partnerP }}</p></li>
-    </ul></div>
-  </section>`,
-  styles: `.about { padding-block: calc(var(--bar) + 88px) 140px; } h1 { font-size: clamp(2.6rem, 6vw, 5.2rem); } .intro { margin-top: 24px; max-width: 52ch; color: var(--mute); font-size: 1.2rem; }
-    h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); } .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 48px; margin-top: 88px; padding-top: 32px; border-top: 1px solid var(--rule); }
-    ul { list-style: none; margin: 0; padding: 0; } .grid li { padding-bottom: 28px; } .grid li + li { padding-top: 28px; border-top: 1px solid var(--rule); } h3 { font-size: 1.35rem; margin-bottom: 8px; } .grid p { max-width: 58ch; color: var(--mute); } .st { margin-top: 10px; font: 500 14px/1 var(--mono); color: var(--ink) !important; }
-    .prose p { max-width: 58ch; color: var(--mute); font-size: 1.1rem; } .prose p + p { margin-top: 16px; } h3 .link { font-size: inherit; } .credits p { color: var(--mute); }
-    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; gap: 24px; } }`,
+  templateUrl: './about.html',
+  styleUrl: './about.css',
   imports: [RouterLink],
 })
 export class About {

@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  /* One row is a fifth of the page width, so the teeth stay tall at every width; the cap keeps both rows on one screen. */
+  --row-height: clamp(260px, 20vw, 42svh);
+}
+
+.board {
+  position: relative;
+  border-block: 1px solid var(--rule);
+  background: var(--bg);
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  height: var(--row-height);
+}
+.row + .row { border-top: 1px solid var(--ink); }
+
+.cell {
+  position: relative;
+  border-right: 1px solid var(--rule);
+}
+.cell:last-child { border-right: 0; }
+.cell.midline { border-left: 1px solid var(--ink); }
+
+/* The FDI number sits at the outer edge of the arch: top for the upper row, bottom for the lower. */
+.number {
+  position: absolute;
+  inset-inline: 0;
+  top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: 500 14px/1 var(--mono);
+  color: var(--mute);
+}
+.lower .number { top: auto; bottom: 10px; }
+
+.mark {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid rgb(0 0 0 / 0.35);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  padding: 20px var(--gutter) 0;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--mute);
+}
+.key li { display: inline-flex; align-items: center; gap: 9px; }
+
+.toggle { min-height: 40px; padding: 0 18px; }
+
+.fail { padding: 20px var(--gutter) 0; color: var(--mute); font-size: 14px; }

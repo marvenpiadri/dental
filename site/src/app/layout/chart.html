@@ -1,0 +1,24 @@
+<div class="board" #board role="img" [attr.aria-label]="label()">
+  <canvas #c aria-hidden="true"></canvas>
+  @for (row of rows; track $index) {
+    <div class="row" aria-hidden="true">
+      @for (n of row; track n) {
+        <div class="cell" [attr.data-fdi]="n" [class.midline]="n === 21 || n === 31" [class.lower]="n > 30">
+          <span class="number">
+            {{ n }}
+            @if (state(n); as s) { <i class="mark" [style.background]="dots[s]" [title]="names()[s]"></i> }
+          </span>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<div class="foot">
+  <ul class="key" [attr.aria-label]="keyLabel()">
+    @for (s of order; track s) { <li><i class="mark" [style.background]="dots[s]"></i>{{ names()[s] }}</li> }
+  </ul>
+  <button type="button" class="btn toggle" [attr.aria-pressed]="!spin()" (click)="spin.set(!spin())">{{ spin() ? pause() : play() }}</button>
+</div>
+
+@if (failed()) { <p class="fail">{{ label() }}</p> }

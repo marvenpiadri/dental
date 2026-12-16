@@ -1,0 +1,5 @@
+.about { padding-block: calc(var(--bar) + 88px) 140px; } h1 { font-size: clamp(2.6rem, 6vw, 5.2rem); } .intro { margin-top: 24px; max-width: 52ch; color: var(--mute); font-size: 1.2rem; }
+h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); } .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 48px; margin-top: 88px; padding-top: 32px; border-top: 1px solid var(--rule); }
+ul { list-style: none; margin: 0; padding: 0; } .grid li { padding-bottom: 28px; } .grid li + li { padding-top: 28px; border-top: 1px solid var(--rule); } h3 { font-size: 1.35rem; margin-bottom: 8px; } .grid p { max-width: 58ch; color: var(--mute); } .st { margin-top: 10px; font: 500 14px/1 var(--mono); color: var(--ink) !important; }
+.prose p { max-width: 58ch; color: var(--mute); font-size: 1.1rem; } .prose p + p { margin-top: 16px; } h3 .link { font-size: inherit; } .credits p { color: var(--mute); }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; gap: 24px; } }

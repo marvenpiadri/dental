@@ -13,7 +13,7 @@ export class ChartScene {
   private teeth = new Map<number, { spin: T.Group; face: number }>();
   private cells: { fdi: number; el: Element }[] = [];
   private raf = 0; private last = 0; private angle = 0; private spinning = true; private visible = true; private io!: IntersectionObserver; private ro!: ResizeObserver;
-  private dist = 60; private topDist = 40;
+  private dist = 60; private topDist = 40; private big = 1;
 
   static async create(canvas: HTMLCanvasElement, grid: HTMLElement): Promise<ChartScene> {
     const [three, env, d] = await Promise.all([import('three'), import('three/examples/jsm/environments/RoomEnvironment.js'), load()]);
@@ -57,9 +57,10 @@ export class ChartScene {
       this.teeth.set(fdi, { spin, face: -Math.atan2(bv.x, bv.z) });
       big = Math.max(big, h);
     }
+    this.big = big;
     this.dist = (big * 0.5) / Math.tan((this.camera.fov * Math.PI) / 360);
     this.camera.position.set(0, 0, this.dist); this.camera.lookAt(0, 0, 0);
-    this.topDist = this.dist * 0.55; // the occlusal view is of the crown only, so it can come closer
+    this.topDist = this.dist * 0.62; // the occlusal view is of the crown only, so it can come closer
     this.cells = [...grid.querySelectorAll('[data-fdi]')].map((el) => ({ fdi: +(el.getAttribute('data-fdi') as string), el }));
     this.ro = new ResizeObserver(() => this.resize(canvas)); this.ro.observe(canvas); this.resize(canvas);
     this.io = new IntersectionObserver((e) => { this.visible = e[0].isIntersecting; this.kick(); }); this.io.observe(canvas);
@@ -77,20 +78,27 @@ export class ChartScene {
   private draw(): void {
     const c = this.renderer.domElement, box = c.getBoundingClientRect(), r = this.renderer;
     r.setScissorTest(true); r.setClearColor(0x000000, 0); r.clear();
-    const view = (x: number, y: number, w: number, h: number, cam: T.PerspectiveCamera, t: { spin: T.Group }) => {
-      r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); r.render(this.scene, cam);
+    const half = Math.tan((this.camera.fov * Math.PI) / 360);
+    /** Draw one tooth into its slot. The camera backs off just enough that a narrow slot never clips the tooth, and leaves a little air around it. */
+    const view = (x: number, y: number, w: number, h: number, cam: T.PerspectiveCamera, base: number, span: number, up: number) => {
+      const aspect = w / h, back = Math.max(base * 1.1, span / (2 * half * aspect));
+      r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); cam.aspect = aspect; cam.updateProjectionMatrix();
+      if (up === 0) cam.position.set(0, 0, back); else cam.position.set(0, up * back, 0);
+      cam.lookAt(0, 0, 0); r.render(this.scene, cam);
     };
+    const NUMBER = 36, GAP = 8; // px: the FDI number at the outer edge, and the air between the views
     for (const { fdi, el } of this.cells) {
       const t = this.teeth.get(fdi); if (!t) continue;
       const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue;
       const upper = fdi < 30, x = b.left - box.left, top = b.top - box.top, w = b.width, H = b.height;
       // Same layout as the app's chart: the FDI number at the outer edge, the tooth in the middle, the occlusal view toward the midline.
-      const toothY = top + H * (upper ? 0.12 : 0.3), toothH = H * 0.58, topY = top + H * (upper ? 0.71 : 0.03), topH = H * 0.26;
+      const room = H - NUMBER - GAP * 3, topH = room * 0.27, toothH = room - topH;
+      const toothY = upper ? top + NUMBER : top + GAP + topH + GAP, topY = upper ? top + H - GAP - topH : top + GAP;
       const flip = (y: number, h: number) => box.height - y - h;
       t.spin.rotation.y = t.face + this.angle; t.spin.visible = true;
-      view(x, flip(toothY, toothH), w, toothH, this.camera, t);
-      this.topCam.position.set(0, upper ? -this.topDist : this.topDist, 0); this.topCam.up.set(0, 0, upper ? 1 : -1); this.topCam.lookAt(0, 0, 0);
-      view(x, flip(topY, topH), w, topH, this.topCam, t);
+      view(x, flip(toothY, toothH), w, toothH, this.camera, this.dist, this.big * 0.62, 0);
+      this.topCam.up.set(0, 0, upper ? 1 : -1);
+      view(x, flip(topY, topH), w, topH, this.topCam, this.topDist, this.big * 0.62, upper ? -1 : 1);
       t.spin.visible = false;
     }
   }

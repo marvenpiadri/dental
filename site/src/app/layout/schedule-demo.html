@@ -1,0 +1,344 @@
+<div class="dcal-shell" [class.sidebar-open]="sidebarOpen()">
+  <!-- Left App Sidebar -->
+  <aside class="dcal-sidebar">
+    <div class="sb-scroll">
+      <div class="sb-sec">
+        <p class="sb-h">{{ c().sidebar.dentists }}</p>
+        @for (d of c().dentists; track d.id) {
+          <label class="sb-cat">
+            <input type="checkbox" class="sr-only" [checked]="visibleDentists().has(d.id)" (change)="toggleDentist(d.id)" />
+            <span class="sb-box" [class.on]="visibleDentists().has(d.id)" [style.--dc]="d.color">
+              <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M2.2 6.3l2.6 2.6L9.8 3.5" />
+              </svg>
+            </span>
+            <span class="sb-name">{{ d.name }}</span>
+          </label>
+        }
+      </div>
+
+      <!-- Live Waiting Room -->
+      <div class="sb-sec sb-wr">
+        <p class="sb-h">
+          <span>{{ c().sidebar.waiting }}</span>
+          <span class="sb-cnt">{{ waiting().length }}</span>
+        </p>
+        @for (v of waiting(); track v.id) {
+          <button type="button" class="wr-row" (click)="openVisit(v.id)">
+            <span class="wr-dot" [style.background]="dentistColor(v.dentistId)"></span>
+            <span class="wr-text">
+              <span class="wr-name">{{ patientName(v.patientId) }}</span>
+              <span class="wr-meta">{{ label(v.startMin) }} · {{ dentistName(v.dentistId) }} · {{ waited(v) }} {{ c().waitedSuffix }}</span>
+            </span>
+          </button>
+        } @empty {
+          <p class="wr-empty">{{ c().sidebar.noWaiting }}</p>
+        }
+        @if (inTreatmentCount() > 0) {
+          <p class="wr-treat">▶ {{ inTreatmentCount() }} {{ c().sidebar.inTreatment }}</p>
+        }
+      </div>
+
+      <!-- Chair Legend -->
+      <div class="sb-sec">
+        <p class="sb-h">{{ c().sidebar.chairs }}</p>
+        <ul class="sb-chairs">
+          @for (ch of c().chairs; track ch.id) {
+            <li><span class="ch-sw" [style.background]="ch.color"></span><span>{{ ch.name }}</span></li>
+          }
+        </ul>
+      </div>
+
+      <label class="sb-filter">
+        <input type="checkbox" [checked]="showCancelled()" (change)="showCancelled.set($any($event.target).checked)" />
+        <span>{{ c().sidebar.showCancelled }}</span>
+      </label>
+    </div>
+
+    <!-- Mini Calendar -->
+    <div class="sb-mini">
+      <div class="mini-head">{{ monthLabel() }}</div>
+      <div class="mini-grid">
+        @for (wd of c().weekdays; track wd) {
+          <span class="mini-wd">{{ wd.slice(0, 1) }}</span>
+        }
+        @for (cell of miniDays(); track cell.offset) {
+          <button
+            type="button"
+            class="mini-day"
+            [class.is-today]="cell.offset === 0"
+            [class.is-focus]="cell.offset === dayOffset()"
+            (click)="jumpDay(cell.offset)"
+          >
+            {{ cell.dayNum }}
+          </button>
+        }
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Calendar Surface -->
+  <section class="dcal-main">
+    <!-- App Toolbar -->
+    <div class="tb-bar">
+      <div class="tb-left">
+        <button type="button" class="tb-menu-btn" aria-label="Sidebar" (click)="sidebarOpen.set(!sidebarOpen())">☰</button>
+        <button type="button" class="tb-new" (click)="openCreate()">
+          <span aria-hidden="true">+</span>
+          <span>{{ c().newBtn }}</span>
+        </button>
+      </div>
+
+      <div class="tb-seg" role="tablist">
+        <button type="button" role="tab" [class.active]="view() === 'day'" (click)="view.set('day')">{{ c().views.day }}</button>
+        <button type="button" role="tab" [class.active]="view() === 'week'" (click)="view.set('week')">{{ c().views.week }}</button>
+        <button type="button" role="tab" [class.active]="view() === 'month'" (click)="view.set('month')">{{ c().views.month }}</button>
+      </div>
+
+      <div class="tb-right">
+        @if (view() === 'day') {
+          <div class="tb-group" role="group">
+            <button type="button" [class.on]="groupBy() === 'chair'" (click)="groupBy.set('chair')">{{ c().columns.chairs }}</button>
+            <button type="button" [class.on]="groupBy() === 'dentist'" (click)="groupBy.set('dentist')">{{ c().columns.dentists }}</button>
+          </div>
+        }
+        <label class="tb-search">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" />
+            <path d="M13.5 13.5L17 17" />
+          </svg>
+          <input type="search" [placeholder]="c().searchPlaceholder" [value]="search()" (input)="search.set($any($event.target).value)" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Heading & Navigation -->
+    <div class="tb-head">
+      <h3 class="tb-title">{{ headingTitle() }}</h3>
+      <div class="tb-nav">
+        <button type="button" class="nav-b sq" aria-label="Previous" (click)="stepDate(-1)">‹</button>
+        <button type="button" class="nav-b td" (click)="dayOffset.set(0)">{{ c().todayBtn }}</button>
+        <button type="button" class="nav-b sq" aria-label="Next" (click)="stepDate(1)">›</button>
+      </div>
+    </div>
+
+    <!-- Day / Week Time Grid -->
+    @if (view() !== 'month') {
+      <div class="tg-wrap">
+        <div class="tg-sticky">
+          <div class="tg-gutter"></div>
+          <div class="tg-head-cols" [style.--cols]="columns().length">
+            @for (col of columns(); track col.id) {
+              <div class="tg-head-col" [class.is-today]="col.isToday">
+                <span class="tg-col-title">{{ col.label }}</span>
+                @if (col.sub) {
+                  <span class="tg-col-sub">{{ col.sub }}</span>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="tg-body">
+          <div class="tg-gutter">
+            <div class="tg-hours" [style.height.px]="(to - from) * px">
+              @for (h of hours; track h) {
+                <span class="tg-hour-lbl" [style.top.px]="(h - from) * px">{{ label(h) }}</span>
+              }
+              @if (dayOffset() === 0) {
+                <span class="tg-now-pill" [style.top.px]="(nowMin - from) * px">{{ label(nowMin) }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="tg-cols" [style.--cols]="columns().length" [style.height.px]="(to - from) * px">
+            @if (dayOffset() === 0) {
+              <div class="tg-now-line" [style.top.px]="(nowMin - from) * px"><i class="tg-now-dot"></i></div>
+            }
+            @for (col of columns(); track col.id) {
+              <div class="tg-col" (click)="onSlotClick($event, col)">
+                @for (v of visitsForColumn(col); track v.id) {
+                  <button
+                    type="button"
+                    class="ev"
+                    [class.is-sel]="selectedId() === v.id"
+                    [class.is-done]="v.status === 'completed'"
+                    [class.is-cancel]="v.status === 'cancelled'"
+                    [style.top.px]="(v.startMin - from) * px + 1"
+                    [style.height.px]="v.durationMin * px - 3"
+                    [style.--ev-bar]="dentistColor(v.dentistId)"
+                    [style.--ev-bg]="chairColor(v.chairId)"
+                    (click)="onEventClick($event, v.id)"
+                  >
+                    <div class="ev-top">
+                      <span class="ev-name">{{ patientName(v.patientId) }}</span>
+                      <span class="ev-time">{{ label(v.startMin) }}</span>
+                    </div>
+                    <div class="ev-sub">{{ typeName(v.type) }} · {{ c().statuses[v.status] }}</div>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    } @else {
+      <!-- Month View -->
+      <div class="mv-wrap">
+        <div class="mv-wds">
+          @for (wd of c().weekdays; track wd) {
+            <span>{{ wd }}</span>
+          }
+        </div>
+        <div class="mv-grid">
+          @for (cell of monthCells(); track cell.offset) {
+            <div class="mv-cell" [class.is-today]="cell.offset === 0" (click)="jumpToDayView(cell.offset)">
+              <span class="mv-num">{{ cell.dayNum }}</span>
+              <div class="mv-evs">
+                @for (v of visitsForDay(cell.offset).slice(0, 3); track v.id) {
+                  <button
+                    type="button"
+                    class="mv-chip"
+                    [style.borderLeftColor]="dentistColor(v.dentistId)"
+                    (click)="onEventClick($event, v.id)"
+                  >
+                    <span>{{ label(v.startMin) }}</span>
+                    <b>{{ patientName(v.patientId) }}</b>
+                  </button>
+                }
+                @if (visitsForDay(cell.offset).length > 3) { <span class="mv-more">+{{ visitsForDay(cell.offset).length - 3 }} {{ c().moreSuffix }}</span> }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Right-hand Appointment Detail Slide-over Panel (mirrors den-appointment-panel) -->
+    @if (selected(); as ap) {
+      <aside class="pn" role="complementary">
+        <header class="pn-top">
+          <span class="pn-status" [class.is-alert]="ap.status === 'arrived'">
+            {{ c().statuses[ap.status] }}
+          </span>
+          <button type="button" class="pn-close" [attr.aria-label]="c().panel.close" (click)="selectedId.set(null)">✕</button>
+        </header>
+
+        <div class="pn-body">
+          <h4 class="pn-patient">{{ patientName(ap.patientId) }}</h4>
+          <p class="pn-phone">{{ patientPhone(ap.patientId) }}</p>
+
+          <dl class="pn-facts">
+            <div>
+              <dt>{{ c().panel.when }}</dt>
+              <dd>{{ formatDate(ap.dayOffset) }} · {{ label(ap.startMin) }}–{{ label(ap.startMin + ap.durationMin) }} ({{ ap.durationMin }} {{ c().minSuffix }})</dd>
+            </div>
+            <div>
+              <dt>{{ c().panel.dentist }}</dt>
+              <dd>
+                <span class="pn-dot" [style.background]="dentistColor(ap.dentistId)"></span>
+                {{ dentistName(ap.dentistId) }} · {{ dentistSpecialty(ap.dentistId) }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ c().panel.chair }}</dt>
+              <dd>{{ chairName(ap.chairId) }}</dd>
+            </div>
+            <div>
+              <dt>{{ c().panel.type }}</dt>
+              <dd>{{ typeName(ap.type) }}</dd>
+            </div>
+          </dl>
+
+          @if (transitionsFor(ap.status).length) {
+            <div class="pn-actions">
+              @for (tr of transitionsFor(ap.status); track tr) {
+                <button
+                  type="button"
+                  class="pn-act"
+                  [class.primary]="tr !== 'cancelled'"
+                  [class.danger]="tr === 'cancelled'"
+                  (click)="transitionVisit(ap.id, tr)"
+                >
+                  {{ c().actions[tr] }}
+                </button>
+              }
+            </div>
+          }
+
+          <p class="pn-hist-h">{{ c().panel.history }}</p>
+          <ol class="pn-hist">
+            @for (h of ap.history; track $index) {
+              <li><span>{{ histText(h.text) }}</span><span class="pn-at">{{ histAt(h.at) }}</span></li>
+            }
+          </ol>
+        </div>
+      </aside>
+    }
+
+    <!-- New Appointment Inline Modal (mirrors den-appointment-editor) -->
+    @if (editorOpen()) {
+      <div class="ed-backdrop" (click)="editorOpen.set(false)">
+        <form class="ed" (click)="$event.stopPropagation()" (submit)="$event.preventDefault(); saveBooking()">
+          <div class="ed-top">
+            <h4>{{ c().editor.title }}</h4>
+            <button type="button" class="pn-close" (click)="editorOpen.set(false)">✕</button>
+          </div>
+          <div class="ed-fields">
+            <label>
+              <span>{{ c().editor.patient }}</span>
+              <select [value]="draftPatient()" (change)="draftPatient.set($any($event.target).value)">
+                @for (p of c().patients; track p.id) {
+                  <option [value]="p.id">{{ p.name }}</option>
+                }
+              </select>
+            </label>
+            <div class="ed-two">
+              <label>
+                <span>{{ c().editor.dentist }}</span>
+                <select [value]="draftDentist()" (change)="draftDentist.set($any($event.target).value)">
+                  @for (d of c().dentists; track d.id) {
+                    <option [value]="d.id">{{ d.name }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span>{{ c().editor.chair }}</span>
+                <select [value]="draftChair()" (change)="draftChair.set($any($event.target).value)">
+                  @for (ch of c().chairs; track ch.id) {
+                    <option [value]="ch.id">{{ ch.name }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <div class="ed-two">
+              <label>
+                <span>{{ c().editor.type }}</span>
+                <select [value]="draftType()" (change)="draftType.set($any($event.target).value)">
+                  @for (t of c().types; track t.id) {
+                    <option [value]="t.id">{{ t.h }} ({{ t.min }} {{ c().minSuffix }})</option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span>{{ c().editor.time }}</span>
+                <select [value]="draftTime()" (change)="draftTime.set(+$any($event.target).value)">
+                  @for (m of timeSlots; track m) {
+                    <option [value]="m">{{ label(m) }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            @if (bookingError()) {
+              <p class="ed-err">{{ bookingError() }}</p>
+            }
+          </div>
+          <div class="ed-foot">
+            <button type="button" class="ed-cancel" (click)="editorOpen.set(false)">{{ c().editor.cancel }}</button>
+            <button type="submit" class="ed-save">{{ c().editor.save }}</button>
+          </div>
+        </form>
+      </div>
+    }
+  </section>
+</div>

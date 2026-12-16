@@ -51,7 +51,7 @@ export const home = pair(
     },
     scheduleHead: {
       h2: 'Your whole day on one grid.',
-      lead: 'Switch between day, week and month, filter by dentist, open a visit to see its timeline, or book an empty slot.',
+      lead: 'The calendar is the clinic’s shared day. Chairs or dentists run as columns, and the waiting room sits beside the grid. Switch between day, week and month, filter by dentist, open a visit to see its timeline, or book an empty slot. This one is live, so try it.',
       note: 'Demo data, not real patients. Nothing you do here is saved.',
     },
     schedule: {
@@ -140,6 +140,7 @@ export const home = pair(
       locale: 'en',
       rel: { today: 'Today', yesterday: 'Yesterday', twoDays: '2 days ago', whatsapp: 'Confirmed on WhatsApp' },
       waitedSuffix: 'min wait',
+      moreSuffix: 'more',
     } as ScheduleCopy,
     retention: {
       kicker: 'Patient flow & retention',
@@ -162,7 +163,8 @@ export const home = pair(
     },
     chart: {
       h2: 'All 32 teeth, each one in 3D.',
-      lead: 'This is the chart your team works in: the 32 permanent teeth in FDI numbering, upper arch on top and lower below. Every tooth is a live 3D model turning on its own axis, so a finding shows on the tooth itself and not only as a symbol.',
+      lead: 'This is the chart your team works in: the 32 permanent teeth in FDI numbering, upper arch on top and lower below. Every tooth is a live 3D model, so a finding shows on the tooth itself and not only as a symbol.',
+      how: 'Read it column by column. The number is the tooth’s FDI address, the coloured square marks a finding, and the small view beside each tooth is the same tooth seen from above.',
       label: 'An odontogram of all 32 teeth, each a rotating 3D tooth, with a few invented findings marked.',
       key: 'Findings shown on the teeth', pause: 'Pause rotation', play: 'Turn the teeth',
       note: 'Demonstration chart with invented findings, not a patient.',
@@ -192,7 +194,7 @@ export const home = pair(
     },
     flow: {
       h2: 'The chart doesn’t stop at the tooth.',
-      lead: 'Each step reads from the one before it.',
+      lead: 'A visit follows one thread, from the chart to the invoice. Each step reads from the one before it.',
       steps: [
         { h: 'Chart', p: 'Findings go on the tooth by surface, with the plan kept beside them.' },
         { h: 'Plan', p: 'The treatment plan is its own view of the chart. Planned work is never shown as done.' },
@@ -203,6 +205,7 @@ export const home = pair(
     },
     clinic: {
       h2: 'Everyone sees what they need. Nobody sees what they don’t.',
+      lead: 'Access is set by role and checked by the server. Each clinic is its own account, with its own team and patients.',
       items: [
         { h: 'Six roles', p: 'Owner, administrator, dentist, assistant, receptionist and accountant start from their own defaults: clinical records with clinical roles, money with billing roles. The owner adjusts them one permission at a time.' },
         { h: 'Checked on the server', p: 'Permissions are enforced by the server on every request, not just hidden on screen.' },
@@ -284,7 +287,7 @@ export const home = pair(
     },
     scheduleHead: {
       h2: 'Toute votre journée sur une seule grille.',
-      lead: 'Passez du jour à la semaine ou au mois, filtrez par dentiste, ouvrez une visite pour voir son historique, ou réservez un créneau libre.',
+      lead: 'Le calendrier est la journée partagée du cabinet. Les fauteuils ou les dentistes forment les colonnes, et la salle d’attente se trouve à côté de la grille. Passez du jour à la semaine ou au mois, filtrez par dentiste, ouvrez une visite pour voir son historique, ou réservez un créneau libre. Celui-ci est vivant : essayez-le.',
       note: 'Données de démonstration, pas de vrais patients. Rien de ce que vous faites ici n’est enregistré.',
     },
     schedule: {
@@ -373,6 +376,7 @@ export const home = pair(
       locale: 'fr',
       rel: { today: 'Aujourd’hui', yesterday: 'Hier', twoDays: 'Il y a 2 jours', whatsapp: 'Confirmé sur WhatsApp' },
       waitedSuffix: 'min d’attente',
+      moreSuffix: 'de plus',
     } as ScheduleCopy,
     retention: {
       kicker: 'parcours & fidélisation patient',
@@ -395,7 +399,8 @@ export const home = pair(
     },
     chart: {
       h2: 'Les 32 dents, chacune en 3D.',
-      lead: 'Voici le schéma sur lequel travaille votre équipe : les 32 dents permanentes en numérotation FDI, arcade supérieure en haut, inférieure en bas. Chaque dent est un modèle 3D qui tourne sur son axe : un constat se voit sur la dent elle-même, pas seulement sous forme de symbole.',
+      lead: 'Voici le schéma sur lequel travaille votre équipe : les 32 dents permanentes en numérotation FDI, arcade supérieure en haut, inférieure en bas. Chaque dent est un modèle 3D vivant : un constat se voit sur la dent elle-même, pas seulement sous forme de symbole.',
+      how: 'Lisez-le colonne par colonne. Le numéro est l’adresse FDI de la dent, le carré de couleur signale un constat, et la petite vue à côté de chaque dent est la même dent vue de dessus.',
       label: 'Un odontogramme des 32 dents, chacune une dent 3D en rotation, avec quelques constats inventés.',
       key: 'Constats affichés sur les dents', pause: 'Arrêter la rotation', play: 'Faire tourner les dents',
       note: 'Schéma de démonstration aux constats inventés, pas un patient.',
@@ -425,7 +430,7 @@ export const home = pair(
     },
     flow: {
       h2: 'Le schéma ne s’arrête pas à la dent.',
-      lead: 'Chaque étape s’appuie sur la précédente.',
+      lead: 'Une visite suit un seul fil, du schéma à la facture. Chaque étape s’appuie sur la précédente.',
       steps: [
         { h: 'Constater', p: 'Les observations vont sur la dent, par face, avec le plan à côté.' },
         { h: 'Planifier', p: 'Le plan de traitement est une vue à part du schéma. Un soin prévu n’apparaît jamais comme réalisé.' },
@@ -436,6 +441,7 @@ export const home = pair(
     },
     clinic: {
       h2: 'Chacun voit ce qu’il lui faut. Personne ne voit le reste.',
+      lead: 'L’accès dépend du rôle et il est vérifié par le serveur. Chaque cabinet est un compte à part, avec son équipe et ses patients.',
       items: [
         { h: 'Six rôles', p: 'Propriétaire, administrateur, dentiste, assistant, réceptionniste et comptable partent de droits par défaut : le dossier clinique aux rôles cliniques, l’argent aux rôles de facturation. Le propriétaire les ajuste permission par permission.' },
         { h: 'Vérifié côté serveur', p: 'Les droits sont appliqués par le serveur à chaque requête, et pas seulement masqués à l’écran.' },

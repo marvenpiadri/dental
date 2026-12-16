@@ -6,8 +6,8 @@ import type { JawScene, ToothState } from '../three/jaw-scene';
 @Component({
   selector: 'ds-jaw',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<canvas #c role="img" [attr.aria-label]="label()"></canvas><div class="jlayer" #l></div>@if (failed()) { <p class="jfail">{{ label() }}</p> }`,
-  styles: `:host { display: block; touch-action: pan-y; cursor: grab; } canvas { width: 100%; height: 100%; } :host(:active) { cursor: grabbing; }`,
+  templateUrl: './jaw.html',
+  styleUrl: './jaw.css',
 })
 export class Jaw {
   readonly step = input(0);

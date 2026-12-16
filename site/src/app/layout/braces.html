@@ -1,0 +1,10 @@
+<canvas #c role="img" [attr.aria-label]="label()"></canvas>
+<ul class="parts" role="group" [attr.aria-label]="allLabel()">
+  <li><button type="button" [attr.aria-pressed]="sel() === -1" (click)="pick(-1)">{{ allLabel() }}</button></li>
+  @for (p of parts(); track p.h; let i = $index) { <li><button type="button" [attr.aria-pressed]="sel() === i" (click)="pick(i)">{{ p.h }}</button></li> }
+</ul>
+<p class="cap" aria-live="polite">@if (sel() >= 0) { <b>{{ parts()[sel()].h }}</b> {{ parts()[sel()].p }} } @else { {{ hint() }} }</p>
+<div class="cut"><span>{{ together() }}</span>
+  <mat-slider class="amount" min="0" max="100" step="1" [attr.aria-label]="together() + ' / ' + apart()"><input matSliderThumb [value]="amount()" (input)="onAmount(+$any($event.target).value)" [attr.aria-label]="together() + ' / ' + apart()" /></mat-slider>
+  <span>{{ apart() }}</span></div>
+@if (failed()) { <p class="mfail">{{ label() }}</p> }

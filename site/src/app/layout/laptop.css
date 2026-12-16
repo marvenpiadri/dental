@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  width: 100%;
+}
+.mb-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+}
+
+/* Upper Aluminum Lid & Bezel */
+.mb-lid-outer {
+  position: relative;
+  margin-inline: 6.9%;
+  padding: 0.34% 0.34% 0;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, #cfd4dc 0%, #aeb5c0 100%);
+  box-shadow: 0 32px 64px -36px rgba(11, 13, 18, 0.55);
+  transition: background 0.25s ease;
+}
+
+.mb-lid-bezel {
+  position: relative;
+  padding: 1.7% 1.55% 2.15%;
+  border-radius: 13px 13px 0 0;
+  background: #0a0c10;
+}
+
+.mb-notch {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 6;
+  transform: translateX(-50%);
+  width: 9.2%;
+  height: 2.8%;
+  min-height: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0c10;
+  border-radius: 0 0 7px 7px;
+}
+.mb-cam {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #38bdf8 0%, #0f172a 68%);
+  box-shadow: 0 0 0 1px #272d38;
+}
+
+.mb-screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #0b0d12;
+}
+
+.mb-shot {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  clip-path: inset(100% 0 0 0);
+  opacity: 0.92;
+  transition:
+    clip-path 0.56s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.4s ease;
+}
+.mb-shot.is-active {
+  z-index: 2;
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+}
+
+.mb-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  user-select: none;
+  display: block;
+}
+.mb-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #9ca2ae;
+  font-size: 14px;
+  background: #101216;
+}
+
+.mb-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 34%, transparent 35%);
+}
+
+.mb-hinge {
+  position: relative;
+  height: 5px;
+  background: linear-gradient(180deg, #171a21 0%, #2a303a 100%);
+}
+
+/* Unibody Deck SVG */
+.mb-deck-wrap {
+  margin-top: -1px;
+}
+.mb-deck-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
