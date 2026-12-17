@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_CONFIG } from './api-config';
 
 /** What GET /v1/auth/me says about the signed-in person. The cookie is HttpOnly: nothing secret reaches the page, and every call is checked again on the server. */
-export interface Me { id: string; clinicId: string; name: string; role: string; permissions: string[] }
+export interface Me { id: string; clinicId: string; name: string; role: string; permissions: string[]; photoFileId?: string | null }
 
 @Injectable({ providedIn: 'root' })
 export class ApiSession {

@@ -17,7 +17,7 @@ import { ToothArt, artKey, type Template } from './tooth-art.service';
     <button type="button" class="tile" [class.compact]="compact()" [class.selected]="selected()" [class.planned]="planned()" [attr.aria-pressed]="selected()" [attr.aria-label]="label()" (click)="click($event)">
       @if (upper() && !hideNumber()) { <span class="no">{{ shown() }}</span> }
       <span class="art" #art [style.transform]="transform()" [hidden]="live()"></span>
-      @if (live()) { <span class="real live" #liveEl [class.skeleton]="!ready()" aria-hidden="true"></span> }
+      @if (live()) { <span class="real live" #liveEl aria-hidden="true"></span> }
       @if (!upper() && !hideNumber()) { <span class="no">{{ shown() }}</span> }
     </button>
   `,
@@ -80,9 +80,8 @@ export class ToothTileComponent implements OnDestroy {
   private readonly liveTeeth = inject(LiveTeeth);
   /** The tooth is a live 3D model drawn into this tile's viewport while the 3D setting is on. */
   protected readonly live = computed(() => this.browser && this.store.view3d());
-  protected readonly ready = computed(() => this.liveTeeth.drawn().has(this.liveTeeth.key(this.no(), this.compact() ? 'top' : 'front')));
   private readonly liveEl = viewChild<ElementRef<HTMLElement>>('liveEl');
-  private liveKey: [number, 'front' | 'top'] | null = null;
+  private liveKey: [number, 'front' | 'top', HTMLElement] | null = null;
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('art');
   private svg: SVGElement | null = null;
@@ -104,8 +103,8 @@ export class ToothTileComponent implements OnDestroy {
       const el = this.liveEl()?.nativeElement;
       if (this.store.view3d() && el) {
         const mk = this.marked(), no = this.no(), st = this.state(), pulp = this.showHealthyPulp() && !this.compact(), kind = this.compact() ? 'top' : 'front';
-        if (this.liveKey && (this.liveKey[0] !== no || this.liveKey[1] !== kind)) this.liveTeeth.remove(...this.liveKey);
-        this.liveKey = [no, kind];
+        if (this.liveKey && (this.liveKey[0] !== no || this.liveKey[1] !== kind || this.liveKey[2] !== el)) this.liveTeeth.remove(...this.liveKey);
+        this.liveKey = [no, kind, el];
         this.liveTeeth.set(no, kind, el, st, pulp, mk);
         return;
       }

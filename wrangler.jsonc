@@ -2,7 +2,6 @@
 // every other host (app.dontalist.com) is the CRM (Angular SSR). Custom domains are attached in the Cloudflare dashboard. Clinic data lives in the separate dental-api service.
 // Secrets are NOT in this file. Set them with `wrangler secret put` (production) or .dev.vars (local, git-ignored):
 //   PUBLIC_API_URL          optional: the API's address, no trailing slash. Unset = https://api.<APP_ORIGIN's domain> (public clinic pages, sitemap, sign-in check, and /config.json for the app)
-//   GOOGLE_MAPS_SERVER_KEY  optional; address lookup for pasted Maps links
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dontalist",

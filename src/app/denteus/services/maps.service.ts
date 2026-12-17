@@ -2,6 +2,7 @@ import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { PLACE_FIELDS, PlaceResult } from '../rules/places-rules';
 import { MapsLink, isShortLink, parseMapsLink } from '../rules/maps-link';
+import { API_CONFIG } from '../../core/api/api-config';
 
 export interface Suggestion { placeId: string; text: string }
 export type LinkError = 'signin' | 'rate' | 'bad' | 'google';
@@ -17,6 +18,7 @@ export type LinkResult = { link: MapsLink; geo?: PlaceResult } | { error: LinkEr
 export class MapsService {
   private readonly doc = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly api = inject(API_CONFIG);
   readonly key = this.browser ? (this.doc.querySelector('meta[name="dontalist-maps-key"]')?.getAttribute('content') ?? '').trim() : '';
   readonly available = this.key.length > 0;
   private library?: Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -36,13 +38,14 @@ export class MapsService {
   }
 
   /**
-   * Reads a pasted Google Maps link. The server follows short links and, when it has a geocoding key, adds the address;
+   * Reads a pasted Google Maps link. The API (the only place that sees the session) follows short links and, when it has a geocoding key, adds the address;
    * if the server can't be reached a full link is still read here, so coordinates always work.
    * Failures say why: `signin` (401), `rate` (429), `bad` (not a readable Google Maps link), `google` (Google did not answer).
    */
   async fromLink(raw: string, lang: string): Promise<LinkResult> {
     try {
-      const res = await fetch(`/api/maps-link?u=${encodeURIComponent(raw)}&lang=${lang}`);
+      if (!this.api.url) throw new Error('local mode');
+      const res = await fetch(`${this.api.url}/v1/maps-link?u=${encodeURIComponent(raw)}&lang=${lang}`, { credentials: 'include' });
       if (res.ok) { const { geo, address: _a, ...link } = (await res.json()) as MapsLink & { geo?: PlaceResult; address?: string }; return { link, geo }; }
       if (res.status === 401) return { error: 'signin' };
       if (res.status === 429) return { error: 'rate' };

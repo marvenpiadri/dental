@@ -37,6 +37,17 @@ const errKey: Record<string, 'prof.link.bad' | 'prof.link.signin' | 'prof.link.r
           @default { <p class="note warn" role="alert">{{ t(errKey[linkState()] ?? 'prof.link.bad') }}</p> }
         }
 
+        @if (clinic(); as c) {
+          <div class="line"><span class="lab">{{ t('loc.map') }}</span>
+            <div class="ctl col">
+              @if (c.profile?.lat !== undefined && c.profile?.lng !== undefined) {
+                <den-clinic-map [lat]="c.profile!.lat!" [lng]="c.profile!.lng!" [name]="c.name" [address]="c.address" [label]="t('loc.map')" googleLabel="Google Maps" />
+                @if (mapUrl(); as u) { <a [href]="u" target="_blank" rel="noopener">{{ t('prof.checkMap') }}</a> }
+              } @else { <p class="muted">{{ t('loc.map.empty') }}</p> }
+            </div>
+          </div>
+        }
+
         @if (maps.available) {
         <div class="line">
           <label class="lab" for="loc-search">{{ t('prof.search') }}</label>
@@ -62,16 +73,6 @@ const errKey: Record<string, 'prof.link.bad' | 'prof.link.signin' | 'prof.link.r
         <div class="line"><label class="lab" for="loc-postal">{{ t('loc.postal') }}</label>
           <div class="ctl"><input id="loc-postal" class="input" maxlength="20" [placeholder]="t('loc.postal.ph')" [value]="clinic()?.postalCode ?? ''" autocomplete="postal-code" (change)="save({ postalCode: $any($event.target).value.trim() || undefined })" /></div></div>
 
-        <div class="line"><span class="lab">{{ t('loc.map') }}</span>
-          <div class="ctl col">
-            @if (clinic(); as c) {
-              @if (c.profile?.lat !== undefined && c.profile?.lng !== undefined) {
-                <den-clinic-map [lat]="c.profile!.lat!" [lng]="c.profile!.lng!" [name]="c.name" [address]="c.address" [label]="t('loc.map')" googleLabel="Google Maps" />
-                @if (mapUrl(); as u) { <a [href]="u" target="_blank" rel="noopener">{{ t('prof.checkMap') }}</a> }
-              } @else { <p class="muted">{{ t('loc.map.empty') }}</p> }
-            }
-          </div>
-        </div>
       </section>
 
       <section class="card" [attr.aria-label]="t('loc.regional')">

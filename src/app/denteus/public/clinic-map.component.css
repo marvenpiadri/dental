@@ -2,10 +2,14 @@ den-clinic-map { display: block; }
 den-clinic-map .cm-canvas { height: 320px; border: 1.5px solid var(--app-text); background: var(--app-subtle); --cm-pin-edge: var(--app-bg); z-index: 0; position: relative; }
 den-clinic-map .cm-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0 0; font-size: 15px; }
 den-clinic-map .cm-links a { color: inherit; text-underline-offset: 3px; min-height: 24px; }
-/* Black and white tiles. Dark theme inverts them so the map does not glare. */
-den-clinic-map .leaflet-tile-pane { filter: grayscale(1) contrast(1.05); }
-:root[data-theme='dark'] den-clinic-map .leaflet-tile-pane { filter: invert(1) grayscale(1) contrast(.85) brightness(.95); }
-den-clinic-map .cm-pin { color: var(--app-text); background: none; border: 0; }
+/* Black and white tiles, as on the clinic website. Dark theme inverts them so the map does not glare. */
+den-clinic-map .leaflet-tile { filter: grayscale(1) contrast(.95); }
+:root[data-theme='dark'] den-clinic-map .leaflet-tile { filter: grayscale(1) invert(1) hue-rotate(180deg) brightness(.82) contrast(.9); }
+den-clinic-map .cm-pin { color: var(--app-bg); background: none; border: 0; }
+den-clinic-map .cm-disc { position: absolute; inset: 4px; display: grid; place-items: center; border-radius: 50%; background: var(--app-text); border: 2px solid var(--app-bg); box-shadow: 0 4px 14px #0006; }
+den-clinic-map .cm-ring { position: absolute; inset: 0; border-radius: 50%; background: var(--app-text); opacity: .35; animation: cm-ping 2.2s cubic-bezier(0, 0, .2, 1) infinite; }
+@keyframes cm-ping { 0% { transform: scale(.6); opacity: .5; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { den-clinic-map .cm-ring { animation: none; opacity: .15; } }
 den-clinic-map .leaflet-container { font: inherit; height: 100%; background: var(--app-subtle); }
 den-clinic-map .leaflet-popup-content-wrapper, den-clinic-map .leaflet-popup-tip { background: var(--app-panel, #fff); color: var(--app-text); border-radius: 4px; }
 den-clinic-map .leaflet-popup-content { margin: 10px 14px; line-height: 1.4; }

@@ -12,7 +12,7 @@ import { LiveTeeth } from './live-teeth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.view3d()) {
-      <span class="live" #liveEl [class.skeleton]="!ready()" [class.ro]="readonly()" aria-hidden="true" (click)="click($event)"></span>
+      <span class="live" #liveEl [class.ro]="readonly()" aria-hidden="true" (click)="click($event)"></span>
     } @else {
       <den-surface-cube [no]="no()" [state]="state()" [readonly]="readonly()" [marked]="marked()" (pick)="pick.emit($event)" />
     }
@@ -37,17 +37,17 @@ export class CrownTopComponent {
   private readonly liveTeeth = inject(LiveTeeth);
   private readonly liveEl = viewChild<ElementRef<HTMLElement>>('liveEl');
   private liveNo: number | null = null;
-  protected readonly ready = computed(() => this.liveTeeth.drawn().has(this.liveTeeth.key(this.no(), 'top')));
+  private liveHost: HTMLElement | null = null;
 
   constructor() {
     effect(() => {
       const el = this.liveEl()?.nativeElement, no = this.no(), st = this.state(), mk = this.marked();
-      if (this.liveNo !== null && (this.liveNo !== no || !el)) { this.liveTeeth.remove(this.liveNo, 'top'); this.liveNo = null; }
+      if (this.liveNo !== null && (this.liveNo !== no || !el || el !== this.liveHost)) { if (this.liveHost) this.liveTeeth.remove(this.liveNo, 'top', this.liveHost); this.liveNo = null; }
       if (!el) return;
-      this.liveNo = no;
+      this.liveNo = no; this.liveHost = el;
       this.liveTeeth.set(no, 'top', el, st, false, mk);
     });
-    inject(DestroyRef).onDestroy(() => { if (this.liveNo !== null) this.liveTeeth.remove(this.liveNo, 'top'); });
+    inject(DestroyRef).onDestroy(() => { if (this.liveNo !== null && this.liveHost) this.liveTeeth.remove(this.liveNo, 'top', this.liveHost); });
   }
 
   protected click(e: MouseEvent): void {

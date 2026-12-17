@@ -54,6 +54,8 @@ interface Pending { edit: ToothEdit | 'edentulous'; teeth: number[]; diverging: 
 })
 export class DentalChartComponent {
   protected readonly liveTeeth = inject(LiveTeeth);
+  /** Both pictures of a tooth (front and biting side) are on the canvas: until then the cell shows one loading block. */
+  protected toothReady(n: number): boolean { const d = this.liveTeeth.drawn(); return d.has(this.liveTeeth.key(n, 'front')) && d.has(this.liveTeeth.key(n, 'top')); }
   private readonly archesEl = viewChild<ElementRef<HTMLElement>>('arches');
   private readonly attachLive = effect(() => { const el = this.archesEl()?.nativeElement ?? null; if (el) this.liveTeeth.attach(el); });
   private readonly detachLive = inject(DestroyRef).onDestroy(() => { const el = this.archesEl()?.nativeElement; if (el) this.liveTeeth.detach(el); });

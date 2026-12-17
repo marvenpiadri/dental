@@ -243,7 +243,7 @@ export class PatientProfileComponent {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = size;
       canvas.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size); // centred square crop
-      this.store.setPhoto(id, canvas.toDataURL('image/jpeg', 0.85));
+      await this.store.setPhotoImage(id, canvas);
     } catch { /* not a readable image: keep the current photo */ }
   }
 }

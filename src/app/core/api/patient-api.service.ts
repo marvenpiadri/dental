@@ -11,10 +11,10 @@ export interface PatientQuery { q?: string; archived?: boolean; alert?: boolean;
 const OPTIONAL = ['email', 'birthDate', 'sex', 'country', 'city', 'address', 'mapUrl', 'emergencyName', 'emergencyPhone', 'language', 'referral', 'alert', 'notes'] as const;
 
 /** The API sends null for "not set"; the app's Patient type uses a missing key. Only core-record fields come this way: sections (medical, chart, invoices) load from their own endpoints. */
-export const toPatient = (r: Record<string, unknown>): Patient => {
+export const toPatient = (r: Record<string, unknown>, photoUrl: (fileId: string) => string = () => ''): Patient => {
   const p: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(r)) if (v !== null && v !== undefined) p[k] = v;
-  delete p['photoFileId'];
+  if (p['photoFileId']) p['photo'] = photoUrl(String(p['photoFileId']));
   return p as unknown as Patient;
 };
 
@@ -30,6 +30,7 @@ export const toBody = (input: PatientInput): Record<string, unknown> => {
 export class PatientApi {
   private readonly http = inject(HttpClient);
   private readonly api = inject(ApiSession);
+  private readonly photoUrl = (fileId: string): string => this.api.url(`/files/${encodeURIComponent(fileId)}/content`);
 
   async list(q: PatientQuery = {}): Promise<PatientPage> {
     let params = new HttpParams().set('limit', String(q.limit ?? 50));
@@ -38,10 +39,10 @@ export class PatientApi {
     if (q.alert) params = params.set('alert', 'true');
     if (q.cursor) params = params.set('cursor', q.cursor);
     const r = await firstValueFrom(this.http.get<{ items: Record<string, unknown>[]; nextCursor: string | null }>(this.api.url('/patients'), { params }));
-    return { items: r.items.map(toPatient), nextCursor: r.nextCursor };
+    return { items: r.items.map((x) => toPatient(x, this.photoUrl)), nextCursor: r.nextCursor };
   }
   async get(id: string): Promise<Patient> {
-    return toPatient(await firstValueFrom(this.http.get<Record<string, unknown>>(this.api.url(`/patients/${encodeURIComponent(id)}`))));
+    return toPatient(await firstValueFrom(this.http.get<Record<string, unknown>>(this.api.url(`/patients/${encodeURIComponent(id)}`))), this.photoUrl);
   }
   create(input: PatientInput): Promise<{ id: string; number: string }> {
     return firstValueFrom(this.http.post<{ id: string; number: string }>(this.api.url('/patients'), toBody(input)));
@@ -52,6 +53,8 @@ export class PatientApi {
   async setConsent(id: string, value: 'granted' | 'declined' | undefined): Promise<void> {
     await firstValueFrom(this.http.patch(this.api.url(`/patients/${encodeURIComponent(id)}`), { whatsappConsent: value ?? null }));
   }
+  /** The picture is a plain file: deleting it clears the patient's photo on the server. */
+  async deletePhoto(fileId: string): Promise<void> { await firstValueFrom(this.http.delete(this.api.url(`/files/${encodeURIComponent(fileId)}`))); }
   async archive(id: string, on: boolean): Promise<void> {
     await firstValueFrom(this.http.post(this.api.url(`/patients/${encodeURIComponent(id)}/${on ? 'archive' : 'unarchive'}`), {}));
   }
@@ -65,7 +68,7 @@ export class PatientApi {
   /** Files that look like the same person (same phone, or a very similar name). At most 10, from the server. */
   async duplicates(id: string): Promise<Patient[]> {
     const r = await firstValueFrom(this.http.get<{ items: Record<string, unknown>[] }>(this.api.url(`/patients/${encodeURIComponent(id)}/duplicates`)));
-    return r.items.map(toPatient);
+    return r.items.map((x) => toPatient(x, this.photoUrl));
   }
   /** Moves `dropId`'s records into `keepId` and archives `dropId`. The server refuses when the file holds records that must not move. */
   async merge(dropId: string, keepId: string): Promise<void> {
