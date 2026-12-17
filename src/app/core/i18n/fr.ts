@@ -773,6 +773,7 @@ export const fr: Record<keyof typeof en, string> = {
   'practice.trace.empty': 'Aucun implant enregistré.',
   'practice.trace.cycles.empty': 'Aucun cycle enregistré.',
   'nav.account': 'Compte',
+  'nav.preferences': 'Préférences',
   'nav.signout': 'Se déconnecter',
   'auth.title': 'Connexion à Dontalist',
   'auth.email': 'E-mail',

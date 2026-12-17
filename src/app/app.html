@@ -37,27 +37,34 @@
     }
     <div class="tools">
       @if (auth.user(); as me) {
-        <button class="item account" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-haspopup="menu" [attr.aria-controls]="menuOpen() ? 'account-menu' : null" [attr.aria-label]="t('nav.account') + ': ' + me.name">
-          <span class="avatar" aria-hidden="true">{{ initials(me.name) }}</span>
-          <span>{{ t('nav.account') }}</span>
+        <button class="item" type="button" (click)="toggle('prefs')" [attr.aria-expanded]="menu() === 'prefs'" aria-haspopup="menu" [attr.aria-controls]="menu() === 'prefs' ? 'prefs-menu' : null">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+          <span>{{ t('nav.preferences') }}</span>
         </button>
-        @if (menuOpen()) {
-          <div class="menu" id="account-menu" role="menu">
-            <div class="menu-head">
-              <span class="avatar" aria-hidden="true">{{ initials(me.name) }}</span>
-              <span class="who"><strong>{{ me.name }}</strong><small>{{ roleLabel(me.role) }}</small></span>
-            </div>
+        <button class="item profile" type="button" (click)="toggle('user')" [attr.aria-expanded]="menu() === 'user'" aria-haspopup="menu" [attr.aria-controls]="menu() === 'user' ? 'user-menu' : null" [attr.aria-label]="t('nav.account') + ': ' + me.name">
+          <span class="avatar" aria-hidden="true">@if (photoUrl()) { <img [src]="photoUrl()" alt="" /> } @else { {{ initials(me.name) }} }</span>
+        </button>
+        @if (menu() === 'prefs') {
+          <div class="menu" id="prefs-menu" role="menu">
             @if (auth.canAny('settings.view', 'profile.view', 'team.view', 'clinical.view')) {
-              <a role="menuitem" routerLink="/setup" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)"><i class="fa-solid fa-gear" aria-hidden="true"></i>{{ t('nav.setup') }}</a>
+              <a role="menuitem" routerLink="/setup" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menu.set(null)"><i class="fa-solid fa-gear" aria-hidden="true"></i>{{ t('nav.setup') }}</a>
             }
-            <button role="menuitem" type="button" (click)="i18n.setLang(nextLang()); menuOpen.set(false)">
+            <button role="menuitem" type="button" (click)="i18n.setLang(nextLang()); menu.set(null)">
               <i class="fa-solid fa-globe" aria-hidden="true"></i>{{ t('nav.language') }}<em>{{ nextLangLabel() }}</em>
             </button>
             <!-- Both icons are always in the markup; CSS shows one. The server can't know the system theme. -->
-            <button role="menuitem" type="button" class="theme" (click)="themeService.toggle(); menuOpen.set(false)">
+            <button role="menuitem" type="button" class="theme" (click)="themeService.toggle(); menu.set(null)">
               <i class="fa-regular fa-moon icon-to-dark" aria-hidden="true"></i><i class="fa-regular fa-sun icon-to-light" aria-hidden="true"></i>{{ themeService.theme() === 'dark' ? t('theme.toLight') : t('theme.toDark') }}
             </button>
-            <button role="menuitem" type="button" class="out" (click)="menuOpen.set(false); auth.signOut()">
+          </div>
+        }
+        @if (menu() === 'user') {
+          <div class="menu" id="user-menu" role="menu">
+            <div class="menu-head">
+              <span class="avatar" aria-hidden="true">@if (photoUrl()) { <img [src]="photoUrl()" alt="" /> } @else { {{ initials(me.name) }} }</span>
+              <span class="who"><strong>{{ me.name }}</strong><small>{{ roleLabel(me.role) }}</small></span>
+            </div>
+            <button role="menuitem" type="button" class="out" (click)="menu.set(null); auth.signOut()">
               <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>{{ t('nav.signout') }}
             </button>
           </div>
