@@ -139,7 +139,7 @@ export class LiveTeeth {
       const e = this.entries.get(k); if (!e) continue;
       const r = e.el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
       const x = r.left - box.left, y = H - (r.bottom - box.top), w = r.width, h = r.height;
-      const was = this.placed.get(k); if (was && (was.x !== x || was.y !== y || was.w !== w || was.h !== h)) this.wipe(c.gl, was);
+      const was = this.placed.get(k); if (was && (was.x !== x || was.y !== y || was.w !== w || was.h !== h)) this.wipe(c.gl, was, k);
       this.placed.set(k, { x, y, w, h });
       const s = this.scene(e.no, c.T, c.data, c.gl);
       this.drawing = true; this.need = false;
@@ -162,9 +162,9 @@ export class LiveTeeth {
   }
 
   /** Clears an old area, and queues any other tooth that overlaps it for a redraw. */
-  private wipe(gl: import('three').WebGLRenderer, a: { x: number; y: number; w: number; h: number }): void {
+  private wipe(gl: import('three').WebGLRenderer, a: { x: number; y: number; w: number; h: number }, own?: string): void {
     gl.setScissor(a.x, a.y, a.w, a.h); gl.clear();
-    for (const [k, p] of this.placed) if (p.x < a.x + a.w && a.x < p.x + p.w && p.y < a.y + a.h && a.y < p.y + p.h) this.dirty.add(k);
+    for (const [k, p] of this.placed) if (k !== own && p.x < a.x + a.w && a.x < p.x + p.w && p.y < a.y + a.h && a.y < p.y + p.h) this.dirty.add(k);
   }
 
   /** Same neck position the picture renderer reported, so drawings placed on the tooth stay aligned. */

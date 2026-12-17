@@ -42,7 +42,7 @@ export class CrownTopComponent {
   constructor() {
     effect(() => {
       const el = this.liveEl()?.nativeElement, no = this.no(), st = this.state(), mk = this.marked();
-      if (this.liveNo !== null && (this.liveNo !== no || !el)) { if (this.liveHost) this.liveTeeth.remove(this.liveNo, 'top', this.liveHost); this.liveNo = null; }
+      if (this.liveNo !== null && (this.liveNo !== no || !el || el !== this.liveHost)) { if (this.liveHost) this.liveTeeth.remove(this.liveNo, 'top', this.liveHost); this.liveNo = null; }
       if (!el) return;
       this.liveNo = no; this.liveHost = el;
       this.liveTeeth.set(no, 'top', el, st, false, mk);

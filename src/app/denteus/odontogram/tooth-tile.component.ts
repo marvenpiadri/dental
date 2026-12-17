@@ -103,7 +103,7 @@ export class ToothTileComponent implements OnDestroy {
       const el = this.liveEl()?.nativeElement;
       if (this.store.view3d() && el) {
         const mk = this.marked(), no = this.no(), st = this.state(), pulp = this.showHealthyPulp() && !this.compact(), kind = this.compact() ? 'top' : 'front';
-        if (this.liveKey && (this.liveKey[0] !== no || this.liveKey[1] !== kind)) this.liveTeeth.remove(...this.liveKey);
+        if (this.liveKey && (this.liveKey[0] !== no || this.liveKey[1] !== kind || this.liveKey[2] !== el)) this.liveTeeth.remove(...this.liveKey);
         this.liveKey = [no, kind, el];
         this.liveTeeth.set(no, kind, el, st, pulp, mk);
         return;
