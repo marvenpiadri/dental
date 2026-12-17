@@ -30,6 +30,8 @@ export class ClinicMapComponent implements OnDestroy {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private map: import('leaflet').Map | null = null;
   private marker: import('leaflet').Marker | null = null;
+  private gone = false;
+  private at = '';
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected google = () => `https://www.google.com/maps/dir/?api=1&destination=${this.lat()},${this.lng()}`;
@@ -42,8 +44,9 @@ export class ClinicMapComponent implements OnDestroy {
     effect(() => {
       const at: [number, number] = [this.lat(), this.lng()], name = this.name(), address = this.address();
       if (!this.map || !this.marker) return;
-      this.marker.setLatLng(at); this.marker.setPopupContent(this.popup(name, address));
-      this.map.setView(at, this.map.getZoom());
+      this.marker.setPopupContent(this.popup(name, address));
+      if (String(at) === this.at) return; // only a new place moves the view, so the visitor's panning is kept when the name or address changes
+      this.at = String(at); this.marker.setLatLng(at); this.map.setView(at, this.map.getZoom());
     });
   }
 
@@ -58,7 +61,8 @@ export class ClinicMapComponent implements OnDestroy {
     try {
       const mod = await import('leaflet');
       const L = (typeof mod.map === 'function' ? mod : (mod as unknown as { default: typeof mod }).default) as typeof import('leaflet');
-      const at: [number, number] = [this.lat(), this.lng()];
+      if (this.gone) return;
+      const at: [number, number] = [this.lat(), this.lng()]; this.at = String(at);
       const map = L.map(this.canvas().nativeElement, { center: at, zoom: 16, scrollWheelZoom: false });
       this.map = map;
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
@@ -69,5 +73,5 @@ export class ClinicMapComponent implements OnDestroy {
     } catch { /* the address and route links below stay usable */ }
   }
 
-  ngOnDestroy(): void { clearTimeout(this.timer); this.map?.remove(); this.map = null; }
+  ngOnDestroy(): void { this.gone = true; clearTimeout(this.timer); this.map?.remove(); this.map = null; }
 }

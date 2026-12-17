@@ -156,6 +156,8 @@ export interface Patient {
   waiting?: { since: string };
   /** Small JPEG data URL (see the profile's photo picker). Optional, added whenever the clinic likes. */
   photo?: string;
+  /** Server mode: the stored picture's file id (the picture itself is `photo`, a link). */
+  photoFileId?: string;
 }
 
 /** Ticked conditions are ids from `CONDITIONS` (patient-rules.ts); allergies and medications are free text the dentist reads, never interpreted. */

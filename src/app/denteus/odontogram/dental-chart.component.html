@@ -114,6 +114,7 @@
               }
               <den-tooth-tile [no]="n" [display]="num(n)" [state]="stateOf(n)" [findings]="findingsOf(n)" [label]="toothLabel(n)" [hideNumber]="true" [marked]="open3d() === n ? areas() : []" [showBase]="shown().globals.showBase" [showHealthyPulp]="shown().globals.showHealthyPulp" [selected]="selected().includes(n)" (pick)="pick(n, $event)" (dblclick)="openTooth(n)" />
               <span class="num">{{ num(n) }}</span>
+              @if (store.view3d() && !toothReady(n)) { <span class="skel skeleton" aria-hidden="true"></span> }
             </div>
           }
         }

@@ -107,5 +107,6 @@
 .menu a, .menu button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--app-line); background: transparent; color: var(--app-text); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .menu a:last-child, .menu button:last-child { border-bottom: 0; }
 .menu a:hover, .menu button:hover { background: var(--app-hover, var(--app-line)); }
+.menu a.active { background: var(--app-subtle, var(--app-hover)); font-weight: 600; }
 .menu i { width: 16px; text-align: center; }
 .menu em { margin-inline-start: auto; font-style: normal; opacity: .7; }

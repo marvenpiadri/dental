@@ -79,7 +79,7 @@
           </div>
           <div class="quick">
             @if ((reminders()?.appointment ?? wa(p.phone)); as link) { <a class="btn btn--icon" [href]="link" target="_blank" rel="noopener" [attr.aria-label]="'WhatsApp'" title="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a> }
-            @if (p.photo) { <button type="button" class="btn" (click)="store.setPhoto(p.id, undefined)">{{ t('profile.photo.remove') }}</button> }
+            @if (p.photo) { <button type="button" class="btn" (click)="store.removePhoto(p.id)">{{ t('profile.photo.remove') }}</button> }
           </div>
         </div>
         @if (store.loaded()) {

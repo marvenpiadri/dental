@@ -12,7 +12,7 @@ import { LiveTeeth } from './live-teeth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.view3d()) {
-      <span class="live" #liveEl [class.skeleton]="!ready()" [class.ro]="readonly()" aria-hidden="true" (click)="click($event)"></span>
+      <span class="live" #liveEl [class.ro]="readonly()" aria-hidden="true" (click)="click($event)"></span>
     } @else {
       <den-surface-cube [no]="no()" [state]="state()" [readonly]="readonly()" [marked]="marked()" (pick)="pick.emit($event)" />
     }
@@ -38,7 +38,6 @@ export class CrownTopComponent {
   private readonly liveEl = viewChild<ElementRef<HTMLElement>>('liveEl');
   private liveNo: number | null = null;
   private liveHost: HTMLElement | null = null;
-  protected readonly ready = computed(() => this.liveTeeth.drawn().has(this.liveTeeth.key(this.no(), 'top')));
 
   constructor() {
     effect(() => {

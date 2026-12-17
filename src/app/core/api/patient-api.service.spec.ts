@@ -15,8 +15,10 @@ describe('PatientApi (unit, mock HTTP)', () => {
   });
   afterEach(() => ctl.verify());
 
-  it('maps nulls to missing keys and never exposes the photo file id', () => {
-    expect(toPatient({ id: 'a', fullName: 'Ann', phone: null, email: null, mapUrl: 'https://maps.google.com/?ll=1,2', photoFileId: 'f' })).toEqual({ id: 'a', fullName: 'Ann', mapUrl: 'https://maps.google.com/?ll=1,2' });
+  it('maps nulls to missing keys and turns the photo file id into a picture link', () => {
+    const r = { id: 'a', fullName: 'Ann', phone: null, email: null, mapUrl: 'https://maps.google.com/?ll=1,2', photoFileId: 'f' };
+    expect(toPatient(r, (id) => `/files/${id}/content`)).toEqual({ id: 'a', fullName: 'Ann', mapUrl: 'https://maps.google.com/?ll=1,2', photoFileId: 'f', photo: '/files/f/content' });
+    expect(toPatient({ id: 'b', fullName: 'Bo', photoFileId: null })).toEqual({ id: 'b', fullName: 'Bo' });
   });
 
   it('sends empty optional fields as null so a save can clear them', () => {

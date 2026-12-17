@@ -37,7 +37,7 @@
     }
     <div class="tools">
       @if (auth.user(); as me) {
-        <button class="item account" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-haspopup="menu" aria-controls="account-menu" [attr.aria-label]="t('nav.account') + ': ' + me.name">
+        <button class="item account" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-haspopup="menu" [attr.aria-controls]="menuOpen() ? 'account-menu' : null" [attr.aria-label]="t('nav.account') + ': ' + me.name">
           <span class="avatar" aria-hidden="true">{{ initials(me.name) }}</span>
           <span>{{ t('nav.account') }}</span>
         </button>
@@ -48,13 +48,13 @@
               <span class="who"><strong>{{ me.name }}</strong><small>{{ roleLabel(me.role) }}</small></span>
             </div>
             @if (auth.canAny('settings.view', 'profile.view', 'team.view', 'clinical.view')) {
-              <a role="menuitem" routerLink="/setup" (click)="menuOpen.set(false)"><i class="fa-solid fa-gear" aria-hidden="true"></i>{{ t('nav.setup') }}</a>
+              <a role="menuitem" routerLink="/setup" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)"><i class="fa-solid fa-gear" aria-hidden="true"></i>{{ t('nav.setup') }}</a>
             }
-            <button role="menuitem" type="button" (click)="i18n.setLang(nextLang())">
+            <button role="menuitem" type="button" (click)="i18n.setLang(nextLang()); menuOpen.set(false)">
               <i class="fa-solid fa-globe" aria-hidden="true"></i>{{ t('nav.language') }}<em>{{ nextLangLabel() }}</em>
             </button>
             <!-- Both icons are always in the markup; CSS shows one. The server can't know the system theme. -->
-            <button role="menuitem" type="button" class="theme" (click)="themeService.toggle()">
+            <button role="menuitem" type="button" class="theme" (click)="themeService.toggle(); menuOpen.set(false)">
               <i class="fa-regular fa-moon icon-to-dark" aria-hidden="true"></i><i class="fa-regular fa-sun icon-to-light" aria-hidden="true"></i>{{ themeService.theme() === 'dark' ? t('theme.toLight') : t('theme.toDark') }}
             </button>
             <button role="menuitem" type="button" class="out" (click)="menuOpen.set(false); auth.signOut()">
