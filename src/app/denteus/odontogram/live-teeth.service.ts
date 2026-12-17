@@ -137,7 +137,8 @@ export class LiveTeeth {
     for (const k of [...this.dirty]) {
       this.dirty.delete(k);
       const e = this.entries.get(k); if (!e) continue;
-      const r = e.el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+      const r = e.el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) { const was = this.placed.get(k); if (was) { this.wipe(c.gl, was, k); this.placed.delete(k); } continue; } // hidden or collapsed: its old picture must not stay
       const x = r.left - box.left, y = H - (r.bottom - box.top), w = r.width, h = r.height;
       const was = this.placed.get(k); if (was && (was.x !== x || was.y !== y || was.w !== w || was.h !== h)) this.wipe(c.gl, was, k);
       this.placed.set(k, { x, y, w, h });
