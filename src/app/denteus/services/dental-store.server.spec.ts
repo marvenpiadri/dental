@@ -282,6 +282,21 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     ctl.expectOne(`${ROOT}/patients/p1`).flush(null); await done; // no PUT /medical: ctl.verify() would fail otherwise
   });
 
+  it('keeps a plan change made while the patient edit was saving', async () => {
+    await openFile();
+    const done = store.updatePatient('p1', { fullName: 'Ann B', phone: '1', medical: { conditions: ['asthma'], allergies: 'penicillin' } }); await tick();
+    (store as unknown as { patients: { update: (f: (l: { id: string }[]) => unknown[]) => void } }).patients.update((l) => l.map((p) => (p.id === 'p1' ? { ...p, plan: [{ id: 'during-save' }] } : p)));
+    ctl.expectOne(`${ROOT}/patients/p1`).flush(null); await done;
+    expect(store.patientMap().get('p1')?.plan?.map((i) => i.id)).toEqual(['during-save']);
+  });
+
+  it('tells the caller when a photo could not be saved, and shows the error', async () => {
+    await openFile();
+    const bad = { toBlob: (cb: (b: Blob | null) => void) => cb(null) } as unknown as HTMLCanvasElement;
+    await expect(store.setPhotoImage('p1', bad)).rejects.toThrow('The picture could not be prepared.');
+    expect(store.persistenceError()).toBe('Something went wrong.'); // the store's generic text for a non-API error
+  });
+
   const work = (done = true) => ({ patientId: 'p1', items: [{ id: 'tmp', procedure: 'filling', price: 400, status: done ? 'done' as const : 'planned' as const, tooth: '16', date: '2026-11-20' }], before: chartDto as Record<string, unknown>, after: { ...chartDto, teeth: { '11': { status: 'ok' }, '16': { status: 'filling' } } } as Record<string, unknown>, date: '2026-11-20', name: 'Filling', baselineNote: 'Baseline' });
 
   it('records work in order: the plan item, then (the chart changed) the baseline exam, the changed tooth only, and the exam', async () => {

@@ -244,6 +244,6 @@ export class PatientProfileComponent {
       canvas.width = canvas.height = size;
       canvas.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size); // centred square crop
       await this.store.setPhotoImage(id, canvas);
-    } catch { /* not a readable image: keep the current photo */ }
+    } catch { /* not a readable image, or the upload failed (the store shows that): keep the current photo */ }
   }
 }
