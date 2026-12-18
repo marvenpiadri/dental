@@ -367,12 +367,12 @@ export class DentalStore {
     if (!current) return null;
     const clean = tidy(input);
     await this.patientApi.update(id, clean);
-    const kept = current.medical?.legacyMatched; // the form does not edit it; the server record keeps it
+    const kept = (this.patientMap().get(id) ?? current).medical?.legacyMatched; // the form does not edit it; the server record keeps it (read after the save above, so a newer value wins)
     const medical = { ...(clean.medical ?? {}), ...(kept?.length ? { legacyMatched: kept } : {}) };
     if (JSON.stringify(medical) !== JSON.stringify(current.medical ?? {})) this.medicalVersions.set(id, await this.clinicalApi.saveMedical(id, medical, this.medicalVersions.get(id) ?? 0));
     const latest = this.patientMap().get(id) ?? current;
-    const patient: Patient = { ...tidy(input), id, number: current.number, createdAt: current.createdAt, odontogram: current.odontogram, examinations: current.examinations, chartRecoveries: current.chartRecoveries, plan: current.plan, payments: current.payments, invoices: current.invoices, letters: current.letters, prescriptions: current.prescriptions, patientAllergies: current.patientAllergies, insurances: current.insurances, patientMedications: current.patientMedications, archivedAt: current.archivedAt, messages: current.messages, whatsappConsent: current.whatsappConsent, whatsappConsentAt: current.whatsappConsentAt, visits: current.visits, proposals: current.proposals, waiting: current.waiting, photo: latest.photo, photoFileId: latest.photoFileId }; // the form doesn't edit these, so keep them (the picture may have changed during the saves above)
-    const matched = current.medical?.legacyMatched; // the patient form does not edit this, so keep it
+    const patient: Patient = { ...tidy(input), id, number: latest.number, createdAt: latest.createdAt, odontogram: latest.odontogram, examinations: latest.examinations, chartRecoveries: latest.chartRecoveries, plan: latest.plan, payments: latest.payments, invoices: latest.invoices, letters: latest.letters, prescriptions: latest.prescriptions, patientAllergies: latest.patientAllergies, insurances: latest.insurances, patientMedications: latest.patientMedications, archivedAt: latest.archivedAt, messages: latest.messages, whatsappConsent: latest.whatsappConsent, whatsappConsentAt: latest.whatsappConsentAt, visits: latest.visits, proposals: latest.proposals, waiting: latest.waiting, photo: latest.photo, photoFileId: latest.photoFileId }; // the form doesn't edit these, so keep them as they are now, not as they were before the saves above (the chart, plan or picture may have changed meanwhile)
+    const matched = latest.medical?.legacyMatched; // the patient form does not edit this, so keep it
     if (matched?.length) patient.medical = { ...patient.medical, legacyMatched: matched };
     this.patients.update((list) => list.map((p) => (p.id === id ? patient : p)));
     return patient;
@@ -442,7 +442,7 @@ export class DentalStore {
       const blob = await new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('The picture could not be prepared.'))), 'image/jpeg', 0.85));
       await this.uploads.upload('patient_photo', new File([blob], 'photo.jpg', { type: 'image/jpeg' }), { subjectId: patientId });
       this.cache([await this.patientApi.get(patientId)]);
-    } catch (e) { this.persistenceError.set(apiMessage(e)); }
+    } catch (e) { this.persistenceError.set(apiMessage(e)); throw e; } // shown, and the caller learns the save failed
   }
   async removePhoto(patientId: string): Promise<void> {
     const id = this.patientMap().get(patientId)?.photoFileId;
