@@ -367,12 +367,12 @@ export class DentalStore {
     if (!current) return null;
     const clean = tidy(input);
     await this.patientApi.update(id, clean);
-    const kept = current.medical?.legacyMatched; // the form does not edit it; the server record keeps it
+    const kept = (this.patientMap().get(id) ?? current).medical?.legacyMatched; // the form does not edit it; the server record keeps it (read after the save above, so a newer value wins)
     const medical = { ...(clean.medical ?? {}), ...(kept?.length ? { legacyMatched: kept } : {}) };
     if (JSON.stringify(medical) !== JSON.stringify(current.medical ?? {})) this.medicalVersions.set(id, await this.clinicalApi.saveMedical(id, medical, this.medicalVersions.get(id) ?? 0));
     const latest = this.patientMap().get(id) ?? current;
     const patient: Patient = { ...tidy(input), id, number: latest.number, createdAt: latest.createdAt, odontogram: latest.odontogram, examinations: latest.examinations, chartRecoveries: latest.chartRecoveries, plan: latest.plan, payments: latest.payments, invoices: latest.invoices, letters: latest.letters, prescriptions: latest.prescriptions, patientAllergies: latest.patientAllergies, insurances: latest.insurances, patientMedications: latest.patientMedications, archivedAt: latest.archivedAt, messages: latest.messages, whatsappConsent: latest.whatsappConsent, whatsappConsentAt: latest.whatsappConsentAt, visits: latest.visits, proposals: latest.proposals, waiting: latest.waiting, photo: latest.photo, photoFileId: latest.photoFileId }; // the form doesn't edit these, so keep them as they are now, not as they were before the saves above (the chart, plan or picture may have changed meanwhile)
-    const matched = current.medical?.legacyMatched; // the patient form does not edit this, so keep it
+    const matched = latest.medical?.legacyMatched; // the patient form does not edit this, so keep it
     if (matched?.length) patient.medical = { ...patient.medical, legacyMatched: matched };
     this.patients.update((list) => list.map((p) => (p.id === id ? patient : p)));
     return patient;

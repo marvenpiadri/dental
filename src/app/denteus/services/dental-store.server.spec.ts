@@ -290,6 +290,16 @@ describe('DentalStore clinic and appointments in server mode (unit, mock HTTP)',
     expect(store.patientMap().get('p1')?.plan?.map((i) => i.id)).toEqual(['during-save']);
   });
 
+  it('keeps the matched text as it is after the save, not as it was before', async () => {
+    await openFile();
+    const done = store.updatePatient('p1', { fullName: 'Ann', phone: '1', medical: { conditions: ['asthma', 'diabetes'], allergies: 'penicillin' } }); await tick();
+    (store as unknown as { patients: { update: (f: (l: { id: string; medical?: object }[]) => unknown[]) => void } }).patients.update((l) => l.map((p) => (p.id === 'p1' ? { ...p, medical: { ...p.medical, legacyMatched: ['y'] } } : p)));
+    ctl.expectOne(`${ROOT}/patients/p1`).flush(null); await tick();
+    const m = ctl.expectOne(`${P}/medical`); expect(m.request.body.legacyMatched).toEqual(['y']);
+    m.flush({ version: 6 }); await done;
+    expect(store.patientMap().get('p1')?.medical?.legacyMatched).toEqual(['y']);
+  });
+
   it('tells the caller when a photo could not be saved, and shows the error', async () => {
     await openFile();
     const bad = { toBlob: (cb: (b: Blob | null) => void) => cb(null) } as unknown as HTMLCanvasElement;
