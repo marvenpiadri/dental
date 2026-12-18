@@ -5,7 +5,7 @@ import { ToothSnap } from './tooth-snap.service';
 import { loadLib, makeToothScene, type LibData, type Three } from './tooth-scene';
 
 type Kind = 'front' | 'top';
-interface Entry { no: number; kind: Kind; el: HTMLElement; state: ToothRecord; pulp: boolean; marked: readonly string[] }
+interface Entry { host: HTMLElement | null; no: number; kind: Kind; el: HTMLElement; state: ToothRecord; pulp: boolean; marked: readonly string[] }
 type Scene = ReturnType<typeof makeToothScene>;
 type Area = { x: number; y: number; w: number; h: number };
 interface Layer {
@@ -75,14 +75,14 @@ export class LiveTeeth {
     if (!this.browser) return;
     const k = this.ekey(no, kind, el);
     if (!this.entries.has(k)) { this.watch?.observe(el); const h = this.hostOf(el); if (h) this.watch?.observe(h); }
-    this.entries.set(k, { no, kind, el, state, pulp, marked });
+    this.entries.set(k, { host: this.entries.get(k)?.host ?? this.hostOf(el), no, kind, el, state, pulp, marked });
     this.mark(k);
   }
   remove(no: number, kind: Kind, el: HTMLElement): void {
     const k = this.ekey(no, kind, el), e = this.entries.get(k);
     if (!e) return;
     this.watch?.unobserve(e.el); this.entries.delete(k); this.dirty.delete(k);
-    const L = this.layerOf(e.el), was = L?.placed.get(k); if (L && was) { L.stale.push(was); L.placed.delete(k); this.schedule(); }
+    const L = this.layerOf(e), was = L?.placed.get(k); if (L && was) { L.stale.push(was); L.placed.delete(k); this.schedule(); }
     const base = this.key(no, kind);
     if (![...this.entries.values()].some((x) => x.no === no && x.kind === kind)) this.drawn.update((s) => { const n = new Set(s); n.delete(base); return n; });
     this.all();
@@ -92,7 +92,7 @@ export class LiveTeeth {
   private mark(k: string): void { this.dirty.add(k); this.schedule(); }
   private schedule(): void { if (!this.frame && (this.dirty.size || [...this.layers.values()].some((l) => l.stale.length))) this.frame = requestAnimationFrame(() => { this.frame = 0; void this.flush(); }); }
 
-  private layerOf(el: HTMLElement): Layer | undefined { const h = this.hostOf(el); return h ? this.layers.get(h) : undefined; }
+  private layerOf(e: Entry): Layer | undefined { return e.host ? this.layers.get(e.host) : undefined; }
   private start() { return (this.lib ??= Promise.all([import('three') as Promise<Three>, loadLib()]).then(([T, data]) => ({ T, data }))); }
   private renderer(T: Three, host: HTMLElement, L: Layer) {
     return (L.gl ??= (async () => {
@@ -120,13 +120,13 @@ export class LiveTeeth {
     try { c = await this.start(); } catch { return; }
     // Group the pending teeth by the chart they sit in; a tile outside any chart has nowhere to draw.
     const hosts = new Set<HTMLElement>();
-    for (const k of [...this.dirty]) { const e = this.entries.get(k), h = e && this.hostOf(e.el); if (h) hosts.add(h); else this.dirty.delete(k); }
+    for (const k of [...this.dirty]) { const e = this.entries.get(k), h = e?.host; if (h) hosts.add(h); else this.dirty.delete(k); }
     for (const [h, L] of this.layers) if (L.stale.length) hosts.add(h);
     for (const host of hosts) {
       if (!host.isConnected) { this.layers.get(host)?.gl?.then((g) => { g.domElement.remove(); g.dispose(); }); this.layers.delete(host); continue; }
       let L = this.layers.get(host); if (!L) this.layers.set(host, L = { gl: null, placed: new Map(), stale: [], w: 0, h: 0 });
       let gl: import('three').WebGLRenderer;
-      try { gl = await this.renderer(c.T, host, L); } catch { for (const [k, e] of this.entries) if (this.hostOf(e.el) === host) this.dirty.delete(k); continue; } // no WebGL: leave the tiles blank, don't retry every frame
+      try { gl = await this.renderer(c.T, host, L); } catch { for (const [k, e] of this.entries) if (e.host === host) this.dirty.delete(k); continue; } // no WebGL: leave the tiles blank, don't retry every frame
       this.layer(c, host, L, gl);
     }
     this.schedule();
@@ -135,7 +135,7 @@ export class LiveTeeth {
   private layer(c: { T: Three; data: LibData }, host: HTMLElement, L: Layer, gl: import('three').WebGLRenderer): void {
     const canvas = gl.domElement;
     if (canvas.parentElement !== host) host.appendChild(canvas);
-    const mine = [...this.entries].filter(([, e]) => this.hostOf(e.el) === host);
+    const mine = [...this.entries].filter(([, e]) => e.host === host);
     const box = canvas.getBoundingClientRect();
     let need_w = 0, need_h = 0;
     for (const [, e] of mine) { const r = e.el.getBoundingClientRect(); need_w = Math.max(need_w, r.right - box.left); need_h = Math.max(need_h, r.bottom - box.top); }
