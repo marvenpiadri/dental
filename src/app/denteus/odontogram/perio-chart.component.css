@@ -62,7 +62,7 @@ button { font: inherit; color: var(--app-text); cursor: pointer; }
   .seg button { padding: 10px 12px; }
 }
 /* the chart: both arches, one column per tooth, same tiles as the odontogram */
-.host { overflow-x: auto; padding: 0; display: grid; gap: 14px; align-content: start; }
+.host { position: relative; overflow-x: auto; padding: 0; display: grid; gap: 14px; align-content: start; }
 .arch { display: grid; grid-template-columns: repeat(16, minmax(36px, 1fr)); align-items: stretch; }
 .tc { display: flex; flex-direction: column-reverse; align-items: stretch; min-width: 0; border-inline-end: 1px solid var(--app-line); }
 .arch.low .tc { flex-direction: column; }

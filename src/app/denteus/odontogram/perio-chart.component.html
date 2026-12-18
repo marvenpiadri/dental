@@ -20,7 +20,7 @@
     }
   </div>
   <div class="main">
-    <div class="host" role="group" [attr.aria-label]="t('dc.pv.title')">
+    <div class="host" data-live role="group" [attr.aria-label]="t('dc.pv.title')">
       @for (arch of arches(); track arch.key) {
         <div class="arch" [class.low]="arch.key === 'lower'">
           @for (c of arch.cols; track c.no) {
