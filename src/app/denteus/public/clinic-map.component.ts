@@ -65,7 +65,7 @@ export class ClinicMapComponent implements OnDestroy {
       const at: [number, number] = [this.lat(), this.lng()]; this.at = String(at);
       const map = L.map(this.canvas().nativeElement, { center: at, zoom: 16, scrollWheelZoom: false });
       this.map = map;
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
       const icon = L.divIcon({ className: 'cm-pin', iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -22],
         html: '<span class="cm-ring"></span><span class="cm-disc"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" fill="currentColor"/></svg></span>' });
       this.marker = L.marker(at, { icon, alt: this.name() }).addTo(map).bindPopup(this.popup(this.name(), this.address()));

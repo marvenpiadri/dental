@@ -31,7 +31,7 @@
 textarea.inl { resize: vertical; line-height: 1.5; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 4px 0 0; padding: 0; }
 .tags li { padding: 3px 12px; border: 1.5px solid var(--app-text); border-radius: 999px; font-size: 14px; font-weight: 600; }
-.cover { width: 100%; max-width: 640px; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--app-line); }
+.cover { width: 160px; height: 160px; aspect-ratio: 1 / 1; border-radius: 50%; object-fit: cover; border: 1px solid var(--app-line); }
 .thumbs { display: flex; flex-wrap: wrap; gap: 12px; }
 .thumbs figure { position: relative; margin: 0; }
 .thumbs img { display: block; width: 160px; height: 100px; object-fit: cover; border: 1px solid var(--app-line); }

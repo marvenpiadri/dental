@@ -459,7 +459,7 @@ export const en = {
   'prof.closure.reason': 'Reason (optional)',
   'prof.closure.add': 'Add closure',
   'prof.images': 'Photographs',
-  'prof.cover': 'Cover image',
+  'prof.cover': 'Profile picture',
   'prof.gallery.add': 'Add gallery photo',
   'prof.gallery.item': 'Gallery photo {n}',
   'prof.image.bad': 'That file could not be used as an image.',

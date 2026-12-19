@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, input, signal } from '@angular/core';
 import { DAYS, PublicClinic, PublicService } from '../rules/public-record';
 import { COUNTRIES, formatMoney } from '../regional/regional-rules';
 import { ClinicMapComponent } from './clinic-map.component';
 
 const L = {
-  en: { call: 'Call', whatsapp: 'WhatsApp', directions: 'Directions', about: 'About', dentist: 'Your dentist', services: 'Treatments', specialties: 'Specialties', hours: 'Opening hours', closed: 'Closed', languages: 'Languages spoken', gallery: 'Photographs', find: 'Find us', contact: 'Contact', map: 'Map of the clinic', draft: 'Preview. This page is not public yet.', from: 'Page by', website: 'Website', from_: 'From', follow: 'Follow us', nav: 'Contact the clinic', mapsLabel: 'Google Maps' },
-  fr: { call: 'Appeler', whatsapp: 'WhatsApp', directions: 'Itinéraire', about: 'À propos', dentist: 'Votre dentiste', services: 'Soins', specialties: 'Spécialités', hours: 'Horaires', closed: 'Fermé', languages: 'Langues parlées', gallery: 'Photographies', find: 'Nous trouver', contact: 'Contact', map: 'Plan du cabinet', draft: 'Aperçu. Cette page n\'est pas encore publique.', from: 'Page par', website: 'Site web', from_: 'À partir de', follow: 'Suivez-nous', nav: 'Contacter le cabinet', mapsLabel: 'Google Maps' },
+  en: { call: 'Call', whatsapp: 'WhatsApp', directions: 'Directions', about: 'About', dentist: 'Your dentist', services: 'Treatments', specialties: 'Specialties', hours: 'Opening hours', closed: 'Closed', languages: 'Languages spoken', gallery: 'Photographs', find: 'Find us', contact: 'Contact', map: 'Map of the clinic', draft: 'Preview. This page is not public yet.', from: 'Page by', website: 'Website', from_: 'From', follow: 'Follow us', nav: 'Contact the clinic', mapsLabel: 'Google Maps', today: 'Today', sections: 'Sections of this page' },
+  fr: { call: 'Appeler', whatsapp: 'WhatsApp', directions: 'Itinéraire', about: 'À propos', dentist: 'Votre dentiste', services: 'Soins', specialties: 'Spécialités', hours: 'Horaires', closed: 'Fermé', languages: 'Langues parlées', gallery: 'Photographies', find: 'Nous trouver', contact: 'Contact', map: 'Plan du cabinet', draft: 'Aperçu. Cette page n\'est pas encore publique.', from: 'Page par', website: 'Site web', from_: 'À partir de', follow: 'Suivez-nous', nav: 'Contacter le cabinet', mapsLabel: 'Google Maps', today: 'Aujourd\'hui', sections: 'Sections de cette page' },
 } as const;
 
 const digits = (s: string): string => s.replace(/\D/g, '');
@@ -35,6 +35,11 @@ export class ClinicPageComponent {
     return DAYS.map((d, i) => ({ name: fmt.format(new Date(Date.UTC(2024, 0, 1 + i))), text: (h?.[d] ?? []).map((x) => `${x.open} – ${x.close}`).join('  ·  ') }));
   });
   protected readonly dentistBio = computed(() => { const d = this.clinic().dentist; return !!(d?.name || d?.bio || d?.qualifications?.length); });
+
+  protected readonly initials = computed(() => this.clinic().name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => Array.from(w)[0]).join('').toUpperCase());
+  /** Index in `days()` (Monday first); -1 until the browser knows the visitor's day, so the prerendered page and the hydrated one match. */
+  protected readonly today = signal(-1);
+  constructor() { afterNextRender(() => this.today.set((new Date().getDay() + 6) % 7)); }
 
   protected readonly langLabel = (x: { label: string }): string => x.label;
 
