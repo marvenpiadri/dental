@@ -457,7 +457,7 @@ export const fr: Record<keyof typeof en, string> = {
   'prof.closure.reason': 'Motif (facultatif)',
   'prof.closure.add': 'Ajouter la fermeture',
   'prof.images': 'Photographies',
-  'prof.cover': 'Image de couverture',
+  'prof.cover': 'Photo de profil',
   'prof.gallery.add': 'Ajouter une photo',
   'prof.gallery.item': 'Photo {n} de la galerie',
   'prof.image.bad': 'Ce fichier n\'a pas pu être utilisé comme image.',

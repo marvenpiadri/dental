@@ -123,7 +123,7 @@ export class ClinicProfileComponent {
   protected async addImage(file: File | undefined, as: 'cover' | 'gallery'): Promise<void> {
     if (!file || !file.type.startsWith('image/')) { this.status.set('image'); return; }
     try {
-      const url = await resize(file, as === 'cover' ? 1600 : 1200);
+      const url = await resize(file, as === 'cover' ? 800 : 1200);
       await (as === 'cover' ? this.setProfile({ cover: url }) : this.setProfile({ gallery: [...(this.p().gallery ?? []), url].slice(0, 8) }));
     } catch { this.status.set('image'); }
   }

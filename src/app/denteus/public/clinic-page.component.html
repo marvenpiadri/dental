@@ -3,13 +3,14 @@
 <article class="page" [attr.lang]="c.lang">
   @if (draft()) { <p class="preview" role="status">{{ t.draft }}</p> }
 
-  <header class="hero" [class.has-cover]="c.cover">
-    @if (c.cover) { <img class="cover" [src]="c.cover" alt="" fetchpriority="high" width="1600" height="900" /> }
+  <header class="hero">
+    @if (c.cover) { <img class="avatar" [src]="c.cover" alt="" fetchpriority="high" width="128" height="128" /> }
+    @else { <span class="avatar initials" aria-hidden="true">{{ initials() }}</span> }
     <div class="hero-text">
-      @if (place()) { <p class="where">{{ place() }}</p> }
       <h1>{{ c.name }}</h1>
-      @if (c.intro) { <p class="lead">{{ c.intro }}</p> }
+      @if (place()) { <p class="where">{{ place() }}</p> }
       @if (c.specialties.length) { <ul class="tags" [attr.aria-label]="t.specialties">@for (s of c.specialties; track s.id) { <li>{{ s.label }}</li> }</ul> }
+      @if (c.intro) { <p class="lead">{{ c.intro }}</p> }
       <nav class="actions" [attr.aria-label]="t.nav">
         @if (tel(); as href) { <a class="act primary" [href]="href">{{ t.call }}</a> }
         @if (wa(); as href) { <a class="act" [href]="href" rel="noopener">{{ t.whatsapp }}</a> }
@@ -18,9 +19,17 @@
     </div>
   </header>
 
+  <nav class="tabs" [attr.aria-label]="t.sections">
+    @if (c.description || dentistBio()) { <a href="#about">{{ t.about }}</a> }
+    @if (c.services.length) { <a href="#services">{{ t.services }}</a> }
+    @if (c.gallery.length) { <a href="#gallery">{{ t.gallery }}</a> }
+    <a href="#find">{{ t.find }}</a>
+    @if (c.hours) { <a href="#hours">{{ t.hours }}</a> }
+  </nav>
+
   <main>
     @if (c.description || dentistBio()) {
-      <section class="cols">
+      <section class="cols" id="about">
         @if (c.description) { <div><h2>{{ t.about }}</h2><p class="long">{{ c.description }}</p></div> }
         @if (dentistBio()) {
           <div class="dentist"><h2>{{ t.dentist }}</h2>
@@ -33,7 +42,7 @@
     }
 
     @if (c.services.length) {
-      <section><h2>{{ t.services }}</h2>
+      <section id="services"><h2>{{ t.services }}</h2>
         <ul class="services">
           @for (s of c.services; track s.id) {
             <li><div><strong>{{ s.label }}</strong>@if (s.description) { <p>{{ s.description }}</p> }</div>@if (price(s); as p) { <span class="price">{{ p }}</span> }</li>
@@ -43,12 +52,12 @@
     }
 
     @if (c.gallery.length) {
-      <section><h2>{{ t.gallery }}</h2>
+      <section id="gallery"><h2>{{ t.gallery }}</h2>
         <div class="gallery">@for (g of c.gallery; track $index) { <img [src]="g" alt="" loading="lazy" width="1200" height="800" /> }</div>
       </section>
     }
 
-    <section class="cols">
+    <section class="cols" id="find">
       <div><h2>{{ t.find }}</h2>
         <address>
           @if (c.address) { <span>{{ c.address }}</span> }
@@ -59,8 +68,8 @@
       </div>
       <div>
         @if (c.hours) {
-          <h2>{{ t.hours }}</h2>
-          <table><tbody>@for (d of days(); track d.name) { <tr [class.off]="!d.text"><th scope="row">{{ d.name }}</th><td>{{ d.text || t.closed }}</td></tr> }</tbody></table>
+          <h2 id="hours">{{ t.hours }}</h2>
+          <table><tbody>@for (d of days(); track d.name; let i = $index) { <tr [class.off]="!d.text" [class.today]="i === today()" [attr.aria-current]="i === today() ? 'date' : null"><th scope="row">{{ d.name }}@if (i === today()) { <span class="now">{{ t.today }}</span> }</th><td>{{ d.text || t.closed }}</td></tr> }</tbody></table>
         }
         <h2 class="gap">{{ t.contact }}</h2>
         <address>
